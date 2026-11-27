@@ -8,7 +8,8 @@ const SERVICES = {
   clinician: { route: 'clinician', label: 'Clinician schedule', icon: 'user', blurb: 'Your day, your next patient, and blocked time for emergencies.' },
   chp: { route: 'chp', label: 'Community bookings', icon: 'users', blurb: 'Book for neighbours who cannot book themselves, with their consent.' },
   display: { route: 'display', label: 'Waiting-room display', icon: 'ticket', blurb: 'Ticket numbers for the TV in the waiting room. Never names.' },
-  admin: { route: 'admin', label: 'Settings and reports', icon: 'sliders', blurb: 'Services, opening days, slot lengths, walk-in reserve, accounts and reports.' },
+  admin: { route: 'admin', label: 'Settings', icon: 'sliders', blurb: 'Services, opening days, slot lengths, walk-in reserve and accounts.' },
+  reports: { route: 'reports', label: 'Dashboard', icon: 'chart', blurb: 'Visits, waits, missed appointments and how patients came, with CSV and PDF export.' },
   testing: { route: 'facilitator', label: 'Testing tools', icon: 'sliders', blurb: 'Trigger error paths and reset demo data between test participants.' },
 };
 
@@ -17,7 +18,7 @@ const ROLES = {
   receptionist: { label: 'Receptionist', services: ['desk', 'display'] },
   clinician: { label: 'Clinician', services: ['clinician', 'display'] },
   chp: { label: 'Community Health Promoter', services: ['chp'] },
-  admin: { label: 'Clinic administrator', services: ['admin', 'desk', 'clinician', 'chp', 'display', 'testing'] },
+  admin: { label: 'Clinic administrator', services: ['reports', 'admin', 'desk', 'clinician', 'chp', 'display', 'testing'] },
 };
 
 function servicesFor(role) {

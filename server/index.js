@@ -67,7 +67,7 @@ app.get('/signin', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.send(views.signin({
     demoMode: auth.DEMO_MODE, password: db.DEMO_PASSWORD, patients: AS.DEMO_PATIENTS, minPassword: auth.MIN_PASSWORD,
-    accounts: db.DEMO_ACCOUNTS.map((a) => ({ email: a.email, label: a.clinicianId ? `${ROLES[a.role].label} (${a.name})` : ROLES[a.role].label })),
+    accounts: db.DEMO_ACCOUNTS.map((a) => ({ email: a.email, name: a.name, role: ROLES[a.role].label })),
   }));
 });
 
@@ -97,7 +97,7 @@ app.get('/app/sw.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.
 app.use('/app', express.static(path.join(PUBLIC, 'app'), staticOpts({ index: false })));
 app.use('/shared', express.static(path.join(PUBLIC, 'shared'), staticOpts()));
 app.use('/assets', express.static(path.join(PUBLIC, 'assets'), staticOpts()));
-app.get('/favicon.ico', (req, res) => res.redirect(301, '/assets/img/logo.svg'));
+app.get('/favicon.ico', (req, res) => res.redirect(301, '/assets/brand/favicon-32.png'));
 app.get('/healthz', async (req, res) => {
   try { await db.ping(); res.json({ ok: true, database: 'up' }); } catch (e) { res.status(503).json({ ok: false, database: 'down' }); }
 });

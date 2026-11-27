@@ -17,6 +17,7 @@
     facilitator: { svc: 'testing', layout: 'wide', live: true },
     desk: { svc: 'desk', layout: 'staff', live: true }, clinician: { svc: 'clinician', layout: 'staff', live: true },
     chp: { svc: 'chp', layout: 'staff', live: true }, admin: { svc: 'admin', layout: 'staff', live: true },
+    reports: { svc: 'reports', layout: 'staff', live: true },
     display: { svc: 'display', layout: 'tv', live: true },
   };
 

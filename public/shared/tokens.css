@@ -52,6 +52,9 @@
   --c-cta: var(--c-accent);
   --c-cta-hover: var(--c-accent-hover);
 
+  /* charts: one series in a mid navy (validated: lightness, chroma, 3:1 contrast on cards) */
+  --c-chart: #2C5AA0;
+
   /* meaning only */
   --c-success: #047857;
   --c-success-tint: #E3F5EE;

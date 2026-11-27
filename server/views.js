@@ -32,6 +32,8 @@ function head(title, description) {
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:image" content="/assets/img/ward-1600.webp">
   <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="${v('/shared/tokens.css')}">
   <link rel="stylesheet" href="${v('/assets/css/site.css')}">
@@ -39,6 +41,8 @@ function head(title, description) {
 }
 
 const logo = `<a class="logo" href="/" aria-label="AfyaSlot home"><img src="/assets/img/logo.svg" alt="" width="34" height="34"><span>AfyaSlot</span></a>`;
+// White version for dark backgrounds (footer, sign-in photo)
+const logoReversed = `<a class="logo" href="/" aria-label="AfyaSlot home"><img src="/assets/brand/afyaslot-mark-reversed.svg" alt="" width="34" height="34"><span>AfyaSlot</span></a>`;
 
 function statsMarkup(st) {
   return `<dl class="live" data-live aria-live="polite">
@@ -268,7 +272,7 @@ function home({ stats, project, team, me }) {
   <footer class="site-foot">
     <div class="wrap foot-grid">
       <div>
-        ${logo}
+        ${logoReversed}
         <p>Clinic appointments from any phone. A BIT 2305 Human-Computer Interaction group project, 2026.</p>
         <p class="small">Mwangaza Health Centre and its phone number are fictional.</p>
       </div>
@@ -296,7 +300,7 @@ function signin({ accounts, password, patients, demoMode, minPassword }) {
     <aside class="signin-art">
       ${img('newborn', 'A nurse in a gown tends to a newborn in a hospital nursery', '(max-width: 900px) 100vw, 45vw', 'signin-photo', true)}
       <div class="signin-art-copy">
-        ${logo}
+        ${logoReversed}
         <p class="signin-quote">Book online. Arrive close to your turn.</p>
       </div>
     </aside>
@@ -351,16 +355,18 @@ function signin({ accounts, password, patients, demoMode, minPassword }) {
 
         ${demoMode ? `<details class="demo">
           <summary>Demo accounts for testing</summary>
-          <p>This is a prototype with made-up data. Each account shows what that role can see and do. Select one to fill in the form.</p>
-          <p>Each browser tab keeps its own sign-in, so you can open a few tabs and sign in as a different role in each.</p>
-          <table>
-            <thead><tr><th scope="col">Role</th><th scope="col">Phone or email</th></tr></thead>
+          <p>This is a prototype with made-up data. Each account shows what that role can see and do. Select an account to fill in the form, then press Sign in.</p>
+          <p>Each browser tab keeps its own sign-in, so you can open several tabs and sign in as a different role in each.</p>
+          <div class="demo-table-wrap">
+          <table class="demo-table">
+            <thead><tr><th scope="col">Account</th><th scope="col">Sign in with</th></tr></thead>
             <tbody>
-              ${patients.map((p) => `<tr><td>Patient (${esc(p.name)})</td><td><button class="link-btn" type="button" data-fill="${esc(p.phone)}">${esc(fmtPhone(p.phone))}</button></td></tr>`).join('')}
-              ${accounts.map((a) => `<tr><td>${esc(a.label)}</td><td><button class="link-btn" type="button" data-fill="${esc(a.email)}">${esc(a.email)}</button></td></tr>`).join('')}
+              ${patients.map((p) => `<tr><td>Patient<span class="demo-who">${esc(p.name)}</span></td><td><button class="link-btn" type="button" data-fill="${esc(p.phone)}">${esc(fmtPhone(p.phone))}</button><span class="demo-pw">Password <code>${esc(password)}</code></span></td></tr>`).join('')}
+              ${accounts.map((a) => `<tr><td>${esc(a.role)}<span class="demo-who">${esc(a.name)}</span></td><td><button class="link-btn" type="button" data-fill="${esc(a.email)}">${esc(a.email)}</button><span class="demo-pw">Password <code>${esc(password)}</code></span></td></tr>`).join('')}
             </tbody>
           </table>
-          <p>Password for every demo account: <code data-demo-password>${esc(password)}</code></p>
+          </div>
+          <p class="small">New patients can also create their own account with any Kenyan mobile number.</p>
         </details>` : ''}
       </div>
     </main>

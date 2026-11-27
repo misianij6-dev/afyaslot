@@ -14,7 +14,9 @@ const DEMO_PASSWORD = process.env.DEMO_PASSWORD || 'afyaslot-demo';
 const DEMO_ACCOUNTS = [
   { id: 'acc-reception', email: 'reception@afyaslot.demo', name: 'Grace Wambui', role: 'receptionist' },
   { id: 'acc-amani', email: 'dr.amani@afyaslot.demo', name: 'Dr Amani Njeri', role: 'clinician', clinicianId: 'c1' },
+  { id: 'acc-mercy', email: 'co.mercy@afyaslot.demo', name: 'Mercy Achieng', role: 'clinician', clinicianId: 'c2' },
   { id: 'acc-wairimu', email: 'nurse.wairimu@afyaslot.demo', name: 'Wairimu Kiprono', role: 'clinician', clinicianId: 'c3' },
+  { id: 'acc-hassan', email: 'dr.hassan@afyaslot.demo', name: 'Dr Hassan Ali', role: 'clinician', clinicianId: 'c4' },
   { id: 'acc-chp', email: 'chp.amina@afyaslot.demo', name: 'Amina Hassan', role: 'chp' },
   { id: 'acc-admin', email: 'admin@afyaslot.demo', name: 'Clinic administrator', role: 'admin' },
 ];
@@ -58,6 +60,13 @@ async function load() {
   if (state) {
     AS.state = state;
     sql.remember(state); // what is already in MySQL
+    // Demo accounts added in later versions appear in older databases too.
+    const missing = DEMO_ACCOUNTS.filter((d) => !state.accounts.some((a) => a.id === d.id || a.email === d.email));
+    if (missing.length) {
+      const hash = bcrypt.hashSync(DEMO_PASSWORD, 10);
+      missing.forEach((d) => state.accounts.push(Object.assign({ passwordHash: hash, createdAt: Date.now() }, d)));
+      console.log(`Added demo accounts: ${missing.map((d) => d.email).join(', ')}`);
+    }
     console.log(`Loaded ${state.appts.length} appointments and ${Object.keys(state.users).length} patients from MySQL`);
     AS.seedToday();
   } else {

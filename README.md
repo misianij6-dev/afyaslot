@@ -16,7 +16,7 @@ A BIT 2305 Human-Computer Interaction group project. The clinic (Mwangaza Health
 | Receptionist | Front desk (check-in, walk-ins, fair queue, booking on a patient's behalf), waiting-room display |
 | Clinician | Their own schedule and next patient, call patients in, block time for emergencies |
 | Community Health Promoter | Book for community members with their consent; see only their own bookings |
-| Clinic administrator | All of the above, plus services, opening days, slot lengths, walk-in reserve, reports, staff accounts, website messages and testing tools |
+| Clinic administrator | A glass dashboard of reports (visits, waits, missed appointments, how patients came; CSV and PDF export), plus everything above, settings, staff accounts, website messages and testing tools |
 
 The server checks the role on every page and every change; each role only receives the data it needs (a patient never receives other patients' names or phone numbers).
 
@@ -49,7 +49,9 @@ All demo accounts use the password `afyaslot-demo` (change it with `DEMO_PASSWOR
 | Patient (Joseph Otieno, monthly blood pressure check-up) | 0722 000 111 |
 | Receptionist | reception@afyaslot.demo |
 | Clinician (Dr Amani Njeri, Room 1) | dr.amani@afyaslot.demo |
+| Clinician (Mercy Achieng, Room 2) | co.mercy@afyaslot.demo |
 | Clinician (Nurse Wairimu Kiprono, Room 3) | nurse.wairimu@afyaslot.demo |
+| Clinician (Dr Hassan Ali, dentist, Room 4) | dr.hassan@afyaslot.demo |
 | Community Health Promoter | chp.amina@afyaslot.demo |
 | Administrator | admin@afyaslot.demo |
 
@@ -60,6 +62,8 @@ To start fresh between usability-test participants, sign in as the administrator
 - **Colour, 60-30-10:** ashy white for surfaces and cards (60%), navy blue for structure such as top bars, dark bands, selected days and times and the queue ticket (30%), and emerald for actions and "you", such as main buttons, the current tab and your place in the queue (10%). Red and amber appear only where they mean danger or a warning. All text meets WCAG 2.2 AA contrast.
 - **Type:** Source Sans 3, a humanist sans in the tradition of hospital signage, self-hosted (29 KB).
 - **Motion:** short and quiet (Emil Kowalski's approach): small press feedback, gentle entrances for dialogs and messages, nothing on actions staff repeat all day, and no motion at all when the device asks for reduced motion.
+- **Dashboard:** frosted-glass panels on a deep navy backdrop; chart colours checked for lightness, chroma and contrast against their surface; every chart has a hover tooltip and a table view.
+- **Logo:** a queue ticket holding a clock whose hands form a tick (your time slot, confirmed). All versions are in [public/assets/brand](public/assets/brand): colour and white, horizontal and stacked, app icons and PNGs for documents and posters. Rebuild them with `python tools/make_logo.py public/assets/fonts/source-sans-3-latin.woff2 public/assets/brand` (needs `pip install fonttools brotli`).
 - Tokens for all of this are in [public/shared/tokens.css](public/shared/tokens.css), shared by the website and the app.
 
 ## Database

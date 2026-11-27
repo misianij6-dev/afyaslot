@@ -11,23 +11,29 @@
   let query = '';
   let seen = null; // ids already in the waiting column, for the "new arrival" flash
 
+  /** One slim navy bar (logo, tabs, user), then the page title on the light canvas. */
   function staffHeader(title, extra) {
     const now = new Date();
-    return h('header', { class: 'staff-head' },
-      h('div', { class: 'staff-brand' }, h('img', { src: '/app/icon.svg', alt: '', width: 32, height: 32 }),
-        h('div', null, h('h1', { class: 'staff-title' }, title), h('p', { class: 'staff-sub' }, AS.CLINIC.name))),
-      h('p', { class: 'staff-clock' }, `${AS.fmtDate(AS.todayISO(), 'en')}, ${AS.fmtClock(now)}`),
-      AS.isOffline() ? h('p', { class: 'staff-offline', role: 'status' }, I('wifiOff'), 'Offline: you can see the last saved data, but changes need a connection') : null,
-      h('div', { class: 'staff-user' },
-        h('span', { class: 'staff-avatar', 'aria-hidden': 'true' }, (AS.session.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()),
-        h('span', null, h('strong', null, AS.session.name), h('span', { class: 'hint' }, AS.session.roleLabel)),
-        h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => AS.signOut() }, I('logout'), 'Sign out')),
-      h('nav', { class: 'staff-nav', 'aria-label': 'Your services' },
-        AS.session.services.map((sv) => h('a', {
-          href: '#/' + sv.route, 'aria-current': AS.route === sv.route ? 'page' : null,
-          // The TV display opens in its own tab and keeps this tab's sign-in.
-          onclick: sv.route === 'display' ? (e) => { e.preventDefault(); AS.openTab('display'); } : null,
-        }, I(sv.icon), sv.label, sv.route === 'display' ? AS.vh(' (opens in a new tab)') : null))),
+    const initials = (AS.session.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+    return h('div', { class: 'staff-top' },
+      h('header', { class: 'staff-head' },
+        h('div', { class: 'staff-bar' },
+          h('a', { class: 'staff-brand', href: '#/' + AS.session.home, 'aria-label': 'AfyaSlot, your home screen' },
+            h('img', { src: '/assets/brand/afyaslot-mark-reversed.svg', alt: '', width: 30, height: 30 }), h('span', null, 'AfyaSlot')),
+          h('nav', { class: 'staff-nav', 'aria-label': 'Your services' },
+            AS.session.services.map((sv) => h('a', {
+              href: '#/' + sv.route, 'aria-current': AS.route === sv.route ? 'page' : null,
+              // The TV display opens in its own tab and keeps this tab's sign-in.
+              onclick: sv.route === 'display' ? (e) => { e.preventDefault(); AS.openTab('display'); } : null,
+            }, I(sv.icon), sv.label, sv.route === 'display' ? AS.vh(' (opens in a new tab)') : null))),
+          h('div', { class: 'staff-user' },
+            h('span', { class: 'staff-avatar', 'aria-hidden': 'true' }, initials),
+            h('span', { class: 'staff-who' }, h('strong', null, AS.session.name), h('span', null, AS.session.roleLabel)),
+            h('button', { class: 'staff-signout', type: 'button', onclick: () => AS.signOut() }, I('logout'), h('span', null, 'Sign out')))),
+        AS.isOffline() ? h('p', { class: 'staff-offline', role: 'status' }, I('wifiOff'), 'Offline: you can see the last saved data, but changes need a connection') : null),
+      h('div', { class: 'staff-page-head' },
+        h('div', null, h('h1', { class: 'staff-title' }, title), h('p', { class: 'staff-sub' }, AS.CLINIC.name)),
+        h('p', { class: 'staff-clock' }, `${AS.fmtDate(AS.todayISO(), 'en')}, ${AS.fmtClock(now)}`)),
       extra || null);
   }
 
@@ -100,8 +106,8 @@
         h('p', { class: 'desk-svc' }, svcName(a.serviceId)),
         badges(a),
         h('div', { class: 'desk-actions' },
-          h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => checkIn(a), 'data-fk': 'ci-' + a.id }, I('check'), 'Check in'),
-          late ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: async () => { try { await AS.act('noShow', { id: a.id }); AS.toast(`${a.personName} marked as missed.`); } catch (e) { AS.fail(e); } } }, 'Mark missed') : null));
+          h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => checkIn(a), 'data-fk': 'ci-' + a.id }, I('check'), 'Check in'),
+          late ? h('button', { class: 'btn btn-ghost btn-sm btn-quiet', type: 'button', onclick: async () => { try { await AS.act('noShow', { id: a.id }); AS.toast(`${a.personName} marked as missed.`); } catch (e) { AS.fail(e); } } }, 'Mark missed') : null));
     };
     const waitingCard = (a, i) => h('li', { class: 'desk-card' + (prevSeen && !prevSeen.has(a.id) ? ' flash' : '') + (matches(a) ? '' : ' is-dim') },
       h('div', { class: 'desk-card-top' },
@@ -131,7 +137,7 @@
         h('button', { class: 'btn btn-secondary', type: 'button', onclick: assistedDialog }, I('calplus'), 'Book for a patient', h('kbd', null, 'B')),
         h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => callNext() }, I('door'), 'Call next', h('kbd', null, 'N'))),
       h('p', { class: 'hint desk-keys', id: 'search-hint' }, I('keyboard'),
-        'Press / to search. Press Enter in search to check in the first match. The queue is fair: urgent patients first, then booked patients by their time and walk-ins by arrival.'),
+        'Shortcuts: / to search, Enter to check in the first match, W walk-in, B book, N call next. Urgent patients go first, then booked patients by their time and walk-ins by arrival.'),
       h('div', { class: 'desk-cols' },
         col('c-arr', 'Arriving soon', 'Booked for today, not here yet', arriving, arrivingCard),
         col('c-wait', 'Waiting', 'Checked in, in queue order', waiting, waitingCard),
@@ -285,9 +291,8 @@
       return form;
     });
 
-    const rows = AS.report();
     return h('div', { class: 'staff' },
-      staffHeader('Settings and reports'),
+      staffHeader('Settings'),
       h('div', { class: 'admin-grid' },
         h('section', { class: 'card stack', 'aria-labelledby': 'svc-h' },
           h('h2', { class: 'h2', id: 'svc-h' }, 'Services, days and slots'),
@@ -295,17 +300,10 @@
           h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: async () => {
             if (await AS.confirm({ title: 'Restore the default services?', ok: 'Restore', cancel: 'Keep changes' })) { try { await AS.act('restoreServices'); AS.render(); } catch (e) { AS.fail(e); } }
           } }, I('refresh'), 'Restore defaults')),
-        h('section', { class: 'card stack', 'aria-labelledby': 'rep-h' },
-          h('h2', { class: 'h2', id: 'rep-h' }, 'Reports'),
-          h('p', { class: 'hint' }, 'Counts only, no names (DR-04). Includes today\'s simulated queue.'),
-          h('div', { class: 'table-wrap' },
-            h('table', { class: 'table' },
-              h('thead', null, h('tr', null, ['Service', 'Booked', 'Walk-ins', 'Cancelled', 'Missed', 'Average wait'].map((c) => h('th', { scope: 'col' }, c)))),
-              h('tbody', null, rows.map((r) => h('tr', null,
-                h('th', { scope: 'row' }, svcName(r.service.id)),
-                h('td', null, String(r.booked)), h('td', null, String(r.walkins)), h('td', null, String(r.cancelled)), h('td', null, String(r.noShows)),
-                h('td', null, r.avgWait == null ? 'No data yet' : `${r.avgWait} min`)))))),
-          h('h3', { class: 'h3' }, 'Call-back requests'),
+        h('section', { class: 'card stack', 'aria-labelledby': 'cb-h' },
+          h('div', { class: 'rp-card-head' },
+            h('h2', { class: 'h2', id: 'cb-h' }, 'Call-back requests'),
+            h('a', { class: 'btn btn-secondary btn-sm', href: '#/reports' }, I('chart'), 'Open the dashboard')),
           AS.state.callbacks.length
             ? h('ul', { class: 'plain-list' }, AS.state.callbacks.slice().reverse().map((c) => h('li', null,
               h('strong', null, `${c.name || 'No name'}, ${AS.fmtPhone(c.phone)}`), h('span', { class: 'hint' }, ` ${AS.t(c.topic, null, 'en')}, ${AS.t(c.when, null, 'en').toLowerCase()}, requested ${AS.fmtClock(new Date(c.at))}`))))

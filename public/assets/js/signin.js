@@ -150,7 +150,7 @@
   });
 
   /* ---------- demo shortcuts ---------- */
-  const demoPassword = ($('[data-demo-password]') || {}).textContent;
+  const demoPassword = ($('.demo-table code') || {}).textContent;
   $$('[data-fill]').forEach((b) => b.addEventListener('click', () => {
     showPanel('login', false);
     $('#identifier').value = b.dataset.fill.includes('@') ? b.dataset.fill : AS.fmtPhone(b.dataset.fill);
