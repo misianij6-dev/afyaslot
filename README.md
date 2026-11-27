@@ -61,12 +61,14 @@ The server loads the clinic from MySQL when it starts and keeps a working copy i
 
 ## Deploy on Render
 
-Render does not host MySQL, so the app needs a MySQL database that Render can reach. Aiven and TiDB Cloud both have free MySQL tiers.
+Render does not host MySQL, so the live site uses a free hosted MySQL from Aiven.
 
-1. Create the hosted MySQL database and copy its connection URL.
-2. In Render, choose **New > Blueprint** and pick this repository. Render reads [render.yaml](render.yaml).
-3. When asked, set `DATABASE_URL` to the connection URL, for example `mysql://user:password@host:port/afyaslot?ssl=true`.
-4. Deploy. The first start creates the tables and the demo clinic.
+1. **Create the database.** Sign up at [aiven.io](https://aiven.io), create a new service, choose **MySQL** and the **Free** plan, and wait until it says *Running*. On the service's Overview page, copy the **Service URI** (it looks like `mysql://avnadmin:...@mysql-xxxx.aivencloud.com:12345/defaultdb?ssl-mode=REQUIRED`). Optionally download **CA certificate** too.
+2. **Create the web service.** Open <https://render.com/deploy?repo=https://github.com/misianij6-dev/afyaslot> (or in Render choose **New > Blueprint** and pick this repository). Render reads [render.yaml](render.yaml).
+3. **Fill in the settings Render asks for:** `DATABASE_URL` = the Service URI. `DB_CA_CERT` = the contents of the CA certificate file (optional; without it the connection is still encrypted, but the certificate is not checked).
+4. **Deploy.** The first start creates the tables and the demo clinic. Open the `onrender.com` address Render gives you.
+
+Render's free plan sleeps after 15 minutes without visitors, so the first visit after a quiet spell takes about a minute to wake up. The data stays in Aiven.
 
 ## Add the team
 

@@ -7,20 +7,31 @@ const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
 
+/** SSL for hosted MySQL. Aiven and similar sign with their own CA: put it in DB_CA_CERT to verify it fully. */
+function sslOption(wanted) {
+  if (!wanted) return undefined;
+  // A certificate pasted as one line keeps its line breaks as the two characters "\n".
+  const ca = process.env.DB_CA_CERT ? process.env.DB_CA_CERT.replace(/\\n/g, '\n') : undefined;
+  if (!ca) console.warn('MySQL: connecting with TLS but without DB_CA_CERT, so the server certificate is not verified.');
+  return ca ? { ca, rejectUnauthorized: true } : { rejectUnauthorized: false };
+}
+
 function config() {
+  const sslWanted = (v) => /^(true|required|1|verify_ca|verify_identity)$/i.test(v || '');
   if (process.env.DATABASE_URL) {
     const u = new URL(process.env.DATABASE_URL);
+    const q = u.searchParams;
     return {
       host: u.hostname, port: Number(u.port) || 3306, user: decodeURIComponent(u.username),
       password: decodeURIComponent(u.password), database: u.pathname.replace(/^\//, '') || 'afyaslot',
-      ssl: /^(true|required|1)$/i.test(u.searchParams.get('ssl') || process.env.DB_SSL || '') ? { rejectUnauthorized: true } : undefined,
+      ssl: sslOption(sslWanted(q.get('ssl')) || sslWanted(q.get('ssl-mode')) || sslWanted(q.get('sslmode')) || sslWanted(process.env.DB_SSL)),
     };
   }
   return {
     host: process.env.DB_HOST || '127.0.0.1', port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USER || 'root', password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME || 'afyaslot',
-    ssl: /^(true|required|1)$/i.test(process.env.DB_SSL || '') ? { rejectUnauthorized: true } : undefined,
+    ssl: sslOption(sslWanted(process.env.DB_SSL)),
   };
 }
 

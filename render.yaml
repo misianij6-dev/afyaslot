@@ -16,7 +16,9 @@ services:
       - key: SESSION_SECRET
         generateValue: true
       - key: DATABASE_URL
-        sync: false # mysql://user:password@host:port/afyaslot?ssl=true
+        sync: false # Aiven "Service URI", e.g. mysql://avnadmin:...@mysql-xxx.aivencloud.com:12345/defaultdb?ssl-mode=REQUIRED
+      - key: DB_CA_CERT
+        sync: false # optional: Aiven's CA certificate (ca.pem contents) so the TLS certificate is verified
       - key: DEMO_MODE
         value: "true"
       - key: DEMO_PASSWORD
