@@ -13,6 +13,8 @@ services:
         value: production
       - key: NODE_VERSION
         value: "22"
+      - key: TZ
+        value: Africa/Nairobi # the clinic's clock: "today", past times and reminders
       - key: SESSION_SECRET
         generateValue: true
       - key: DATABASE_URL
