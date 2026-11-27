@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS appointments (
   ref                CHAR(5)      NOT NULL UNIQUE,
   kind               ENUM('booked','walkin') NOT NULL,
   owner_phone        CHAR(10)     NULL,
-  phone              CHAR(10)     NULL COMMENT 'where SMS go; may differ from the owner for assisted bookings',
+  phone              CHAR(10)     NULL COMMENT 'contact number; may differ from the owner for assisted bookings',
   person_id          VARCHAR(20)  NULL COMMENT 'self or a family_members.id',
   person_name        VARCHAR(80)  NOT NULL,
   service_id         VARCHAR(20)  NOT NULL,
@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS appointments (
   prev_status        VARCHAR(20)  NULL,
   booked_by          VARCHAR(20)  NOT NULL DEFAULT 'self',
   booked_by_account  VARCHAR(40)  NULL COMMENT 'staff account that made an assisted booking (ER-07)',
-  channel            ENUM('web','ussd','desk') NOT NULL DEFAULT 'web',
+  channel            ENUM('web','ussd','desk') NOT NULL DEFAULT 'web' COMMENT 'ussd kept only for old rows',
   lang               CHAR(2)      NOT NULL DEFAULT 'en',
   consent_at         BIGINT       NULL COMMENT 'ER-01',
   urgent             TINYINT(1)   NOT NULL DEFAULT 0,
@@ -128,16 +128,6 @@ CREATE TABLE IF NOT EXISTS blocked_times (
   reason        VARCHAR(40) NOT NULL,
   created_at    BIGINT      NOT NULL,
   CONSTRAINT fk_block_clinician FOREIGN KEY (clinician_id) REFERENCES clinicians(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- Simulated SMS (no real messages are sent in the prototype).
-CREATE TABLE IF NOT EXISTS sms_messages (
-  id        VARCHAR(20)  PRIMARY KEY,
-  to_phone  CHAR(10)     NOT NULL,
-  body      VARCHAR(320) NOT NULL,
-  dir       ENUM('in','out') NOT NULL,
-  at        BIGINT       NOT NULL,
-  INDEX idx_sms_phone (to_phone)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS waitlist (

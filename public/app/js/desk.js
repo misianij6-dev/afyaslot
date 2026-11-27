@@ -44,7 +44,6 @@
     const out = [];
     if (a.urgent) out.push(h('span', { class: 'tag tag-urgent' }, I('alert'), 'Urgent'));
     out.push(h('span', { class: 'tag' }, a.kind === 'walkin' ? [I('walk'), 'Walk-in'] : [I('calendar'), 'Booked']));
-    if (a.channel === 'ussd') out.push(h('span', { class: 'tag' }, I('keyboard'), 'USSD'));
     if (a.bookedBy === 'chp') out.push(h('span', { class: 'tag' }, I('users'), 'Booked by CHP'));
     if (a.bookedBy === 'reception' && a.kind === 'booked') out.push(h('span', { class: 'tag' }, I('monitor'), 'Assisted'));
     if (a.kind === 'booked' && (a.needsMove || AS.isAffected(a))) out.push(h('span', { class: 'tag tag-late' }, I('alert'), a.needsMove ? 'Asked to choose a new time' : 'Needs a new time: clinician unavailable'));
@@ -179,7 +178,7 @@
     },
     h('div', { class: 'field' }, h('label', { class: 'label', for: 'wi-name' }, 'Name'), h('input', { id: 'wi-name', name: 'name', class: 'input', autocomplete: 'off', 'aria-describedby': 'wi-msg' }), msg),
     h('div', { class: 'grid-2' },
-      h('div', { class: 'field' }, h('label', { class: 'label', for: 'wi-phone' }, 'Phone (optional, for an SMS when it is their turn)'), h('input', { id: 'wi-phone', name: 'phone', class: 'input', type: 'tel', inputmode: 'tel', 'aria-describedby': 'wi-phone-msg' }), phoneMsg),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'wi-phone' }, 'Phone number (optional)'), h('input', { id: 'wi-phone', name: 'phone', class: 'input', type: 'tel', inputmode: 'tel', 'aria-describedby': 'wi-phone-msg' }), phoneMsg),
       h('div', { class: 'field' }, h('label', { class: 'label', for: 'wi-yob' }, 'Year of birth (optional)'), h('input', { id: 'wi-yob', name: 'yob', class: 'input', inputmode: 'numeric', maxlength: 4 }))),
     h('div', { class: 'field' }, h('label', { class: 'label', for: 'wi-svc' }, 'Service'), h('select', { id: 'wi-svc', name: 'service', class: 'input' }, svcOptions('gop'))),
     h('div', { class: 'check-row' }, h('input', { type: 'checkbox', id: 'wi-urgent', name: 'urgent' }), h('label', { for: 'wi-urgent' }, h('strong', null, 'Urgent: see first'), h('span', { class: 'hint' }, 'Use only after triage. Urgent patients go to the top of the queue.'))),
@@ -223,7 +222,7 @@
         try {
           const a = await AS.act('assistedBook', { phone, name, serviceId: svcId, date: fd.get('date'), time: fd.get('time'), consent: true, lang: fd.get('lang') });
           m.close();
-          AS.toast(`Booked ${name} for ${AS.fmtWhen(a.date, a.time, 'en')} (ref ${a.ref}).${phone ? ' SMS sent.' : ' Write the reference on their card.'}`, { icon: 'check', duration: 7000 });
+          AS.toast(`Booked ${name} for ${AS.fmtWhen(a.date, a.time, 'en')} (ref ${a.ref}). Give the patient this reference.`, { icon: 'check', duration: 7000 });
         } catch (ex) {
           if (ex.code === 'taken') { err(msg, 'That time was just taken. Choose another.'); fillTimes(); } else err(msg, ex.message);
         }
@@ -232,7 +231,7 @@
     msg,
     h('div', { class: 'grid-2' },
       h('div', { class: 'field' }, h('label', { class: 'label', for: 'ab-name' }, 'Patient name'), h('input', { id: 'ab-name', name: 'name', class: 'input', autocomplete: 'off' })),
-      h('div', { class: 'field' }, h('label', { class: 'label', for: 'ab-phone' }, 'Phone for SMS (optional)'), h('input', { id: 'ab-phone', name: 'phone', class: 'input', type: 'tel', inputmode: 'tel' }))),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'ab-phone' }, 'Phone number (optional)'), h('input', { id: 'ab-phone', name: 'phone', class: 'input', type: 'tel', inputmode: 'tel' }))),
     h('div', { class: 'field' }, h('label', { class: 'label', for: 'ab-svc' }, 'Service'),
       h('select', { id: 'ab-svc', class: 'input', onchange: (e) => { svcId = e.target.value; fillDates(); } }, svcOptions(svcId))),
     h('div', { class: 'grid-2' },
@@ -240,9 +239,7 @@
       h('div', { class: 'field' }, h('label', { class: 'label', for: 'ab-time' }, 'Time'), timeSel)),
     h('div', { class: 'grid-2' },
       h('div', { class: 'field' }, h('p', { class: 'label' }, 'Booked by'),
-        h('p', { class: 'input input-static' }, `${AS.session.name}, ${isChp ? 'Community Health Promoter' : AS.session.roleLabel}`)),
-      h('div', { class: 'field' }, h('label', { class: 'label', for: 'ab-lang' }, 'SMS language'),
-        h('select', { id: 'ab-lang', name: 'lang', class: 'input' }, h('option', { value: 'en' }, 'English'), h('option', { value: 'sw' }, 'Kiswahili')))),
+        h('p', { class: 'input input-static' }, `${AS.session.name}, ${isChp ? 'Community Health Promoter' : AS.session.roleLabel}`))),
     h('div', { class: 'check-row' }, h('input', { type: 'checkbox', id: 'ab-consent', name: 'consent' }),
       h('label', { for: 'ab-consent' }, h('strong', null, 'The patient agreed to this appointment'), h('span', { class: 'hint' }, 'and to the clinic keeping it to plan their care (ER-01, ER-07).'))),
     h('button', { class: 'btn btn-primary', type: 'submit' }, I('check'), 'Book appointment'));
@@ -335,7 +332,7 @@
 
   const ROLE_LABELS = { patient: 'Patient', receptionist: 'Receptionist', clinician: 'Clinician', chp: 'Community Health Promoter', admin: 'Clinic administrator' };
   const ROLE_ACCESS = {
-    patient: 'books for themselves and family, follows the queue, SMS inbox and USSD.',
+    patient: 'books for themselves and family and follows the queue, on a smartphone or computer.',
     receptionist: 'front desk, walk-ins, assisted booking, waiting-room display.',
     clinician: 'their own schedule, next patient, blocked time.',
     chp: 'books for community members with consent, sees only their own bookings.',

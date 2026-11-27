@@ -6,6 +6,6 @@
   "scope": "/app/",
   "display": "standalone",
   "background_color": "#FFFFFF",
-  "theme_color": "#0F6E6E",
+  "theme_color": "#153462",
   "icons": [{ "src": "/app/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }

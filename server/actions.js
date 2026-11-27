@@ -53,13 +53,12 @@ const A = {
     },
   },
   book: {
-    roles: ['patient', 'admin'],
+    roles: ['patient'],
     run(ctx, a) {
       slotArgs(a);
       const svc = svcOf(a.serviceId);
       need(a.consent === true, 'Tick the box to agree, so we can book your appointment.', 'consent');
-      let phone = ctx.phone;
-      if (ctx.role === 'admin') { need(a.channel === 'ussd', 'Administrators book through assisted booking.'); phone = phoneOf(a.phone); }
+      const phone = ctx.phone;
       const user = AS.user(phone);
       need(user, 'Register this phone number first.');
       const person = AS.person(phone, a.personId || 'self');
@@ -68,7 +67,7 @@ const A = {
         return AS.book({
           ownerPhone: phone, personId: person.id, personName: person.id === 'self' ? user.name : person.name,
           serviceId: svc.id, date: a.date, time: a.time, reason: str(a.reason, 200), consent: true,
-          channel: a.channel === 'ussd' ? 'ussd' : 'web', lang: ctx.lang,
+          channel: 'web', lang: ctx.lang,
         });
       } catch (e) { if (e.code === 'taken') taken(); throw e; }
     },
@@ -87,22 +86,13 @@ const A = {
     run(ctx, a) {
       const appt = ownAppt(ctx, a.id);
       if (ctx.role === 'patient' || ctx.role === 'chp') need(AS.canChange(appt), 'Changes close 2 hours before. Call the clinic instead.', 'closed');
-      AS.cancel(appt.id, a.by === 'ussd' ? 'ussd' : ctx.role === 'patient' ? 'self' : ctx.role);
-      if (a.notify) { appt.cancelSmsSent = true; AS.sendCancelSms(appt); }
+      AS.cancel(appt.id, ctx.role === 'patient' ? 'self' : ctx.role);
       return { id: appt.id };
     },
   },
   undoCancel: {
     roles: ['patient', 'chp', 'receptionist', 'admin'],
-    run(ctx, a) { const appt = ownAppt(ctx, a.id); need(!appt.cancelSmsSent, 'This appointment was already cancelled.'); AS.undoCancel(appt.id); return { id: appt.id }; },
-  },
-  cancelSms: {
-    roles: ['patient', 'chp', 'receptionist', 'admin'],
-    run(ctx, a) {
-      const appt = ownAppt(ctx, a.id);
-      if (appt.status === 'cancelled' && !appt.cancelSmsSent) { appt.cancelSmsSent = true; AS.sendCancelSms(appt); }
-      return { id: appt.id };
-    },
+    run(ctx, a) { const appt = ownAppt(ctx, a.id); AS.undoCancel(appt.id); return { id: appt.id }; },
   },
   markLate: {
     roles: ['patient'],
@@ -143,24 +133,6 @@ const A = {
       const phone = phoneOf(a.phone);
       AS.state.callbacks.push({ id: AS.uid(), name: str(a.name, 80), phone, topic: str(a.topic, 20), when: str(a.when, 20), at: Date.now() });
       AS.save();
-      return { phone };
-    },
-  },
-  smsReply: {
-    roles: ['patient', 'admin'],
-    run(ctx, a) {
-      const phone = ctx.role === 'patient' ? ctx.phone : phoneOf(a.phone);
-      const text = str(a.text, 160);
-      need(text, 'Type a reply.');
-      AS.handleSmsReply(phone, text);
-      return { ok: true };
-    },
-  },
-  ussdRegister: {
-    roles: ['admin'],
-    run(ctx, a) {
-      const phone = phoneOf(a.phone);
-      if (!AS.user(phone)) AS.createUser({ phone, name: str(a.name, 80), yob: Number(a.yob) });
       return { phone };
     },
   },
@@ -231,7 +203,7 @@ const A = {
       need(!AS.blocksFor(c.id, a.date).some((b) => AS.mins(b.start) < e && AS.mins(b.end) > s), 'This overlaps a block you already have. Remove that block first, or choose another time.', 'overlap');
       const moved = AS.previewBlock({ clinicianId: c.id, date: a.date, start: a.start, end: a.end });
       const block = AS.addBlock({ clinicianId: c.id, date: a.date, start: a.start, end: a.end, reason: str(a.reason, 40) || 'Emergency' });
-      const texted = a.notify ? moved.filter((x) => x.phone) : [];
+      const texted = a.notify ? moved.filter((x) => x.ownerPhone) : []; // patients with an AfyaSlot account see a notice
       if (texted.length) AS.askToMove(texted);
       return { block, moved: moved.length, texted: texted.map((x) => x.id) };
     },
@@ -265,7 +237,6 @@ const A = {
     },
   },
   restoreServices: { roles: ['admin'], run() { AS.state.services = JSON.parse(JSON.stringify(AS.DEFAULT_SERVICES)); AS.save(); return { ok: true }; } },
-  sendReminders: { roles: ['admin'], run() { return { sent: AS.sendReminders(true) }; } },
   setSim: { roles: ['admin'], run(ctx, a) { AS.state.sim.slotTaken = !!a.slotTaken; AS.save(); return AS.state.sim; } },
   resetDemo: { roles: ['admin'], run() { freshDemo(); return { ok: true }; } },
 };
@@ -274,7 +245,7 @@ function runAction(ctx, name, args) {
   const action = Object.prototype.hasOwnProperty.call(A, name) ? A[name] : null;
   if (!action) throw new ActionError(404, 'unknown', 'Unknown action.');
   if (!action.roles.includes(ctx.role)) deny();
-  AS.prefs = { lang: ctx.lang }; // SMS replies and messages in the user's language
+  AS.prefs = { lang: ctx.lang }; // messages in the user's language
   return action.run(ctx, args && typeof args === 'object' ? args : {});
 }
 

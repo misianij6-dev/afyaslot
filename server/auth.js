@@ -127,7 +127,7 @@ function routes(app, flush) {
     if (existing && existing.passwordHash) return fail(res, 409, 'exists', 'This phone number already has an account. Sign in instead.', 'phone');
     const passwordHash = await bcrypt.hash(password, 10);
     const sex = ['f', 'm', 'x'].includes(b.sex) ? b.sex : '';
-    if (existing) Object.assign(existing, { name, yob, sex, passwordHash }); // registered earlier on USSD
+    if (existing) Object.assign(existing, { name, yob, sex, passwordHash }); // known to the clinic, no password yet
     else AS.createUser({ phone: r.phone, name, yob, sex, passwordHash });
     AS.save();
     await flush();

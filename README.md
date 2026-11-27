@@ -1,8 +1,8 @@
 # AfyaSlot
 
-Clinic appointments from any phone. AfyaSlot lets patients at an outpatient clinic book a time, get an SMS reminder and follow their place in the queue, in English or Kiswahili. Clinic staff sign in to the tools for their role.
+Clinic appointments on your smartphone or computer. AfyaSlot lets patients at an outpatient clinic book a time, add it to their calendar and follow their place in the queue, in English or Kiswahili. Clinic staff sign in to the tools for their role.
 
-A BIT 2305 Human-Computer Interaction group project. The clinic (Mwangaza Health Centre), its phone number and the USSD code are fictional, and no real SMS messages are sent.
+A BIT 2305 Human-Computer Interaction group project. The clinic (Mwangaza Health Centre) and its phone number are fictional. AfyaSlot works in any web browser; there is no USSD or SMS channel.
 
 ## What's inside
 
@@ -12,13 +12,15 @@ A BIT 2305 Human-Computer Interaction group project. The clinic (Mwangaza Health
 
 | Role | Can use |
 |---|---|
-| Patient | Book for themselves and family, reschedule, cancel, follow the queue, SMS inbox, USSD menu |
+| Patient | Book for themselves and family, reschedule, cancel, follow the queue |
 | Receptionist | Front desk (check-in, walk-ins, fair queue, booking on a patient's behalf), waiting-room display |
 | Clinician | Their own schedule and next patient, call patients in, block time for emergencies |
 | Community Health Promoter | Book for community members with their consent; see only their own bookings |
 | Clinic administrator | All of the above, plus services, opening days, slot lengths, walk-in reserve, reports, staff accounts, website messages and testing tools |
 
 The server checks the role on every page and every change; each role only receives the data it needs (a patient never receives other patients' names or phone numbers).
+
+Each browser tab keeps its own sign-in, so you can open several tabs and be signed in as a different role in each (handy for testing). A tab the app opens itself, such as the waiting-room display, keeps the sign-in of the tab that opened it.
 
 ## Run it on your laptop
 
@@ -53,9 +55,16 @@ All demo accounts use the password `afyaslot-demo` (change it with `DEMO_PASSWOR
 
 To start fresh between usability-test participants, sign in as the administrator and use **Testing tools > Reset all demo data**.
 
+## Design
+
+- **Colour, 60-30-10:** ashy white for surfaces and cards (60%), navy blue for structure such as top bars, dark bands, selected days and times and the queue ticket (30%), and emerald for actions and "you", such as main buttons, the current tab and your place in the queue (10%). Red and amber appear only where they mean danger or a warning. All text meets WCAG 2.2 AA contrast.
+- **Type:** Source Sans 3, a humanist sans in the tradition of hospital signage, self-hosted (29 KB).
+- **Motion:** short and quiet (Emil Kowalski's approach): small press feedback, gentle entrances for dialogs and messages, nothing on actions staff repeat all day, and no motion at all when the device asks for reduced motion.
+- Tokens for all of this are in [public/shared/tokens.css](public/shared/tokens.css), shared by the website and the app.
+
 ## Database
 
-MySQL is the system of record. The schema is in [server/schema.sql](server/schema.sql): patients, staff accounts, family members, services, clinicians, appointments with their full status history (DR-02), blocked times, SMS messages, waitlist, call-back requests, website messages and a few clinic settings. Passwords are stored only as bcrypt hashes.
+MySQL is the system of record. The schema is in [server/schema.sql](server/schema.sql): patients, staff accounts, family members, services, clinicians, appointments with their full status history (DR-02), blocked times, waitlist, call-back requests, website messages and a few clinic settings. Passwords are stored only as bcrypt hashes.
 
 The server loads the clinic from MySQL when it starts and keeps a working copy in memory, so the slot and queue rules run the same way on the server and in the browser. Every change is written to MySQL, in one transaction, before the server replies.
 
@@ -67,6 +76,7 @@ Render does not host MySQL, so the live site uses a free hosted MySQL from Aiven
 2. **Create the web service.** Open <https://render.com/deploy?repo=https://github.com/misianij6-dev/afyaslot> (or in Render choose **New > Blueprint** and pick this repository). Render reads [render.yaml](render.yaml).
 3. **Fill in the settings Render asks for:** `DATABASE_URL` = the Service URI. `DB_CA_CERT` = the contents of the CA certificate file (optional; without it the connection is still encrypted, but the certificate is not checked).
 4. **Deploy.** The first start creates the tables and the demo clinic. Open the `onrender.com` address Render gives you.
+5. **Automatic deploys:** in the Render service's settings, connect your GitHub account to the repository. Until then, start each new deploy from the Render dashboard (Manual Deploy > Deploy latest commit).
 
 Render's free plan sleeps after 15 minutes without visitors, so the first visit after a quiet spell takes about a minute to wake up. The data stays in Aiven.
 

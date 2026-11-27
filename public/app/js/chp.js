@@ -18,7 +18,7 @@
       h('div', { class: 'chp-when' }, h('strong', null, a.date === today ? 'Today' : AS.fmtDate(a.date, 'en')), h('span', null, AS.fmtTime(a.time, 'en'))),
       h('div', null,
         h('p', { class: 'sched-name' }, a.personName),
-        h('p', { class: 'hint' }, `${svcName(a.serviceId)}. Ref ${a.ref}. ${a.phone ? 'SMS to ' + AS.fmtPhone(a.phone) : 'No phone: give them the reference on paper'}.`),
+        h('p', { class: 'hint' }, `${svcName(a.serviceId)}. Ref ${a.ref}. ${a.phone ? 'Phone ' + AS.fmtPhone(a.phone) : 'No phone: give them the reference on paper'}.`),
         h('div', { class: 'tags' }, h('span', { class: 'tag' }, STATUS[a.status] || a.status))),
       upcoming.includes(a) && AS.canChange(a)
         ? h('button', {
@@ -40,7 +40,7 @@
           h('ol', { class: 'steps' },
             h('li', null, 'Explain what you are booking and ask if they agree.'),
             h('li', null, 'Choose the service, day and time with them.'),
-            h('li', null, 'Give them the reference. If they have a phone, they also get an SMS.')),
+            h('li', null, 'Give them the reference on paper, and tell them when to arrive.')),
           h('button', { class: 'btn btn-primary', type: 'button', onclick: () => AS.assistedDialog() }, I('calplus'), 'Book an appointment'),
           h('p', { class: 'hint' }, 'AfyaSlot records that you made the booking and that the patient agreed (ER-07).')),
         h('section', { class: 'card stack', 'aria-labelledby': 'chp-list-h' },

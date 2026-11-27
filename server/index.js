@@ -71,21 +71,32 @@ app.get('/signin', (req, res) => {
   }));
 });
 
+// The app shell, with every script and stylesheet URL tagged with this build's version, so a new deploy
+// can never mix with code a browser cached from an older one (that caused a sign-in loop once).
+const APP_SHELL = fs.readFileSync(path.join(PUBLIC, 'app', 'index.html'), 'utf8')
+  .replace(/(src|href)="(\/[^"?]+\.(?:js|css|webmanifest))"/g, `$1="$2?v=${views.BUILD}"`);
 const appShell = (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.sendFile(path.join(PUBLIC, 'app', 'index.html'));
+  res.type('html').send(APP_SHELL);
 };
 // Express treats /app and /app/ as the same route, so only redirect the version without the slash.
 app.get('/app', (req, res, next) => (req.originalUrl.split('?')[0] === '/app' ? res.redirect('/app/') : next()));
 app.get('/app/', appShell);
 app.get('/app/index.html', appShell);
 
-/* ---------- static files ---------- */
-const cache = PROD ? '1h' : 0;
+/* ---------- static files ----------
+   Code (JS, CSS) is always revalidated: the browser asks "has this changed?" and gets a quick 304 if not.
+   Photos and fonts never change under the same name, so they can be cached for a week. */
+const staticOpts = (extra) => Object.assign({
+  setHeaders(res, file) {
+    if (/\.(js|css|html|webmanifest|json)$/.test(file)) res.set('Cache-Control', 'no-cache');
+    else res.set('Cache-Control', PROD ? 'public, max-age=604800' : 'no-cache');
+  },
+}, extra);
 app.get('/app/sw.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(path.join(PUBLIC, 'app', 'sw.js')); });
-app.use('/app', express.static(path.join(PUBLIC, 'app'), { index: false, maxAge: cache }));
-app.use('/shared', express.static(path.join(PUBLIC, 'shared'), { maxAge: cache }));
-app.use('/assets', express.static(path.join(PUBLIC, 'assets'), { maxAge: PROD ? '7d' : 0 }));
+app.use('/app', express.static(path.join(PUBLIC, 'app'), staticOpts({ index: false })));
+app.use('/shared', express.static(path.join(PUBLIC, 'shared'), staticOpts()));
+app.use('/assets', express.static(path.join(PUBLIC, 'assets'), staticOpts()));
 app.get('/favicon.ico', (req, res) => res.redirect(301, '/assets/img/logo.svg'));
 app.get('/healthz', async (req, res) => {
   try { await db.ping(); res.json({ ok: true, database: 'up' }); } catch (e) { res.status(503).json({ ok: false, database: 'down' }); }

@@ -114,7 +114,6 @@
     AS.toast(t('cancelled_toast'), {
       duration: 10000, countdown: true,
       action: { label: t('undo'), fn: async () => { try { await AS.act('undoCancel', { id: a.id }); AS.render(); AS.toast(t('restored'), { icon: 'check' }); } catch (e) { AS.fail(e); } } },
-      onTimeout: () => { const x = AS.appt(a.id); if (x && x.status === 'cancelled') AS.act('cancelSms', { id: a.id }).catch(() => {}); },
     });
   }
 
@@ -334,13 +333,9 @@
     let fullBox = null;
     if (!day.free) {
       const nextDay = days.find((d) => d.date > date && d.free > 0);
-      const me = AS.me();
-      const listed = AS.state.waitlist.some((w) => w.phone === me.phone && w.serviceId === svc.id && w.date === date);
       fullBox = h('div', { class: 'notice' },
         h('p', null, I('info'), t('day_full_msg', { day: AS.fmtDate(date) })),
         h('div', { class: 'stack-sm' },
-          listed ? h('p', { class: 'field-msg ok' }, I('check'), t('waitlisted'))
-            : h('button', { class: 'btn btn-secondary', type: 'button', onclick: async () => { try { await AS.act('joinWaitlist', { serviceId: svc.id, date }); AS.toast(t('waitlisted'), { icon: 'check' }); AS.render(); } catch (e) { AS.fail(e); } } }, t('join_waitlist', { day: AS.fmtDate(date) })),
           nextDay ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { AS.setFlow({ date: nextDay.date, time: null }); AS.render(); } }, t('next_free_day'), ` (${AS.fmtDate(nextDay.date)})`) : null));
     }
 
@@ -483,8 +478,7 @@
           h('div', { class: 'review-row' }, h('dt', null, t('r_who')), h('dd', null, h('span', { class: 'review-val' }, a.personName))),
           h('div', { class: 'review-row' }, h('dt', null, t('r_where')), h('dd', null, h('span', { class: 'review-val' }, AS.CLINIC.name)))),
         h('p', { class: 'notice notice-quiet' }, I('clock'), t('arrive_early')),
-        pending ? null : h('p', { class: 'notice notice-quiet' }, I('msg'),
-          h('span', null, t('sms_sent', { phone: AS.fmtPhone(a.phone) }), ' ', t('sms_private'))),
+        pending ? null : h('p', { class: 'notice notice-quiet' }, I('calendar'), h('span', null, t('saved_note'))),
         h('div', { class: 'btn-row' },
           pending ? null : h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => AS.downloadIcs(a) }, I('calplus'), t('add_calendar')),
           h('a', { class: 'btn btn-secondary', href: AS.CLINIC.maps, target: '_blank', rel: 'noopener' }, I('pin'), t('directions'))),
@@ -641,7 +635,7 @@
         h('dl', { class: 'review' },
           row(t('d_name'), me.name), row(t('d_phone'), AS.fmtPhone(me.phone)), row(t('d_yob'), String(me.yob)), row(t('d_sex'), sexLabel),
           row(t('d_family'), people.length ? people.map((p) => p.name).join(', ') : t('d_none')),
-          row(t('d_appts'), String(appts.length)), row(t('d_sms'), String(AS.smsFor(me.phone).length))),
+          row(t('d_appts'), String(appts.length))),
         h('button', {
           class: 'btn btn-danger', type: 'button',
           onclick: async () => {
@@ -667,9 +661,7 @@
           h('p', { class: 'hint' }, t('clinic_hours'))),
         h('div', { class: 'link-list' },
           h('a', { class: 'link-row', href: '#/help/callback' }, I('phone'), h('span', null, t('callback')), I('next')),
-          h('a', { class: 'link-row', href: '#/services' }, I('door'), h('span', null, t('services_info')), I('next')),
-          h('a', { class: 'link-row', href: '#/sms' }, I('msg'), h('span', null, t('sms_open')), I('next')),
-          h('a', { class: 'link-row', href: '#/ussd' }, I('keyboard'), h('span', null, t('no_smartphone')), I('next'))),
+          h('a', { class: 'link-row', href: '#/services' }, I('door'), h('span', null, t('services_info')), I('next'))),
         h('section', { class: 'section', 'aria-labelledby': 'faq-h' },
           h('h2', { class: 'h2', id: 'faq-h' }, t('faq')),
           h('div', { class: 'faq' }, faqs.map((n) => h('details', { open: String(n) === p.faq },

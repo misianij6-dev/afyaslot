@@ -1,4 +1,4 @@
-/* AfyaSlot — tiny DOM helpers, outline icons, toasts, dialogs, SMS banner. */
+/* AfyaSlot: tiny DOM helpers, outline icons, toasts and dialogs. */
 (function () {
   'use strict';
   const AS = (window.AS = window.AS || {});
@@ -137,24 +137,6 @@
     if (first) first.focus();
     return { el: d, close };
   };
-
-  /* ---------- simulated phone notification for outgoing SMS ---------- */
-  let smsTimer = null;
-  AS.showSmsBanner = function (m) {
-    if (AS.noSmsBanner) return;
-    let host = document.getElementById('sms-banner');
-    if (!host) { host = h('div', { id: 'sms-banner', class: 'sms-host', 'aria-live': 'polite' }); document.body.append(host); }
-    clearTimeout(smsTimer);
-    host.replaceChildren(
-      h('a', { class: 'sms-banner', href: `#/sms?to=${m.to}` },
-        h('span', { class: 'sms-banner-top' }, AS.icon('msg'), h('strong', null, AS.t('sms_sim')), h('span', null, AS.fmtPhone(m.to))),
-        h('span', { class: 'sms-banner-body' }, m.body),
-      ),
-      h('button', { class: 'icon-btn sms-close', type: 'button', onclick: () => host.replaceChildren() }, AS.icon('x'), AS.vh(AS.t('close'))),
-    );
-    smsTimer = setTimeout(() => host.replaceChildren(), 7000);
-  };
-  document.addEventListener('as:sms', (e) => AS.showSmsBanner(e.detail));
 
   /** Pretend network call so feedback states are visible (UR-07). */
   AS.delay = (ms) => new Promise((r) => setTimeout(r, ms));

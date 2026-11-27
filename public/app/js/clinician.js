@@ -139,7 +139,7 @@
       h('h2', { class: 'h2', id: 'sched-h' }, `Schedule for ${dayLabel(day)}`),
       capacity,
       rows.length ? h('ol', { class: 'sched' }, rows)
-        : h('p', { class: 'desk-empty' }, 'No named appointments yet. Patients booking by USSD, phone or as walk-ins will appear here as they book.'));
+        : h('p', { class: 'desk-empty' }, 'No named appointments yet. Patients appear here as they book online, at the front desk or with a community health promoter.'));
 
     return h('div', { class: 'staff' },
       AS.staffHeader('Clinician schedule'),
@@ -155,7 +155,7 @@
       h('span', { class: 'sched-time' }, fmtT(a.time)),
       h('div', null,
         h('p', { class: 'sched-name' }, a.personName),
-        h('p', { class: 'hint' }, svcName(a.serviceId) + (a.bookedBy === 'chp' ? ', booked by CHP' : a.channel === 'ussd' ? ', booked by USSD' : '')),
+        h('p', { class: 'hint' }, svcName(a.serviceId) + (a.bookedBy === 'chp' ? ', booked by CHP' : a.bookedBy === 'reception' ? ', booked at the desk' : '')),
         a.reason ? h('p', { class: 'clin-reason' }, `Reason: ${a.reason}`) : null,
         h('div', { class: 'tags' },
           h('span', { class: 'tag' }, status),
@@ -241,7 +241,7 @@
         day = f.date;
         form = Object.assign(defaultForm(f.date), { clinicianId: c.id });
         let note = '';
-        if (moved.length) note = texted.length ? ` ${texted.length} patient${texted.length === 1 ? ' was' : 's were'} texted to choose a new time.` : ` The front desk can see the ${moved.length} patient${moved.length === 1 ? '' : 's'} who need a new time.`;
+        if (moved.length) note = texted.length ? ` ${texted.length} patient${texted.length === 1 ? ' was' : 's were'} asked in AfyaSlot to choose a new time.` : ` The front desk can see the ${moved.length} patient${moved.length === 1 ? '' : 's'} who need a new time.`;
         AS.toast(`Time blocked ${dayIn(b.date)}, ${fmtT(b.start)} to ${fmtT(b.end)}${note ? ' ' + note.trim() : ''}`, {
           icon: 'check', duration: 10000, countdown: true,
           action: { label: 'Undo', fn: async () => { try { await AS.act('removeBlock', { id: b.id, clearMove: texted }); AS.toast('Block removed.'); } catch (ex) { AS.fail(ex); } } },
@@ -259,8 +259,8 @@
     impact,
     preview.length ? h('div', { class: 'check-row' },
       h('input', { type: 'checkbox', id: 'blk-notify', checked: f.notify, 'data-fk': 'blk-notify', onchange: (e) => { form.notify = e.target.checked; } }),
-      h('label', { for: 'blk-notify' }, h('strong', null, 'Text these patients now'),
-        h('span', { class: 'hint' }, 'They get an SMS asking them to choose a new time. It does not say why or name the service.'))) : null,
+      h('label', { for: 'blk-notify' }, h('strong', null, 'Ask these patients to choose a new time'),
+        h('span', { class: 'hint' }, 'They see a notice on their appointment in AfyaSlot. It does not say why.'))) : null,
     msg,
     submit);
 

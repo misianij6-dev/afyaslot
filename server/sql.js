@@ -80,7 +80,6 @@ const TABLES = [
     appointment_id: a.id, seq: i, status: h.status, at: h.at, from_date: h.from ? h.from.date : null, from_time: h.from ? h.from.time : null,
   }))) },
   { table: 'blocked_times', pk: ['id'], rows: (s) => s.blocks.map((x) => ({ id: x.id, clinician_id: x.clinicianId, block_date: x.date, start_time: x.start, end_time: x.end, reason: x.reason || '', created_at: x.createdAt || Date.now() })) },
-  { table: 'sms_messages', pk: ['id'], rows: (s) => s.sms.map((m) => ({ id: m.id, to_phone: m.to, body: m.body.slice(0, 320), dir: m.dir, at: m.at })) },
   { table: 'waitlist', pk: ['phone', 'service_id', 'wait_date'], rows: (s) => s.waitlist.map((w) => ({ phone: w.phone, service_id: w.serviceId, wait_date: w.date, at: w.at })) },
   { table: 'callbacks', pk: ['id'], rows: (s) => s.callbacks.map((c) => ({ id: c.id, name: c.name || '', phone: c.phone, topic: c.topic, when_pref: c.when, at: c.at })) },
   { table: 'contact_messages', pk: ['id'], rows: (s) => s.messages.map((m) => ({ id: m.id, name: m.name, email: m.email, message: m.message, at: m.at })) },
@@ -201,7 +200,6 @@ async function load(fresh) {
     simulated: bool(r.simulated) || null, createdAt: Number(r.created_at), history: histBy.get(r.id) || [],
   }));
   s.blocks = (await q('SELECT * FROM blocked_times')).map((r) => ({ id: r.id, clinicianId: r.clinician_id, date: r.block_date, start: r.start_time, end: r.end_time, reason: r.reason, createdAt: Number(r.created_at) }));
-  s.sms = (await q('SELECT * FROM sms_messages ORDER BY at, id')).map((r) => ({ id: r.id, to: r.to_phone, body: r.body, dir: r.dir, at: Number(r.at) }));
   s.waitlist = (await q('SELECT * FROM waitlist')).map((r) => ({ phone: r.phone, serviceId: r.service_id, date: r.wait_date, at: Number(r.at) }));
   s.callbacks = (await q('SELECT * FROM callbacks ORDER BY at')).map((r) => ({ id: r.id, name: r.name, phone: r.phone, topic: r.topic, when: r.when_pref, at: Number(r.at) }));
   s.messages = (await q('SELECT * FROM contact_messages ORDER BY at')).map((r) => ({ id: r.id, name: r.name, email: r.email, message: r.message, at: Number(r.at) }));

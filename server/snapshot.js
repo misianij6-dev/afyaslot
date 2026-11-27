@@ -15,7 +15,7 @@ function base() {
   const s = AS.state;
   return {
     v: s.v, services: s.services, clinicians: publicClinicians(), taken: s.taken, tickets: s.tickets, seeded: s.seeded,
-    session: null, users: {}, people: [], appts: [], sms: [], waitlist: [], callbacks: [], messages: [], accounts: [],
+    session: null, users: {}, people: [], appts: [], waitlist: [], callbacks: [], messages: [], accounts: [],
     blocks: s.blocks.map(({ id, clinicianId, date, start, end }) => ({ id, clinicianId, date, start, end })),
     sim: { slotTaken: false },
   };
@@ -31,7 +31,6 @@ function snapshot(ctx) {
       if (s.users[phone]) out.users[phone] = publicUser(s.users[phone]);
       out.people = s.people.filter((p) => p.ownerPhone === phone);
       out.appts = s.appts.map((a) => (a.ownerPhone === phone ? a : redact(a)));
-      out.sms = s.sms.filter((m) => m.to === phone);
       out.waitlist = s.waitlist.filter((w) => w.phone === phone);
       break;
     }
@@ -49,7 +48,7 @@ function snapshot(ctx) {
       break;
     case 'admin':
       Object.assign(out, {
-        users: publicUsers(s.users), people: s.people, appts: s.appts, sms: s.sms, waitlist: s.waitlist, callbacks: s.callbacks,
+        users: publicUsers(s.users), people: s.people, appts: s.appts, waitlist: s.waitlist, callbacks: s.callbacks,
         messages: s.messages, accounts: publicAccounts(), blocks: s.blocks, sim: s.sim,
       });
       break;

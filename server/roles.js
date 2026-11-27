@@ -4,8 +4,6 @@
 
 const SERVICES = {
   book: { route: 'home', label: 'Book and manage appointments', icon: 'calendar', blurb: 'Book for yourself or your family, follow the queue, reschedule or cancel.' },
-  sms: { route: 'sms', label: 'SMS inbox', icon: 'msg', blurb: 'The reminders and confirmations AfyaSlot sends by SMS. Reply C or R.' },
-  ussd: { route: 'ussd', label: 'Feature-phone booking', icon: 'keyboard', blurb: 'The *384*24# USSD menu for phones without data.' },
   desk: { route: 'desk', label: 'Front desk', icon: 'monitor', blurb: 'Check patients in, add walk-ins and keep one fair queue.' },
   clinician: { route: 'clinician', label: 'Clinician schedule', icon: 'user', blurb: 'Your day, your next patient, and blocked time for emergencies.' },
   chp: { route: 'chp', label: 'Community bookings', icon: 'users', blurb: 'Book for neighbours who cannot book themselves, with their consent.' },
@@ -15,11 +13,11 @@ const SERVICES = {
 };
 
 const ROLES = {
-  patient: { label: 'Patient', services: ['book', 'sms', 'ussd'] },
+  patient: { label: 'Patient', services: ['book'] },
   receptionist: { label: 'Receptionist', services: ['desk', 'display'] },
   clinician: { label: 'Clinician', services: ['clinician', 'display'] },
   chp: { label: 'Community Health Promoter', services: ['chp'] },
-  admin: { label: 'Clinic administrator', services: ['admin', 'desk', 'clinician', 'chp', 'display', 'testing', 'sms', 'ussd'] },
+  admin: { label: 'Clinic administrator', services: ['admin', 'desk', 'clinician', 'chp', 'display', 'testing'] },
 };
 
 function servicesFor(role) {

@@ -1,4 +1,5 @@
-/* AfyaSlot core: slot availability, appointments, fair queue, clinicians and simulated SMS.
+/* AfyaSlot core: slot availability, appointments, fair queue and clinicians.
+   AfyaSlot is used on smartphones and in web browsers only (no USSD, no SMS).
    Isomorphic: on the server (Node) this is the source of truth and every write runs here;
    in the browser the same functions answer read questions over the role-filtered snapshot
    the server sends (who is waiting, which slots are free). */
@@ -33,7 +34,6 @@
     tel: '+254700123456',
     address: { en: 'Off Ngong Road, Nairobi (demo address)', sw: 'Karibu na Barabara ya Ngong, Nairobi (anwani ya majaribio)' },
     maps: 'https://www.google.com/maps/search/?api=1&query=Ngong+Road+Nairobi',
-    ussd: '*384*24#',
     rooms: 4,
     minutesPerPatient: 5,
   };
@@ -109,7 +109,6 @@
       sim: { slotTaken: false },
       tickets: { date: '', n: 0 },
       seeded: '',
-      ussd: null,
     };
   }
 
@@ -216,12 +215,9 @@
   };
 
   /** Text patients asking them to pick a new time (no service named, ER-02). */
+  /** Ask patients to pick a new time: they see a notice on their appointment in the app. */
   AS.askToMove = function (appts) {
-    appts.forEach((a) => {
-      a.needsMove = true;
-      const l = smsLang(a);
-      AS.sendSms(a.phone, AS.t('sms_clinic_change', { when: AS.fmtWhenSms(a.date, a.time, l), ref: a.ref, phone: AS.CLINIC.phone }, l));
-    });
+    appts.forEach((a) => { a.needsMove = true; });
     AS.save();
   };
 
@@ -343,40 +339,9 @@
     AS.save();
   };
 
-  /* ---------- SMS (simulated) ---------- */
-  AS.sendSms = function (to, body) {
-    if (!to) return null;
-    const m = { id: uid(), to, body, at: Date.now(), dir: 'out' };
-    AS.state.sms.push(m);
-    AS.save();
-    return m;
-  };
-  AS.smsFor = (phone) => AS.state.sms.filter((m) => m.to === phone);
-  const clinicShort = () => AS.CLINIC.name;
-
-  function smsLang(a) { return a.lang || AS.lang(); }
-  function confirmSms(a, key) {
-    const l = smsLang(a);
-    return AS.t(key, { when: AS.fmtWhenSms(a.date, a.time, l), clinic: clinicShort(), ref: a.ref }, l);
-  }
-
-  /** Reply keywords from FR-06: C cancels, R reschedules. */
-  AS.handleSmsReply = function (phone, text) {
-    AS.state.sms.push({ id: uid(), to: phone, body: text, at: Date.now(), dir: 'in' });
-    const word = text.trim().toUpperCase();
-    const l = AS.lang();
-    const next = AS.upcoming(phone).find((a) => AS.canChange(a));
-    if (word === 'C' || word === 'CANCEL') {
-      if (!next) return AS.sendSms(phone, AS.t('sms_none', { phone: AS.CLINIC.phone }, l));
-      AS.cancel(next.id, 'sms');
-      return AS.sendSms(phone, confirmSms(next, 'sms_cancel'));
-    }
-    if (word === 'R') {
-      if (!next) return AS.sendSms(phone, AS.t('sms_none', { phone: AS.CLINIC.phone }, l));
-      return AS.sendSms(phone, AS.t('sms_r', { ref: next.ref, phone: AS.CLINIC.phone }, l));
-    }
-    return AS.sendSms(phone, AS.t('sms_help', { phone: AS.CLINIC.phone }, l));
-  };
+  /* ---------- messages to patients ----------
+     There is no SMS channel: patients see confirmations, changes and their queue position in the app. */
+  AS.smsFor = () => [];
 
   /* ---------- appointments ---------- */
   const REF_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -408,7 +373,6 @@
     a.history.push({ status: a.status, at: now });
     AS.state.appts.push(a);
     AS.save();
-    AS.sendSms(a.phone, confirmSms(a, 'sms_confirm'));
     return a;
   };
 
@@ -421,7 +385,6 @@
     pushStatus(a, 'cancelled');
     a.cancelledBy = by || 'self';
     AS.save();
-    notifyWaitlist(a);
     return a;
   };
   AS.undoCancel = function (id) {
@@ -430,7 +393,6 @@
     pushStatus(a, a.prevStatus || 'booked');
     AS.save();
   };
-  AS.sendCancelSms = (a) => AS.sendSms(a.phone, confirmSms(a, 'sms_cancel'));
 
   AS.reschedule = function (id, date, time) {
     const a = AS.appt(id);
@@ -442,7 +404,6 @@
     a.status = 'booked';
     a.history.push({ status: 'rescheduled', at: Date.now(), from: a.from });
     AS.save();
-    AS.sendSms(a.phone, confirmSms(a, 'sms_moved'));
     return a;
   };
 
@@ -476,36 +437,6 @@
       AS.save();
     }
   };
-  function notifyWaitlist(a) {
-    const w = AS.state.waitlist.find((x) => x.serviceId === a.serviceId && x.date === a.date && x.phone !== a.ownerPhone);
-    if (!w) return;
-    AS.state.waitlist = AS.state.waitlist.filter((x) => x !== w);
-    AS.sendSms(w.phone, AS.t('sms_waitlist', { day: AS.fmtDate(a.date) }));
-  }
-
-  /** FR-06: reminders 24 h and 2 h before. The facilitator can trigger them now. */
-  AS.sendReminders = function (force) {
-    let n = 0;
-    const now = Date.now();
-    AS.state.appts.forEach((a) => {
-      if (a.kind !== 'booked' || !['booked', 'reminded'].includes(a.status)) return;
-      const ms = AS.when(a).getTime() - now;
-      if (ms <= 0) return;
-      const due24 = ms <= 24 * 3600e3 && !a.rem24;
-      const due2 = ms <= 2 * 3600e3 && !a.rem2;
-      if (!(force && ms <= 48 * 3600e3 && !a.rem24) && !due24 && !due2) return;
-      if (ms <= 2 * 3600e3) a.rem2 = true; else a.rem24 = true;
-      if (a.status === 'booked') pushStatus(a, 'reminded');
-      const l = smsLang(a);
-      AS.sendSms(a.phone, AS.t('sms_remind', {
-        day: AS.fmtDay(a.date, l).toLowerCase(), time: AS.fmtTimeSms(a.time, l), clinic: clinicShort(), ref: a.ref,
-      }, l));
-      n++;
-    });
-    if (n) AS.save();
-    return n;
-  };
-
   /* ---------- today's queue (front desk) ---------- */
   function nextTicket() {
     const today = AS.todayISO();
@@ -566,7 +497,6 @@
     a.calledAt = Date.now();
     pushStatus(a, 'in-consultation');
     AS.save();
-    AS.sendSms(a.phone, AS.t('sms_turn', { room: a.room, t: a.ticket }, smsLang(a)));
     return a;
   };
   AS.complete = function (id) { const a = AS.appt(id); if (!a) return; a.doneAt = Date.now(); pushStatus(a, 'completed'); AS.save(); };
@@ -604,7 +534,7 @@
     mk({ kind: 'walkin', personName: name(), time: clock(-20), status: 'checked-in', checkedInAt: now - 20 * 60000, ticket: nextTicket() });
     mk({ kind: 'booked', personName: name(), time: clock(0), status: 'checked-in', checkedInAt: now - 10 * 60000, ticket: nextTicket() });
     // arriving soon (Mr Otieno is used in test task 6)
-    mk({ kind: 'booked', personName: 'Joseph Otieno', serviceId: runs('ncd') ? 'ncd' : 'gop', time: clock(15), status: 'booked', channel: 'ussd' });
+    mk({ kind: 'booked', personName: 'Joseph Otieno', serviceId: runs('ncd') ? 'ncd' : 'gop', time: clock(15), status: 'booked' });
     mk({ kind: 'booked', personName: name(), time: clock(15), status: 'reminded' });
     mk({ kind: 'booked', personName: name(), time: clock(30), status: 'booked', bookedBy: 'chp' });
     mk({ kind: 'booked', personName: name(), time: clock(45), status: 'reminded' });
@@ -641,7 +571,7 @@
       AS.createUser({ phone: '0722000111', name: 'Joseph Otieno', yob: 1958, sex: 'm' });
       AS.state.appts.push({
         id: uid(), ref: newRef(), kind: 'booked', ownerPhone: '0722000111', phone: '0722000111', personId: 'self', personName: 'Joseph Otieno',
-        serviceId: 'ncd', date: AS.addDays(AS.todayISO(), -28), time: '09:00', reason: '', bookedBy: 'self', channel: 'ussd', lang: 'en',
+        serviceId: 'ncd', date: AS.addDays(AS.todayISO(), -28), time: '09:00', reason: '', bookedBy: 'self', channel: 'web', lang: 'en',
         consentAt: Date.now(), status: 'completed', history: [{ status: 'completed', at: Date.now() - 28 * 86400e3 }], createdAt: Date.now() - 30 * 86400e3,
       });
     }

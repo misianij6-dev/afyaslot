@@ -54,17 +54,10 @@
   AS.http = http;
 
   /* ---------- snapshot handling ---------- */
-  let knownSms = null;
   const cacheKey = () => 'afyaslot.cache.' + (AS.session ? (AS.session.phone || AS.session.accountId) : 'none');
   function applyState(st) {
     if (!st) return;
     AS.state = st;
-    const ids = new Set((st.sms || []).map((m) => m.id));
-    if (knownSms && AS.session && AS.session.role === 'patient') {
-      (st.sms || []).filter((m) => !knownSms.has(m.id) && m.dir === 'out')
-        .forEach((m) => document.dispatchEvent(new CustomEvent('as:sms', { detail: m })));
-    }
-    knownSms = ids;
     if (AS.session && AS.session.role === 'patient') {
       try { localStorage.setItem(cacheKey(), JSON.stringify({ me: AS.session, state: st, token: AS.token() })); } catch (e) { /* quota */ }
     }

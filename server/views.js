@@ -1,6 +1,10 @@
 'use strict';
 /* Server-rendered pages: the public home page and the sign-in page. */
 
+// Build version: the deployed commit on Render, else the start time. Added to code URLs to bust old caches.
+const BUILD = (process.env.RENDER_GIT_COMMIT || Date.now().toString(36)).slice(0, 10);
+const v = (url) => `${url}?v=${BUILD}`;
+
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const img = (name, alt, sizes, cls, eager) => `<img class="${cls || ''}" src="/assets/img/${name}-1600.webp"
@@ -9,7 +13,6 @@ const img = (name, alt, sizes, cls, eager) => `<img class="${cls || ''}" src="/a
 
 const CREDITS = [
   ['Children\'s ward and newborn nursery', 'Speak Media Uganda', 'Pexels', 'https://www.pexels.com/photo/nurse-caring-for-child-in-hospital-setting-34185202/'],
-  ['Man with a mobile phone', 'Kureng Workx', 'Pexels', 'https://www.pexels.com/photo/a-man-holding-a-cellphone-4314673/'],
   ['Nurses', 'Abdulkadir Muhammad Sani', 'Pexels', 'https://www.pexels.com/photo/group-of-african-nurses-in-uniform-and-hijab-34605560/'],
   ['Woman with a smartphone', 'Vitaly Gariev', 'Unsplash', 'https://unsplash.com/photos/q3FhJGKvRqM'],
   ['Nairobi', 'Michael Njoroge', 'Unsplash', 'https://unsplash.com/photos/H1Z6DxyVYbE'],
@@ -24,14 +27,14 @@ function head(title, description) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}">
-  <meta name="theme-color" content="#0F6E6E">
+  <meta name="theme-color" content="#153462">
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:image" content="/assets/img/ward-1600.webp">
   <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
-  <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/shared/tokens.css">
-  <link rel="stylesheet" href="/assets/css/site.css">
+  <link rel="preload" href="/assets/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="${v('/shared/tokens.css')}">
+  <link rel="stylesheet" href="${v('/assets/css/site.css')}">
 </head>`;
 }
 
@@ -77,7 +80,7 @@ function teamMarkup(team) {
 function home({ stats, project, team, me }) {
   const signedIn = !!me;
   const cta = signedIn ? `<a class="btn btn-primary" href="/app/">Open AfyaSlot</a>` : `<a class="btn btn-primary" href="/signin">Sign in</a>`;
-  return `${head('AfyaSlot: clinic appointments from any phone', 'Book a clinic appointment from any phone, in English or Kiswahili, get an SMS reminder and follow your place in the queue.')}
+  return `${head('AfyaSlot: book your clinic appointment online', 'Book a clinic appointment on your smartphone or computer, in English or Kiswahili, and follow your place in the queue on the day.')}
 <body class="home">
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-head" data-head>
@@ -102,7 +105,7 @@ function home({ stats, project, team, me }) {
       <div class="wrap hero-grid">
         <div class="hero-copy">
           <h1>Know when you'll be seen.</h1>
-          <p class="lede">AfyaSlot books outpatient clinic appointments from any phone, in English or Kiswahili. You get an SMS reminder, and on the day you can see your place in the queue, so you arrive close to your turn instead of at dawn.</p>
+          <p class="lede">AfyaSlot books outpatient clinic appointments on your smartphone or computer, in English or Kiswahili. Pick a free time in under a minute, and on the day see your place in the queue, so you arrive close to your turn instead of at dawn.</p>
           <div class="cta-row">
             ${signedIn ? `<a class="btn btn-primary" href="/app/">Open AfyaSlot</a>` : `<a class="btn btn-primary" href="/signin">Book an appointment</a>`}
             <a class="btn btn-ghost" href="#how">See how it works</a>
@@ -116,9 +119,9 @@ function home({ stats, project, team, me }) {
             <span class="ft-pos">4th</span>
             <span class="ft-text">in the queue, about 20 min</span>
           </div>
-          <div class="float-sms" aria-hidden="true">
-            <strong>SMS</strong>
-            AfyaSlot: Reminder, appointment tomorrow 10:30am. Ref AF7K2. Reply C to cancel, R to change.
+          <div class="float-card" aria-hidden="true">
+            <strong>Appointment booked</strong>
+            Tue 3 Dec, 10:30 a.m., Child clinic. Ref AF7K2. Arrive 10 minutes early.
           </div>
         </div>
       </div>
@@ -130,7 +133,7 @@ function home({ stats, project, team, me }) {
         <div class="band-copy" data-reveal>
           <h2 id="problem-h">Hours in a queue, with no idea when your turn will come.</h2>
           <p>At many outpatient clinics, patients arrive early in the morning and wait without knowing when they will be seen. Phone lines are busy at opening time, nobody sends reminders, and changing an appointment means another trip.</p>
-          <p>The few booking apps that exist need a smartphone, mobile data and good English, which leaves out older patients, people with basic phones and people with low vision. Front-desk staff juggle paper registers, walk-ins and calls at once.</p>
+          <p>The few booking websites that exist are slow, English-only and hard to read, which leaves out older patients and people with low vision. Front-desk staff juggle paper registers, walk-ins and calls at once.</p>
         </div>
       </div>
     </section>
@@ -138,23 +141,18 @@ function home({ stats, project, team, me }) {
     <section class="section" id="product" aria-labelledby="product-h">
       <div class="wrap">
         <div class="section-head" data-reveal>
-          <h2 id="product-h">One booking system, three ways in.</h2>
-          <p>The same times and the same rules on every channel, so nobody is left out by the phone they own.</p>
+          <h2 id="product-h">Book online, or with help at the clinic.</h2>
+          <p>The same times and the same fair queue, whether you book yourself or someone books for you.</p>
         </div>
-        <div class="ways">
+        <div class="ways ways-2">
           <article class="way" data-reveal>
-            <figure class="photo">${img('phone-woman', 'A young woman in a yellow raincoat uses her smartphone on a city street', '(max-width: 900px) 100vw, 33vw')}</figure>
-            <h3>On a smartphone</h3>
-            <p>A light web app that works on small, low-cost phones and slow connections. Choose who it's for, the service and a free time, then follow the queue on the day.</p>
+            <figure class="photo">${img('phone-woman', 'A young woman in a yellow raincoat uses her smartphone on a city street', '(max-width: 900px) 100vw, 50vw')}</figure>
+            <h3>On your smartphone or computer</h3>
+            <p>A light web app that works in any browser, on small, low-cost phones and on slow connections. Choose who it's for, the service and a free time, then follow the queue on the day. Nothing to install.</p>
           </article>
           <article class="way" data-reveal>
-            <figure class="photo">${img('elder-phone', 'An older man in a red shuka reads a message on a basic mobile phone', '(max-width: 900px) 100vw, 33vw')}</figure>
-            <h3>On any phone</h3>
-            <p>Dial <strong>*384*24#</strong> and choose from short numbered menus, with no data needed. Reminders arrive by SMS: reply C to cancel or R to change.</p>
-          </article>
-          <article class="way" data-reveal>
-            <figure class="photo">${img('nurses', 'Four nurses in blue uniforms and white hijabs', '(max-width: 900px) 100vw, 33vw')}</figure>
-            <h3>At the clinic</h3>
+            <figure class="photo">${img('nurses', 'Four nurses in blue uniforms and white hijabs', '(max-width: 900px) 100vw, 50vw')}</figure>
+            <h3>With help at the clinic</h3>
             <p>Receptionists and community health promoters book for people who cannot book themselves, with their consent, and everyone joins the same fair queue.</p>
           </article>
         </div>
@@ -172,7 +170,7 @@ function home({ stats, project, team, me }) {
             <li data-reveal><h3>Choose who it's for</h3><p>Yourself, a child or an older parent. Family members are saved, so next time it's one tap.</p></li>
             <li data-reveal><h3>Pick a service</h3><p>See the days it runs, what it costs, whether SHA covers it and what to bring, before you book.</p></li>
             <li data-reveal><h3>Pick a free time</h3><p>Only free times are shown, grouped into morning and afternoon. Full times are clearly marked.</p></li>
-            <li data-reveal><h3>Get an SMS and follow the queue</h3><p>Your reference arrives by SMS. On the day, AfyaSlot shows your place in the queue and roughly how long you'll wait.</p></li>
+            <li data-reveal><h3>Save it and follow the queue</h3><p>Add it to your phone's calendar with a reminder. On the day, AfyaSlot shows your place in the queue and roughly how long you'll wait.</p></li>
           </ol>
         </div>
         <div class="device" aria-hidden="true" data-reveal>
@@ -214,13 +212,13 @@ function home({ stats, project, team, me }) {
         <div>
           <div class="section-head" data-reveal>
             <h2 id="inclusion-h">Built to include everyone.</h2>
-            <p>Designed with older adults, people with low vision, people with basic phones and people who are unwell and anxious in mind.</p>
+            <p>Designed with older adults, people with low vision, people on low-cost phones and people who are unwell and anxious in mind.</p>
           </div>
           <ul class="ticks">
             <li data-reveal><strong>English and Kiswahili</strong>, switchable on every screen, with times the way East Africa tells them.</li>
             <li data-reveal><strong>Large, clear text</strong> and big touch targets, readable on a 360-pixel screen.</li>
             <li data-reveal><strong>Works on slow connections</strong>, and saved appointments open with no connection at all.</li>
-            <li data-reveal><strong>Private by design.</strong> SMS messages never name the service, because phones are often shared.</li>
+            <li data-reveal><strong>Private by design.</strong> Other patients never see your details, and the waiting-room screen shows ticket numbers only.</li>
             <li data-reveal><strong>Fair to walk-in patients.</strong> Part of every day is always kept for people who arrive without booking.</li>
             <li data-reveal><strong>Free to book.</strong> No deposit, no hidden charges, and cancelling is as easy as booking.</li>
           </ul>
@@ -272,7 +270,7 @@ function home({ stats, project, team, me }) {
       <div>
         ${logo}
         <p>Clinic appointments from any phone. A BIT 2305 Human-Computer Interaction group project, 2026.</p>
-        <p class="small">Mwangaza Health Centre, its phone number and the USSD code are fictional.</p>
+        <p class="small">Mwangaza Health Centre and its phone number are fictional.</p>
       </div>
       <div>
         <p class="foot-h">Explore</p>
@@ -284,7 +282,7 @@ function home({ stats, project, team, me }) {
       </div>
     </div>
   </footer>
-  <script src="/assets/js/home.js" defer></script>
+  <script src="${v('/assets/js/home.js')}" defer></script>
 </body>
 </html>`;
 }
@@ -299,7 +297,7 @@ function signin({ accounts, password, patients, demoMode, minPassword }) {
       ${img('newborn', 'A nurse in a gown tends to a newborn in a hospital nursery', '(max-width: 900px) 100vw, 45vw', 'signin-photo', true)}
       <div class="signin-art-copy">
         ${logo}
-        <p class="signin-quote">Book from any phone. Arrive close to your turn.</p>
+        <p class="signin-quote">Book online. Arrive close to your turn.</p>
       </div>
     </aside>
     <main class="signin-main" id="signin">
@@ -350,7 +348,6 @@ function signin({ accounts, password, patients, demoMode, minPassword }) {
           <p class="switch-line"><span data-t="have_account">Already have an account?</span> <button class="link-btn" type="button" data-show="login" data-t="sign_in">Sign in</button></p>
         </section>
 
-        <p class="alt-route" data-t="no_smartphone">No smartphone? Dial *384*24# on any phone.</p>
 
         ${demoMode ? `<details class="demo">
           <summary>Demo accounts for testing</summary>
@@ -368,9 +365,9 @@ function signin({ accounts, password, patients, demoMode, minPassword }) {
       </div>
     </main>
   </div>
-  <script src="/shared/i18n.js"></script>
-  <script src="/shared/core.js"></script>
-  <script src="/assets/js/signin.js"></script>
+  <script src="${v('/shared/i18n.js')}"></script>
+  <script src="${v('/shared/core.js')}"></script>
+  <script src="${v('/assets/js/signin.js')}"></script>
 </body>
 </html>`;
 }
@@ -380,4 +377,4 @@ function notFound() {
 <body class="simple-page"><main class="wrap simple"><h1>This page does not exist</h1><p>The link may be old or mistyped.</p><p><a class="btn btn-primary" href="/">Go to the home page</a></p></main></body></html>`;
 }
 
-module.exports = { home, signin, notFound, esc };
+module.exports = { home, signin, notFound, esc, BUILD };
