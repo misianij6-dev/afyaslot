@@ -1,55 +1,56 @@
 /* AfyaSlot public site and sign-in. Shares the prototype's palette (spec 9.3), deepened with a dark teal ink.
    Motion: Jakub Krehel lens for the marketing page (one-time reveals, 520ms), Emil Kowalski lens for controls (press, tabs). */
 :root {
-  --ink: #0C2626;
-  --ink-2: #133636;
-  --teal: #0F6E6E;
-  --teal-700: #0B5858;
-  --teal-ink: #0A4747;
-  --mint: #E5F1EF;
-  --mist: #F3F7F6;
-  --amber: #E8A317;
-  --amber-soft: #F6C55A;
-  --amber-50: #FCF1D6;
-  --text: #1A1A1A;
-  --text-2: #4A5352;
-  --line: rgba(12, 38, 38, .12);
-  --white: #fff;
-  --font: "Noto Sans", Roboto, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --mono: "Roboto Mono", "Noto Sans Mono", ui-monospace, Consolas, monospace;
-  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  /* Built on /shared/tokens.css (60-30-10 palette, Inter, motion) so the site and the app are one system. */
+  --ink: var(--c-brand-ink);
+  --teal: var(--c-brand);
+  --teal-700: var(--c-brand-hover);
+  --teal-ink: var(--c-brand-ink);
+  --mint: var(--c-brand-tint);
+  --mist: var(--c-bg);
+  --amber: var(--c-accent);
+  --amber-soft: var(--c-accent-soft);
+  --amber-50: var(--c-accent-tint);
+  --text: var(--c-text);
+  --text-2: var(--c-text-2);
+  --line: var(--c-line);
+  --white: var(--c-surface);
   --wrap: 1200px;
-  --radius-lg: 28px;
+  --radius-lg: var(--r-xl);
   --radius: 20px;
-  --shadow: 0 0 0 1px rgba(12, 38, 38, .06), 0 2px 4px rgba(12, 38, 38, .05), 0 18px 40px -12px rgba(12, 38, 38, .25);
+  --shadow: var(--shadow-3);
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 88px; }
-body { margin: 0; font: 400 1.0625rem/1.6 var(--font); color: var(--text); background: var(--white); }
+body { margin: 0; font: 400 1.0625rem/1.6 var(--font); color: var(--text); background: var(--white); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-feature-settings: 'cv11', 'ss01'; }
 h1, h2, h3, p, ul, ol, figure, dl, dd { margin: 0; }
 ul, ol { padding: 0; }
 img { display: block; max-width: 100%; }
 a { color: var(--teal); text-underline-offset: .18em; }
 a:hover { color: var(--teal-ink); }
-:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 6px; }
+:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; border-radius: 6px; }
+.section-ink :focus-visible, .band :focus-visible, .site-foot :focus-visible, .signin-art :focus-visible { outline-color: var(--amber); }
 .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 24px; }
 .small { font-size: .9375rem; color: var(--text-2); }
 .skip { position: absolute; left: 16px; top: -100px; z-index: 50; padding: 10px 16px; border-radius: 8px; background: var(--ink); color: var(--white); font-weight: 700; }
 .skip:focus { top: 12px; color: var(--white); }
 
 /* ---------- buttons ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 12px 24px; border: 2px solid transparent; border-radius: 14px; font: inherit; font-weight: 750; text-decoration: none; cursor: pointer;
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 12px 24px; border: 1.5px solid transparent; border-radius: var(--r-md); font: inherit; font-weight: 650; letter-spacing: -.005em; text-decoration: none; cursor: pointer;
   transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out), color 180ms var(--ease-out), transform 120ms var(--ease-out); }
 .btn:active { transform: scale(.97); }
 .btn-primary { background: var(--teal); color: var(--white); }
-.btn-primary:hover { background: var(--teal-700); color: var(--white); }
-.btn-secondary { border-color: var(--teal); color: var(--teal); background: var(--white); }
-.btn-secondary:hover { background: var(--mint); }
+.btn-secondary { border-color: var(--c-brand-tint-2); color: var(--teal); background: var(--white); }
 .btn-ghost { color: var(--teal-ink); }
-.btn-ghost:hover { background: var(--mint); }
 .btn-sm { min-height: 44px; padding: 8px 18px; font-size: 1rem; }
 .btn-block { width: 100%; }
 .btn[aria-busy="true"] { opacity: .75; cursor: progress; }
+
+@media (hover: hover) {
+  .btn-primary:hover { background: var(--teal-700); color: var(--white); }
+  .btn-secondary:hover { background: var(--mint); }
+  .btn-ghost:hover { background: var(--mint); }
+}
 
 /* ---------- header ---------- */
 .site-head { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, .86); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); transition: box-shadow 200ms var(--ease-out); }
@@ -66,13 +67,13 @@ a:hover { color: var(--teal-ink); }
 /* ---------- hero ---------- */
 .hero { padding: 56px 0 96px; overflow: hidden; }
 .hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 64px; align-items: center; }
-.hero h1 { font-size: clamp(2.75rem, 1.4rem + 4.6vw, 5.25rem); line-height: .98; font-weight: 850; letter-spacing: -.04em; color: var(--ink); max-width: 11ch; }
+.hero h1 { font-size: clamp(2.75rem, 1.4rem + 4.6vw, 5rem); line-height: 1; font-weight: 800; letter-spacing: -.045em; color: var(--ink); max-width: 11ch; }
 .lede { margin-top: 24px; font-size: clamp(1.125rem, 1rem + .4vw, 1.3125rem); line-height: 1.55; color: var(--text-2); max-width: 54ch; }
 .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .live { display: flex; flex-wrap: wrap; gap: 12px 40px; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
 .live div { display: flex; flex-direction: column-reverse; }
 .live dt { font-size: .9375rem; color: var(--text-2); max-width: 16ch; line-height: 1.35; }
-.live dd { font-size: 2.25rem; font-weight: 800; line-height: 1.1; color: var(--teal-ink); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.live dd { font-size: 2.25rem; font-weight: 750; line-height: 1.1; color: var(--teal-ink); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .live dd small { font-size: 1rem; font-weight: 650; color: var(--text-2); letter-spacing: 0; }
 .live-note { margin-top: 12px; font-size: .875rem; color: var(--text-2); }
 .hero-media { position: relative; }
@@ -105,7 +106,7 @@ a:hover { color: var(--teal-ink); }
 .section-mist { background: var(--mist); }
 .section-ink { background: var(--ink); color: #DCEAE8; }
 .section-head { max-width: 640px; margin-bottom: 48px; }
-.section-head h2, .band h2 { font-size: clamp(1.875rem, 1.2rem + 2.2vw, 2.875rem); line-height: 1.08; font-weight: 800; letter-spacing: -.028em; color: var(--ink); }
+.section-head h2, .band h2 { font-size: clamp(1.875rem, 1.2rem + 2.2vw, 2.75rem); line-height: 1.1; font-weight: 750; letter-spacing: -.032em; color: var(--ink); }
 .section-head p { margin-top: 16px; font-size: 1.125rem; color: var(--text-2); }
 .section-ink .section-head h2 { color: var(--white); }
 .section-ink .section-head p { color: #B9D0CD; }
@@ -248,7 +249,7 @@ a:hover { color: var(--teal-ink); }
 .lang-btn { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--white); font: inherit; font-weight: 650; font-size: .9375rem; cursor: pointer; transition: border-color 160ms var(--ease-out), transform 120ms var(--ease-out); }
 .lang-btn:hover { border-color: var(--teal); }
 .lang-btn:active { transform: scale(.97); }
-.signin-card h1 { font-size: 2rem; line-height: 1.15; font-weight: 800; letter-spacing: -.025em; color: var(--ink); }
+.signin-card h1 { font-size: 2rem; line-height: 1.15; font-weight: 750; letter-spacing: -.03em; color: var(--ink); }
 .tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin: 24px 0 28px; padding: 4px; border-radius: 14px; background: var(--mist); }
 .tabs::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 10px; background: var(--white); box-shadow: 0 1px 2px rgba(12, 38, 38, .12), 0 2px 8px rgba(12, 38, 38, .08); transition: transform 220ms var(--ease-out); }
 .tabs[data-active="staff"]::before { transform: translateX(100%); }

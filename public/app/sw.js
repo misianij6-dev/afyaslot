@@ -1,7 +1,7 @@
 /* AfyaSlot service worker: caches the app shell so saved appointments open without a connection (DR-05, 9.6).
    API responses are never cached here; the app keeps its own copy of the patient's data. */
-const CACHE = 'afyaslot-v3';
-const SHELL = ['/app/', '/app/css/app.css', '/app/icon.svg', '/app/manifest.webmanifest',
+const CACHE = 'afyaslot-v4';
+const SHELL = ['/app/', '/shared/tokens.css', '/assets/fonts/inter-latin.woff2', '/app/css/app.css', '/app/icon.svg', '/app/manifest.webmanifest',
   '/shared/i18n.js', '/shared/core.js', '/app/js/api.js', '/app/js/ui.js', '/app/js/patient.js', '/app/js/channels.js',
   '/app/js/desk.js', '/app/js/clinician.js', '/app/js/chp.js', '/app/js/main.js'];
 
@@ -15,7 +15,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
-  if (!url.pathname.startsWith('/app/') && !url.pathname.startsWith('/shared/')) return;
+  if (!/^\/(app|shared|assets\/fonts)\//.test(url.pathname)) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {

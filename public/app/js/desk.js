@@ -19,14 +19,15 @@
       h('p', { class: 'staff-clock' }, `${AS.fmtDate(AS.todayISO(), 'en')}, ${AS.fmtClock(now)}`),
       AS.isOffline() ? h('p', { class: 'staff-offline', role: 'status' }, I('wifiOff'), 'Offline: you can see the last saved data, but changes need a connection') : null,
       h('div', { class: 'staff-user' },
-        h('span', { class: 'staff-avatar', 'aria-hidden': 'true' }, (AS.session.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('')),
+        h('span', { class: 'staff-avatar', 'aria-hidden': 'true' }, (AS.session.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()),
         h('span', null, h('strong', null, AS.session.name), h('span', { class: 'hint' }, AS.session.roleLabel)),
         h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => AS.signOut() }, I('logout'), 'Sign out')),
       h('nav', { class: 'staff-nav', 'aria-label': 'Your services' },
         AS.session.services.map((sv) => h('a', {
           href: '#/' + sv.route, 'aria-current': AS.route === sv.route ? 'page' : null,
-          target: sv.route === 'display' ? '_blank' : null, rel: sv.route === 'display' ? 'noopener' : null,
-        }, I(sv.icon), sv.label))),
+          // The TV display opens in its own tab and keeps this tab's sign-in.
+          onclick: sv.route === 'display' ? (e) => { e.preventDefault(); AS.openTab('display'); } : null,
+        }, I(sv.icon), sv.label, sv.route === 'display' ? AS.vh(' (opens in a new tab)') : null))),
       extra || null);
   }
 

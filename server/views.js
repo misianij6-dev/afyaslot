@@ -29,6 +29,8 @@ function head(title, description) {
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:image" content="/assets/img/ward-1600.webp">
   <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/shared/tokens.css">
   <link rel="stylesheet" href="/assets/css/site.css">
 </head>`;
 }
@@ -353,6 +355,7 @@ function signin({ accounts, password, patients, demoMode, minPassword }) {
         ${demoMode ? `<details class="demo">
           <summary>Demo accounts for testing</summary>
           <p>This is a prototype with made-up data. Each account shows what that role can see and do. Select one to fill in the form.</p>
+          <p>Each browser tab keeps its own sign-in, so you can open a few tabs and sign in as a different role in each.</p>
           <table>
             <thead><tr><th scope="col">Role</th><th scope="col">Phone or email</th></tr></thead>
             <tbody>

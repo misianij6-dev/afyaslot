@@ -2,7 +2,6 @@
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
-const cookieSession = require('cookie-session');
 const helmet = require('helmet');
 const compression = require('compression');
 
@@ -44,9 +43,7 @@ app.use(helmet({
 }));
 app.use(compression({ filter: (req, res) => req.path !== '/api/events' && compression.filter(req, res) }));
 app.use(express.json({ limit: '50kb' }));
-app.use(cookieSession({
-  name: 'afyaslot', keys: [SECRET], httpOnly: true, sameSite: 'lax', secure: PROD, maxAge: 8 * 60 * 60 * 1000,
-}));
+auth.init(SECRET);
 app.use((req, res, next) => { AS.seedToday(); next(); }); // refill the demo queue once a day
 
 // Cross-site request guard: browsers can't add this header to cross-origin requests without CORS, which we never allow.
@@ -56,18 +53,17 @@ app.use('/api', (req, res, next) => {
 });
 
 /* ---------- pages ---------- */
+// Pages are the same for everyone; each tab's sign-in lives in that tab (see auth.js).
 app.get('/', (req, res) => {
-  const ctx = auth.contextOf(req);
   res.set('Cache-Control', 'no-cache');
   res.send(views.home({
-    stats: publicStats(), me: ctx ? auth.me(ctx) : null,
+    stats: publicStats(), me: null,
     project: readJson('project.json', { intro: '', milestones: [] }),
     team: readJson('team.json', { members: [] }),
   }));
 });
 
 app.get('/signin', (req, res) => {
-  if (auth.contextOf(req)) return res.redirect('/app/');
   res.set('Cache-Control', 'no-store');
   res.send(views.signin({
     demoMode: auth.DEMO_MODE, password: db.DEMO_PASSWORD, patients: AS.DEMO_PATIENTS, minPassword: auth.MIN_PASSWORD,
@@ -76,7 +72,6 @@ app.get('/signin', (req, res) => {
 });
 
 const appShell = (req, res) => {
-  if (!auth.contextOf(req)) return res.redirect('/signin');
   res.set('Cache-Control', 'no-store');
   res.sendFile(path.join(PUBLIC, 'app', 'index.html'));
 };
@@ -111,8 +106,7 @@ app.post('/api/action', auth.requireAuth, async (req, res) => {
   try {
     const result = runAction(req.ctx, String(name || ''), args);
     await db.flush(); // saved in MySQL before we say it worked
-    if (result && result.signedOut) req.session = null;
-    const ctx = auth.contextOf(req);
+    const ctx = result && result.signedOut ? null : auth.contextOf(req);
     res.json({ result, state: ctx ? snapshot(ctx) : null });
   } catch (e) {
     if (e instanceof ActionError) return res.status(e.status).json({ error: { code: e.code, message: e.message } });

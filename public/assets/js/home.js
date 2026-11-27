@@ -3,6 +3,16 @@
   'use strict';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // A tab that is already signed in goes straight to the app.
+  let signedIn = false;
+  try { signedIn = !!sessionStorage.getItem('afyaslot.token'); } catch (e) { /* ignore */ }
+  if (signedIn) {
+    document.querySelectorAll('a[href="/signin"], a[href="/signin#staff"]').forEach((a) => {
+      a.href = '/app/';
+      if (/^(Sign in|Book an appointment)$/.test(a.textContent.trim())) a.textContent = 'Open AfyaSlot';
+    });
+  }
+
   // Header gains a hairline shadow once the page scrolls.
   const head = document.querySelector('[data-head]');
   const onScroll = () => head.toggleAttribute('data-scrolled', window.scrollY > 8);

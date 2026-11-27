@@ -1,7 +1,11 @@
 'use strict';
 /* Sign-in for everyone on one form: patients use their phone number and password, clinic staff use
    their work email and password. The account's role decides which services it can use.
-   Sessions live in a signed, httpOnly cookie. */
+
+   Sessions are per browser tab: sign-in returns a signed token that the tab keeps in sessionStorage and
+   sends as "Authorization: Bearer ...". So a patient, a receptionist and a clinician can each be signed
+   in in their own tab of the same browser. Tokens are HMAC-signed with SESSION_SECRET and expire. */
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const { AS } = require('./db');
 const { ROLES, servicesFor } = require('./roles');
@@ -21,12 +25,38 @@ function limited(key, max, windowMs) {
 }
 setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (!v.some((t) => now - t < 15 * 60000)) hits.delete(k); }, 60000).unref();
 
+/* ---------- signed tokens ---------- */
+const TOKEN_TTL = 8 * 60 * 60 * 1000;
+let SECRET = null;
+function init(secret) { SECRET = secret; }
+const hmac = (body) => crypto.createHmac('sha256', SECRET).update(body).digest('base64url');
+function issue(session) {
+  const body = Buffer.from(JSON.stringify(Object.assign({}, session, { iat: Date.now(), exp: Date.now() + TOKEN_TTL }))).toString('base64url');
+  return `${body}.${hmac(body)}`;
+}
+function readToken(token) {
+  if (!token || typeof token !== 'string' || token.length > 2000) return null;
+  const [body, sig] = token.split('.');
+  if (!body || !sig) return null;
+  const want = Buffer.from(hmac(body));
+  const got = Buffer.from(sig);
+  if (want.length !== got.length || !crypto.timingSafeEqual(want, got)) return null;
+  try {
+    const s = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    return s.exp > Date.now() ? s : null;
+  } catch (e) { return null; }
+}
+function tokenOf(req) {
+  const h = req.get('Authorization') || '';
+  return h.startsWith('Bearer ') ? h.slice(7).trim() : null;
+}
+
 const fail = (res, status, code, message, field) => res.status(status).json({ error: { code, message, field } });
 const langOf = (req) => (req.body && req.body.lang === 'sw' ? 'sw' : 'en');
 
 /** The signed-in user, rebuilt from the cookie on every request (a deleted account is signed out). */
 function contextOf(req) {
-  const s = req.session;
+  const s = readToken(tokenOf(req));
   if (!s || !s.role || !ROLES[s.role]) return null;
   if (s.role === 'patient') {
     const u = AS.user(s.phone);
@@ -76,8 +106,7 @@ function routes(app, flush) {
     // Always run bcrypt, so the response time does not reveal which accounts exist.
     const ok = await bcrypt.compare(password, account ? account.passwordHash : DUMMY_HASH);
     if (!account || !ok) return fail(res, 401, 'bad_login', 'That phone number or email and password do not match. Check them and try again.');
-    req.session = Object.assign(session, { at: Date.now() });
-    res.json({ ok: true, role: session.role });
+    res.json({ ok: true, role: session.role, token: issue(session) });
   });
 
   // New patients create their own account (DR-01: name, phone, year of birth only).
@@ -102,13 +131,13 @@ function routes(app, flush) {
     else AS.createUser({ phone: r.phone, name, yob, sex, passwordHash });
     AS.save();
     await flush();
-    req.session = { role: 'patient', phone: r.phone, at: Date.now() };
-    res.json({ ok: true, role: 'patient' });
+    res.json({ ok: true, role: 'patient', token: issue({ role: 'patient', phone: r.phone }) });
   });
 
-  app.post('/api/auth/signout', (req, res) => { req.session = null; res.json({ ok: true }); });
+  // Signing out forgets the token in that tab; other tabs keep their own sign-in.
+  app.post('/api/auth/signout', (req, res) => res.json({ ok: true }));
 
   app.get('/api/me', requireAuth, (req, res) => res.json(me(req.ctx)));
 }
 
-module.exports = { routes, requireAuth, contextOf, me, limited, DEMO_MODE, MIN_PASSWORD };
+module.exports = { init, routes, requireAuth, contextOf, me, limited, DEMO_MODE, MIN_PASSWORD };

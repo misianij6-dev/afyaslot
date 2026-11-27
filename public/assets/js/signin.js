@@ -67,7 +67,8 @@
     if (on) { btn.dataset.label = btn.textContent; btn.textContent = label; btn.setAttribute('aria-busy', 'true'); btn.disabled = true; }
     else { btn.textContent = btn.dataset.label || btn.textContent; btn.removeAttribute('aria-busy'); btn.disabled = false; }
   }
-  const go = () => { location.href = '/app/'; };
+  // The sign-in belongs to this tab only, so other tabs can be signed in as someone else.
+  const go = (token) => { try { sessionStorage.setItem('afyaslot.token', token); } catch (e) { /* ignore */ } location.href = '/app/'; };
 
   /* ---------- switch between sign in and create account ---------- */
   function showPanel(name, focus) {
@@ -99,7 +100,7 @@
     const btn = $('button[type=submit]', login);
     busy(btn, true, AS.t('signing_in'));
     const res = await post('/api/auth/login', { identifier, password });
-    if (res.ok) return go();
+    if (res.ok) return go(res.token);
     busy(btn, false);
     say(loginMsg, res.status === 429 ? AS.t('too_many') : res.error.message, 'err');
     $('#password').select();
@@ -141,7 +142,7 @@
     const res = await post('/api/auth/register', {
       name: $('#reg-name').value.trim(), phone: $('#reg-phone').value, yob: Number($('#reg-yob').value), password: $('#reg-password').value, consent: true,
     });
-    if (res.ok) return go();
+    if (res.ok) return go(res.token);
     busy(btn, false);
     const f = res.error.field;
     if (f && $(`#reg-${f}`)) { say(fieldMsg(f) || $('#reg-consent-msg'), res.error.message, 'err'); $(`#reg-${f}`).setAttribute('aria-invalid', 'true'); $(`#reg-${f}`).focus(); }

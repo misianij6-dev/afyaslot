@@ -21,20 +21,27 @@
   AS.netDown = false; // the server could not be reached at start-up
   AS.isOffline = () => !!AS.prefs.offline || AS.netDown || navigator.onLine === false;
 
+  /* ---------- this tab's sign-in ----------
+     The token lives in sessionStorage, which belongs to one tab. So each tab can be signed in as a
+     different person (a patient here, the front desk there). Tabs the app opens itself inherit it. */
+  const TOKEN = 'afyaslot.token';
+  AS.token = () => { try { return sessionStorage.getItem(TOKEN); } catch (e) { return null; } };
+  const toSignin = () => { try { sessionStorage.removeItem(TOKEN); } catch (e) { /* ignore */ } location.replace('/signin'); };
+
   /* ---------- HTTP ---------- */
   async function http(method, url, body) {
     let res;
     try {
       res = await fetch(url, {
-        method, credentials: 'same-origin', cache: 'no-store',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'afyaslot' },
+        method, cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'afyaslot', Authorization: 'Bearer ' + (AS.token() || '') },
         body: body ? JSON.stringify(body) : undefined,
       });
     } catch (e) {
       const err = new Error(AS.t('network_err')); err.code = 'network'; throw err;
     }
     if (res.status === 401) {
-      location.href = '/signin';
+      toSignin();
       const err = new Error('Signed out'); err.code = 'signed_out'; throw err;
     }
     const data = await res.json().catch(() => ({}));
@@ -48,7 +55,7 @@
 
   /* ---------- snapshot handling ---------- */
   let knownSms = null;
-  const CACHE = 'afyaslot.cache';
+  const cacheKey = () => 'afyaslot.cache.' + (AS.session ? (AS.session.phone || AS.session.accountId) : 'none');
   function applyState(st) {
     if (!st) return;
     AS.state = st;
@@ -59,7 +66,7 @@
     }
     knownSms = ids;
     if (AS.session && AS.session.role === 'patient') {
-      try { localStorage.setItem(CACHE, JSON.stringify({ me: AS.session, state: st })); } catch (e) { /* quota */ }
+      try { localStorage.setItem(cacheKey(), JSON.stringify({ me: AS.session, state: st, token: AS.token() })); } catch (e) { /* quota */ }
     }
   }
 
@@ -80,32 +87,43 @@
   /** Show a failed action to the user in plain words. */
   AS.fail = (e) => AS.toast(e && e.message ? e.message : AS.t('network_err'), { tone: 'error', icon: 'alert', duration: 6000 });
 
+  /** Sign out of this tab only. Other tabs keep their own sign-in. */
   AS.signOut = async function () {
     try { await http('POST', '/api/auth/signout'); } catch (e) { /* signing out anyway */ }
-    try { localStorage.removeItem(CACHE); localStorage.removeItem(OUTBOX); sessionStorage.clear(); } catch (e) { /* ignore */ }
+    try { localStorage.removeItem(cacheKey()); sessionStorage.clear(); } catch (e) { /* ignore */ }
     location.href = '/';
   };
 
+  /** Open another part of the app in a new tab that keeps this tab's sign-in (e.g. the waiting-room TV). */
+  AS.openTab = function (route) {
+    const w = window.open('/app/#/' + route, '_blank'); // sessionStorage is copied to tabs opened this way
+    if (w) w.focus();
+  };
+
   /* ---------- offline booking outbox (DR-05, 9.4 "No connection" microcopy) ---------- */
-  const OUTBOX = 'afyaslot.outbox';
+  const OUTBOX = 'afyaslot.outbox'; // shared by this device's tabs; each entry remembers whose it is
   const readOutbox = () => { try { return JSON.parse(localStorage.getItem(OUTBOX) || '[]'); } catch (e) { return []; } };
   AS.queueBooking = function (args) {
     const list = readOutbox();
-    list.push(Object.assign({ queuedAt: Date.now() }, args));
+    list.push(Object.assign({ queuedAt: Date.now(), owner: AS.session && AS.session.phone }, args));
     localStorage.setItem(OUTBOX, JSON.stringify(list));
   };
   AS.outbox = readOutbox;
   async function flushOutbox() {
     if (AS.isOffline()) return;
-    const list = readOutbox();
+    const all = readOutbox();
+    const me = AS.session && AS.session.phone;
+    const list = all.filter((x) => x.owner === me); // only this tab's patient sends their own bookings
     if (!list.length) return;
-    localStorage.setItem(OUTBOX, '[]');
-    for (const args of list) {
+    localStorage.setItem(OUTBOX, JSON.stringify(all.filter((x) => x.owner !== me)));
+    for (const item of list) {
+      const { owner, queuedAt, ...args } = item;
       try {
         const a = await AS.act('book', args);
         AS.toast(AS.t('outbox_sent', { ref: a.ref }), { icon: 'check', duration: 8000 });
       } catch (e) {
         if (e.code === 'network' || e.code === 'offline') { AS.queueBooking(args); return; }
+        if (e.code === 'signed_out') return;
         AS.toast(AS.t('outbox_failed'), { tone: 'error', icon: 'alert', duration: 8000 });
       }
     }
@@ -113,19 +131,42 @@
   window.addEventListener('online', () => { AS.netDown = false; flushOutbox(); AS.refresh().catch(() => {}); AS.emit(); });
   window.addEventListener('offline', () => AS.emit());
 
-  /* ---------- live updates ---------- */
+  /* ---------- live updates ----------
+     A server-sent event stream read with fetch, so this tab's token goes in a header, not the URL. */
   function listen() {
-    if (!window.EventSource) return;
     let timer = null;
-    const es = new EventSource('/api/events');
-    es.addEventListener('change', () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => AS.refresh().catch(() => {}), 120);
-    });
+    let wait = 1000;
+    const onChange = () => { clearTimeout(timer); timer = setTimeout(() => AS.refresh().catch(() => {}), 120); };
+    async function connect() {
+      try {
+        const res = await fetch('/api/events', { headers: { Authorization: 'Bearer ' + (AS.token() || ''), Accept: 'text/event-stream' }, cache: 'no-store' });
+        if (res.status === 401) return toSignin();
+        if (!res.ok || !res.body) throw new Error('stream');
+        wait = 1000;
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        let buf = '';
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let i;
+          while ((i = buf.indexOf('\n\n')) >= 0) {
+            const block = buf.slice(0, i);
+            buf = buf.slice(i + 2);
+            if (/^event: change/m.test(block)) onChange();
+          }
+        }
+      } catch (e) { /* network hiccup: try again */ }
+      setTimeout(connect, wait);
+      wait = Math.min(wait * 2, 30000);
+    }
+    connect();
   }
 
   /** Who is signed in and what they may use; then the first snapshot. Falls back to the cache offline. */
   AS.boot = async function () {
+    if (!AS.token()) { toSignin(); const e = new Error('Signed out'); e.code = 'signed_out'; throw e; }
     try {
       AS.session = await http('GET', '/api/me');
       applyState(await http('GET', '/api/state'));
@@ -133,7 +174,13 @@
       flushOutbox();
     } catch (e) {
       if (e.code !== 'network') throw e;
-      const cached = JSON.parse(localStorage.getItem(CACHE) || 'null');
+      // Offline: open this tab's saved copy (matched by token) so saved appointments still show.
+      let cached = null;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k.startsWith('afyaslot.cache.')) continue;
+        try { const c = JSON.parse(localStorage.getItem(k)); if (c && c.token === AS.token()) cached = c; } catch (err) { /* skip */ }
+      }
       if (!cached) throw e;
       AS.session = cached.me;
       applyState(cached.state);
