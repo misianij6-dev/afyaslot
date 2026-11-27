@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS appointments (
   kind               ENUM('booked','walkin') NOT NULL,
   owner_phone        CHAR(10)     NULL,
   phone              CHAR(10)     NULL COMMENT 'where SMS go; may differ from the owner for assisted bookings',
-  person_id          VARCHAR(20)  NULL COMMENT "'self' or a family_members.id",
+  person_id          VARCHAR(20)  NULL COMMENT 'self or a family_members.id',
   person_name        VARCHAR(80)  NOT NULL,
   service_id         VARCHAR(20)  NOT NULL,
   appt_date          DATE         NOT NULL,
