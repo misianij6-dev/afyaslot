@@ -1,0 +1,11 @@
+{
+  "intro": "AfyaSlot is our group project for BIT 2305 Human-Computer Interaction. We are following a user-centred process from research to a tested prototype, in six milestones.",
+  "milestones": [
+    { "title": "Website and group identity", "summary": "This site, our team and a summary of the problem.", "status": "current", "links": [] },
+    { "title": "Problem domain investigation", "summary": "Interviews, personas, task and domain analysis, technology review and requirements.", "status": "next", "links": [] },
+    { "title": "Three design alternatives", "summary": "A guided web app, a USSD and SMS menu and a WhatsApp assistant, compared against design principles. Poster session 1.", "status": "next", "links": [] },
+    { "title": "Prototype and evaluation plan", "summary": "A working prototype of the selected design and the plan for testing it with real users.", "status": "current", "links": [{ "label": "Try the prototype", "href": "/signin" }] },
+    { "title": "Evaluation and redesign", "summary": "Heuristic evaluation, think-aloud usability tests and SUS scores, and what we changed as a result.", "status": "next", "links": [] },
+    { "title": "Final prototype and presentation", "summary": "The improved prototype with before-and-after evidence. Poster session 2.", "status": "next", "links": [] }
+  ]
+}

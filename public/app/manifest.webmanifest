@@ -1,0 +1,11 @@
+{
+  "name": "AfyaSlot",
+  "short_name": "AfyaSlot",
+  "description": "Book, change and track clinic appointments from any phone.",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0F6E6E",
+  "icons": [{ "src": "/app/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

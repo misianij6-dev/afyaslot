@@ -1,0 +1,27 @@
+/* AfyaSlot service worker: caches the app shell so saved appointments open without a connection (DR-05, 9.6).
+   API responses are never cached here; the app keeps its own copy of the patient's data. */
+const CACHE = 'afyaslot-v3';
+const SHELL = ['/app/', '/app/css/app.css', '/app/icon.svg', '/app/manifest.webmanifest',
+  '/shared/i18n.js', '/shared/core.js', '/app/js/api.js', '/app/js/ui.js', '/app/js/patient.js', '/app/js/channels.js',
+  '/app/js/desk.js', '/app/js/clinician.js', '/app/js/chp.js', '/app/js/main.js'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+// Network first (fresh code when online), cached shell as fallback (works offline).
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  if (!url.pathname.startsWith('/app/') && !url.pathname.startsWith('/shared/')) return;
+  e.respondWith(
+    fetch(e.request)
+      .then((res) => {
+        if (res.ok && !res.redirected) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+        return res;
+      })
+      .catch(() => caches.match(e.request).then((r) => r || caches.match('/app/')))
+  );
+});
