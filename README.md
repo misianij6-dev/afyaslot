@@ -76,7 +76,7 @@ Render does not host MySQL, so the live site uses a free hosted MySQL from Aiven
 2. **Create the web service.** Open <https://render.com/deploy?repo=https://github.com/misianij6-dev/afyaslot> (or in Render choose **New > Blueprint** and pick this repository). Render reads [render.yaml](render.yaml).
 3. **Fill in the settings Render asks for:** `DATABASE_URL` = the Service URI. `DB_CA_CERT` = the contents of the CA certificate file (optional; without it the connection is still encrypted, but the certificate is not checked).
 4. **Deploy.** The first start creates the tables and the demo clinic. Open the `onrender.com` address Render gives you.
-5. **Automatic deploys:** in the Render service's settings, connect your GitHub account to the repository. Until then, start each new deploy from the Render dashboard (Manual Deploy > Deploy latest commit).
+5. **Automatic deploys:** the repository is connected to Render, so every push to `main` deploys by itself. To redeploy without a change, use **Manual Deploy > Deploy latest commit** in the Render dashboard.
 
 Render's free plan sleeps after 15 minutes without visitors, so the first visit after a quiet spell takes about a minute to wake up. The data stays in Aiven.
 
