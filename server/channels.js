@@ -134,7 +134,10 @@ module.exports = function channels(app, { AS, db, limited }) {
   /* ---------- callbacks are form posts; guard them ---------- */
   const form = express.urlencoded({ extended: false, limit: '10kb' });
   const guard = (req, res, next) => {
-    if (env.CHANNEL_KEY && req.query.key !== env.CHANNEL_KEY) return res.status(403).type('text/plain').send('END Not allowed.');
+    if (env.CHANNEL_KEY && req.query.key !== env.CHANNEL_KEY) {
+      note('refused', `${req.path}: ${req.query.key ? 'wrong' : 'missing'} ?key= in the callback URL`);
+      return res.status(403).type('text/plain').send('END Not allowed.');
+    }
     if (limited('channel:' + req.ip, 300, 60000)) return res.status(429).type('text/plain').send('END Too many requests. Try again shortly.');
     next();
   };
@@ -228,6 +231,7 @@ module.exports = function channels(app, { AS, db, limited }) {
     res.type('text/plain');
     const phone = local(req.body.phoneNumber);
     if (!phone) return res.send('END This service is for Kenyan mobile numbers.');
+    if (!req.body.text) note('ussd', `new session from ${phone} on ${req.body.serviceCode || 'unknown code'}`);
     const r = ussdReply(phone, req.body.text || '', String(req.body.sessionId || phone));
     const lang = r.lang;
     const d = r.state.data;
