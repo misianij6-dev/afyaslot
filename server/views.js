@@ -40,18 +40,32 @@ function head(title, description) {
 </head>`;
 }
 
+/* Outline icons, same 24px grid and stroke as the app (public/app/js/ui.js). Always next to words. */
+const ICONS = {
+  calendar: '<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
+  check: '<path d="M4.5 12.5l5 5 10-11"/>',
+  ticket: '<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4V7z"/><path d="M14 7v10" stroke-dasharray="2 2"/>',
+  door: '<path d="M5 21V4h11v17"/><path d="M3 21h18M13 12v.1"/>',
+  chart: '<path d="M3.5 20.5h17"/><path d="M7 17v-5M12 17V6.5M17 17v-8"/>',
+  globe: '<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.7 3.9 5.9 3.9 9.5s-1.3 6.8-3.9 9.5c-2.6-2.7-3.9-5.9-3.9-9.5S9.4 5.2 12 2.5z"/>',
+  text: '<path d="M4 7V5h11v2M9.5 5v14M7 19h5"/><path d="M14 12v-1.5h7V12M17.5 10.5V19M16 19h3"/>',
+  wifi: '<path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><path d="M12 19.5v.1"/>',
+  shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6L12 3z"/><path d="m8.8 12.2 2.2 2.2 4.3-4.4"/>',
+  walk: '<circle cx="13" cy="4.5" r="2"/><path d="M10 21l2-6 3 3v3M8.5 12l1.5-4.5 3.5 1 2 3.5 2.5 1"/>',
+  coin: '<circle cx="12" cy="12" r="9.5"/><path d="M14.8 9.2c-.6-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.9-2.8 2.1 0 2.9 5.8 1.5 5.8 4.3 0 1.2-1.3 2.1-3 2.1-1.3 0-2.4-.6-3-1.5M12 6v1.8M12 16.3V18"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14.8c1.8.8 3 2.6 3.5 5.2"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.1-6.5 8-6.5s7 2.3 8 6.5"/>',
+  monitor: '<rect x="2.5" y="4" width="19" height="13" rx="1.5"/><path d="M8 21h8M12 17v4"/>',
+  sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M11 18.5h2"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  clock: '<circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/>',
+};
+const ico = (name, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
+
 const logo = `<a class="logo" href="/" aria-label="AfyaSlot home"><img src="/assets/img/logo.svg" alt="" width="34" height="34"><span>AfyaSlot</span></a>`;
 // White version for dark backgrounds (footer, sign-in photo)
 const logoReversed = `<a class="logo" href="/" aria-label="AfyaSlot home"><img src="/assets/brand/afyaslot-mark-reversed.svg" alt="" width="34" height="34"><span>AfyaSlot</span></a>`;
-
-function statsMarkup(st) {
-  return `<dl class="live" data-live aria-live="polite">
-      <div><dt>waiting at the clinic now</dt><dd data-stat="waiting">${st.waiting}</dd></div>
-      <div><dt>average wait today</dt><dd><span data-stat="avgWait">${st.avgWait == null ? '–' : st.avgWait}</span><small> min</small></dd></div>
-      <div><dt>appointments booked for today</dt><dd data-stat="bookedToday">${st.bookedToday}</dd></div>
-    </dl>
-    <p class="live-note">Live from ${esc(st.clinicName)}, our demo clinic.</p>`;
-}
 
 /* Links open in the preview panel (assets/js/viewer.js) instead of leaving AfyaSlot:
    our own reports and slides render in the page, other sites show live or as a summary. */
@@ -93,17 +107,28 @@ function siteHeader(page, signedIn) {
       <nav class="site-nav" aria-label="Main">
         <ul>
           ${item(base + '#product', 'Product')}
-          ${item(base + '#how', 'How it works')}
+          ${item(base + '#roles', 'Roles')}
           ${item(base + '#project', 'Milestones')}
           ${item(base + '#team', 'Team')}
           ${item('/projects', 'Projects', page === 'projects')}
           ${item(base + '#contact', 'Contact')}
         </ul>
       </nav>
-      <a class="head-projects" href="/projects"${page === 'projects' ? ' aria-current="page"' : ''}>Projects</a>
-      ${signedIn ? `<a class="btn btn-sm btn-primary" href="/app/">Open app</a>` : `<a class="btn btn-sm btn-primary" href="/signin">Sign in</a>`}
+      <div class="head-actions">
+        <a class="head-projects" href="/projects"${page === 'projects' ? ' aria-current="page"' : ''}>Projects</a>
+        ${signedIn ? '' : '<a class="head-signin" href="/signin">Sign in</a>'}
+        ${signedIn ? `<a class="btn btn-sm btn-primary" href="/app/">Open app</a>` : `<a class="btn btn-sm btn-primary" href="/signin" data-book>Book<span class="head-long"> an appointment</span></a>`}
+      </div>
     </div>
   </header>`;
+}
+
+/** Live numbers from the demo clinic as one status line (refreshed by home.js). */
+function liveLine(st) {
+  return `<div class="live" data-live aria-live="polite">
+      <p class="live-where"><span class="live-dot" aria-hidden="true"></span>Live at ${esc(st.clinicName)}</p>
+      <p class="live-stats"><span><b data-stat="waiting">${st.waiting}</b> waiting now</span><span>average wait <b data-stat="avgWait">${st.avgWait == null ? '–' : st.avgWait}</b> min</span><span><b data-stat="bookedToday">${st.bookedToday}</b> booked today</span></p>
+    </div>`;
 }
 
 function siteFooter(page, signedIn) {
@@ -139,13 +164,13 @@ function milestone(m, i) {
 
 function teamMarkup(team) {
   if (!team.members || !team.members.length) {
-    return `<div class="team-empty" data-reveal>
+    return `<div class="team-empty">
         <p class="h3">Profiles are on their way</p>
         <p>The students who designed and built AfyaSlot will introduce themselves here, with their roles and what each of them contributed.</p>
       </div>`;
   }
   return `<ul class="team-grid">${team.members.map((m) => `
-      <li class="member" data-reveal>
+      <li class="member">
         ${m.photo ? `<img class="member-photo" src="${esc(m.photo)}" alt="Portrait of ${esc(m.name)}" loading="lazy">` : `<span class="member-photo member-initials" aria-hidden="true">${initials(m.name)}</span>`}
         <h3>${esc(m.name)}</h3>
         <p class="member-role">${esc(m.role)}</p>
@@ -159,156 +184,182 @@ function teamMarkup(team) {
     </ul>`;
 }
 
+/* The product as it looks, drawn in HTML: the front desk's queue and a patient's queue ticket.
+   Names and tickets here are illustrative; the live numbers on the page come from the demo clinic. */
+function heroProduct() {
+  const row = (ticket, name, meta, pill, cls) => `<li class="q-row"><span class="q-ticket">${ticket}</span><span class="q-who"><b>${name}</b><span>${meta}</span></span><span class="q-pill ${cls}">${pill}</span></li>`;
+  return `<figure class="hero-product">
+          <div class="ui-window">
+            <div class="ui-bar"><span class="ui-brand"><img src="/assets/brand/afyaslot-mark-reversed.svg" alt="" width="18" height="18"> Front desk</span><span class="ui-clock">Tue 3 Dec, 10:24</span></div>
+            <div class="ui-body">
+              <div class="ui-side" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span></div>
+              <div class="ui-cols">
+                <section class="ui-col"><h3>Arriving <span>6</span></h3><ol>
+                  ${row('10:30', 'Baraka M.', 'Child clinic', 'Booked', 'p-navy')}
+                  ${row('10:45', 'Grace W.', 'See a doctor', 'Booked', 'p-navy')}
+                  ${row('11:00', 'Otieno J.', 'Blood pressure', 'Booked', 'p-navy')}
+                </ol></section>
+                <section class="ui-col"><h3>Waiting <span>4</span></h3><ol>
+                  ${row('012', 'Amina H.', 'Waiting 9 min', 'Walk-in', 'p-grey')}
+                  ${row('013', 'Kamau N.', 'Waiting 6 min', 'Booked', 'p-navy')}
+                  ${row('014', 'Wanjiru K.', 'Waiting 2 min', 'Booked', 'p-navy')}
+                </ol></section>
+                <section class="ui-col ui-col-3"><h3>With clinician <span>2</span></h3><ol>
+                  ${row('R1', 'Ticket 010', 'In for 12 min', 'Room 1', 'p-green')}
+                  ${row('R2', 'Ticket 011', 'In for 4 min', 'Room 2', 'p-green')}
+                </ol></section>
+              </div>
+            </div>
+          </div>
+          <div class="ui-phone">
+            <p class="ph-head">Your place in the queue</p>
+            <div class="ph-ticket"><span class="ph-no">Ticket 014</span><span class="ph-pos">4th</span><span class="ph-text">about 20 minutes</span></div>
+            <p class="ph-note">${ico('clock')} Arrive by 10:40</p>
+          </div>
+          <figcaption class="vh">AfyaSlot's front desk screen with patients arriving, waiting and with a clinician, and a patient's phone showing they are fourth in the queue.</figcaption>
+        </figure>`;
+}
+
+const STEPS = [
+  ['calendar', 'Book', 'Patients choose who it is for, the service and a free time. The front desk or a community health promoter can book for them.'],
+  ['check', 'Check in', 'Reception checks patients in with one key press. Walk-ins join the same queue.'],
+  ['ticket', 'Wait anywhere', 'Patients see their place and expected wait on their phone. The waiting-room screen shows ticket numbers only.'],
+  ['door', 'Consult', 'Clinicians call the next patient to their room and block time for emergencies.'],
+  ['chart', 'Report', 'Administrators see visits, waits and missed appointments: counts only, never names.'],
+];
+
+const ROLES = [
+  ['patients', 'Patients', 'user', 'phone-woman', 'A young woman in a yellow raincoat uses her smartphone on a city street',
+    'A light web app that works in any browser, on small, low-cost phones and on slow connections. Nothing to install.',
+    ['Book for yourself, a child or an older parent', 'See the days a service runs, what it costs and whether SHA covers it', 'Follow your place in the queue on the day', 'Reschedule or cancel as easily as you booked']],
+  ['desk', 'Front desk', 'monitor', 'nurses', 'Four nurses in blue uniforms and white hijabs',
+    'One screen for the day: who is arriving, who is waiting, who is with a clinician.',
+    ['Check in with Enter, add a walk-in in seconds', 'Book on behalf of a patient', 'Urgent patients first, then one fair order', 'Waiting-room display with ticket numbers only']],
+  ['clinicians', 'Clinicians', 'user', 'clinician', 'A doctor in gloves treats a patient in a hospital chair while a colleague watches',
+    'Your schedule and your next patient, without paper registers.',
+    ['Call the next patient to your room', 'Block time for an emergency, ward round or leave', 'See which booked patients need a new time', 'Capacity per service at a glance']],
+  ['chp', 'Community health promoters', 'users', 'ward', "A nurse checks a young boy's temperature on a children's ward while his father watches",
+    'Book for neighbours with no phone or who cannot read, with their consent recorded.',
+    ['Book into the same fair queue as everyone else', 'Consent recorded with every booking', 'See only the bookings you made']],
+  ['admin', 'Administrators', 'sliders', null, null,
+    'Set up the clinic and see how it is running. Reports show counts, never names or phone numbers.',
+    ['Services, opening days and slot lengths', 'Places kept free for walk-ins', 'Live dashboard with CSV and PDF export', 'Staff accounts and what each role can use']],
+];
+
+function adminMock() {
+  const bars = [38, 52, 44, 61, 72, 48, 66];
+  return `<div class="mock-dash" role="img" aria-label="The administrator's dashboard: visits per day, average wait and patients seen.">
+          <div class="md-tiles"><div><span>Visits</span><b>412</b></div><div><span>Average wait</span><b>18 min</b></div><div><span>Missed</span><b>4%</b></div></div>
+          <div class="md-chart">${bars.map((v) => `<span style="height:${v}%"></span>`).join('')}</div>
+        </div>`;
+}
+
+function rolePanel([id, label, , photo, alt, lead, points], i) {
+  return `<div class="role-panel" id="role-${id}" role="tabpanel" aria-labelledby="tab-${id}" tabindex="0"${i ? ' data-hidden' : ''}>
+          <div class="role-copy">
+            <h3>${esc(label)}</h3>
+            <p>${esc(lead)}</p>
+            <ul class="checks">${points.map((p) => `<li>${ico('check')}<span>${esc(p)}</span></li>`).join('')}</ul>
+          </div>
+          <div class="role-media">${photo ? `<figure class="photo">${img(photo, alt, '(max-width: 900px) 100vw, 40vw')}</figure>` : adminMock()}</div>
+        </div>`;
+}
+
+const INCLUDE = [
+  ['globe', 'English and Kiswahili', 'Switchable on every screen, with times the way East Africa tells them.'],
+  ['text', 'Large, clear text', 'Big touch targets, readable on a 360-pixel screen.'],
+  ['wifi', 'Works on slow connections', 'Saved appointments open with no connection at all.'],
+  ['shield', 'Private by design', 'Other patients never see your details, and the waiting-room screen shows ticket numbers only.'],
+  ['walk', 'Fair to walk-in patients', 'Part of every day is always kept for people who arrive without booking.'],
+  ['coin', 'Free to book', 'No deposit, no hidden charges, and cancelling is as easy as booking.'],
+];
+
 function home({ stats, project, team, me }) {
   const signedIn = !!me;
-  const cta = signedIn ? `<a class="btn btn-primary" href="/app/">Open AfyaSlot</a>` : `<a class="btn btn-primary" href="/signin">Sign in</a>`;
-  return `${head('AfyaSlot: book your clinic appointment online', 'Book a clinic appointment on your smartphone or computer, in English or Kiswahili, and follow your place in the queue on the day.')}
+  return `${head('AfyaSlot: clinic booking and queue management', 'Book a clinic appointment on your smartphone or computer, in English or Kiswahili, and follow your place in the queue on the day.')}
 <body class="home">
   <a class="skip" href="#main">Skip to content</a>
   ${siteHeader('home', signedIn)}
-
   <main id="main">
-    <section class="hero">
+    <section class="hero" aria-labelledby="hero-h">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <h1>Know when you'll be seen.</h1>
-          <p class="lede">AfyaSlot books outpatient clinic appointments on your smartphone or computer, in English or Kiswahili. Pick a free time in under a minute, and on the day see your place in the queue, so you arrive close to your turn instead of at dawn.</p>
+          <h1 id="hero-h">Outpatient booking and one fair queue, in a single system.</h1>
+          <p class="lede">AfyaSlot lets patients book clinic appointments from any phone, in English or Kiswahili, and see their place in the queue on the day. The front desk, clinicians and administrators work from the same live queue.</p>
           <div class="cta-row">
-            ${signedIn ? `<a class="btn btn-primary" href="/app/">Open AfyaSlot</a>` : `<a class="btn btn-primary" href="/signin">Book an appointment</a>`}
-            <a class="btn btn-ghost" href="#how">See how it works</a>
+            <a class="btn btn-primary" href="/signin" data-book>Book an appointment ${ico('arrow')}</a>
+            <a class="btn btn-secondary" href="/signin#staff">Staff sign in</a>
           </div>
-          ${statsMarkup(stats)}
+          ${liveLine(stats)}
         </div>
-        <div class="hero-media">
-          <figure class="photo photo-hero">${img('ward', "A nurse checks a young boy's temperature on a children's ward while his father watches", '(max-width: 900px) 100vw, 46vw', '', true)}</figure>
-          <div class="float-ticket" aria-hidden="true">
-            <span class="ft-no">Ticket 014</span>
-            <span class="ft-pos">4th</span>
-            <span class="ft-text">in the queue, about 20 min</span>
-          </div>
-          <div class="float-card" aria-hidden="true">
-            <strong>Appointment booked</strong>
-            Tue 3 Dec, 10:30 a.m., Child clinic. Ref AF7K2. Arrive 10 minutes early.
-          </div>
-        </div>
+        ${heroProduct()}
       </div>
     </section>
 
-    <section class="band" aria-labelledby="problem-h">
-      <div class="wrap band-grid">
-        <figure class="photo photo-band" data-reveal>${img('nairobi', 'Matatus and buses on a busy Nairobi road below the city skyline', '(max-width: 900px) 100vw, 50vw')}</figure>
-        <div class="band-copy" data-reveal>
-          <h2 id="problem-h">Hours in a queue, with no idea when your turn will come.</h2>
+    <section class="section why" aria-labelledby="problem-h">
+      <div class="wrap why-grid">
+        <h2 id="problem-h">Hours in a queue, with no idea when your turn will come.</h2>
+        <div class="why-copy">
           <p>At many outpatient clinics, patients arrive early in the morning and wait without knowing when they will be seen. Phone lines are busy at opening time, nobody sends reminders, and changing an appointment means another trip.</p>
           <p>The few booking websites that exist are slow, English-only and hard to read, which leaves out older patients and people with low vision. Front-desk staff juggle paper registers, walk-ins and calls at once.</p>
         </div>
       </div>
     </section>
 
-    <section class="section" id="product" aria-labelledby="product-h">
+    <section class="section section-mist" id="product" aria-labelledby="product-h">
       <div class="wrap">
-        <div class="section-head" data-reveal>
-          <h2 id="product-h">Book online, or with help at the clinic.</h2>
-          <p>The same times and the same fair queue, whether you book yourself or someone books for you.</p>
+        <div class="section-head">
+          <h2 id="product-h">One system, from booking to consultation.</h2>
+          <p>The same times and the same fair queue, whether patients book themselves or someone books for them.</p>
         </div>
-        <div class="ways ways-2">
-          <article class="way" data-reveal>
-            <figure class="photo">${img('phone-woman', 'A young woman in a yellow raincoat uses her smartphone on a city street', '(max-width: 900px) 100vw, 50vw')}</figure>
-            <h3>On your smartphone or computer</h3>
-            <p>A light web app that works in any browser, on small, low-cost phones and on slow connections. Choose who it's for, the service and a free time, then follow the queue on the day. Nothing to install.</p>
-          </article>
-          <article class="way" data-reveal>
-            <figure class="photo">${img('nurses', 'Four nurses in blue uniforms and white hijabs', '(max-width: 900px) 100vw, 50vw')}</figure>
-            <h3>With help at the clinic</h3>
-            <p>Receptionists and community health promoters book for people who cannot book themselves, with their consent, and everyone joins the same fair queue.</p>
-          </article>
-        </div>
+        <ol class="flow">${STEPS.map(([icon, title, text]) => `
+          <li><span class="flow-ic">${ico(icon)}</span><h3>${title}</h3><p>${text}</p></li>`).join('')}
+        </ol>
       </div>
     </section>
 
-    <section class="section section-mist" id="how" aria-labelledby="how-h">
-      <div class="wrap how-grid">
-        <div>
-          <div class="section-head" data-reveal>
-            <h2 id="how-h">Booked in under a minute.</h2>
-            <p>Four steps, with your choices shown at every step so you never have to remember them.</p>
-          </div>
-          <ol class="steps">
-            <li data-reveal><h3>Choose who it's for</h3><p>Yourself, a child or an older parent. Family members are saved, so next time it's one tap.</p></li>
-            <li data-reveal><h3>Pick a service</h3><p>See the days it runs, what it costs, whether SHA covers it and what to bring, before you book.</p></li>
-            <li data-reveal><h3>Pick a free time</h3><p>Only free times are shown, grouped into morning and afternoon. Full times are clearly marked.</p></li>
-            <li data-reveal><h3>Save it and follow the queue</h3><p>Add it to your phone's calendar with a reminder. On the day, AfyaSlot shows your place in the queue and roughly how long you'll wait.</p></li>
-          </ol>
+    <section class="section" id="roles" aria-labelledby="roles-h">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="roles-h">Built for everyone in the clinic.</h2>
+          <p>Each person signs in to the tools for their job, and sees only the information their role needs.</p>
         </div>
-        <div class="device" aria-hidden="true" data-reveal>
-          <div class="device-screen">
-            <p class="d-step">Step 3 of 4</p>
-            <div class="d-bar"><span class="on"></span><span class="on"></span><span class="on"></span><span></span></div>
-            <p class="d-summary">Baraka <span></span> Child clinic</p>
-            <p class="d-title">Choose a day and time</p>
-            <div class="d-days"><span class="on">Mon<b>30 Nov</b></span><span>Wed<b>2 Dec</b></span><span>Fri<b>4 Dec</b></span></div>
-            <p class="d-group">Morning</p>
-            <div class="d-slots"><span class="full">8:00<small>Full</small></span><span class="on">8:15</span><span>8:30</span><span>8:45</span><span class="full">9:00<small>Full</small></span><span>9:15</span></div>
-            <span class="d-btn">Continue with Mon 30 Nov, 8:15 a.m.</span>
+        <div class="roles" data-tabs>
+          <div class="role-tabs" role="tablist" aria-label="Roles">${ROLES.map(([id, label, icon], i) => `
+            <button class="role-tab" id="tab-${id}" type="button" role="tab" aria-controls="role-${id}" aria-selected="${i === 0}" tabindex="${i ? -1 : 0}">${ico(icon)}<span>${esc(label)}</span></button>`).join('')}
           </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="clinics" aria-labelledby="clinics-h">
-      <div class="wrap clinics-grid">
-        <figure class="photo photo-tall" data-reveal>${img('clinician', 'A doctor in gloves treats a patient in a hospital chair while a colleague watches', '(max-width: 900px) 100vw, 40vw')}</figure>
-        <div>
-          <div class="section-head" data-reveal>
-            <h2 id="clinics-h">Calmer days for the clinic team.</h2>
-            <p>Each person signs in to the tools for their job, and sees only the information their role needs.</p>
-          </div>
-          <ul class="roles">
-            <li data-reveal><h3>Receptionists</h3><p>One screen for the day: who is arriving, who is waiting, who is with a clinician. Check in with Enter, add a walk-in in seconds.</p></li>
-            <li data-reveal><h3>Clinicians</h3><p>See your schedule and your next patient, call them to your room, and block time for an emergency. AfyaSlot shows who needs a new time.</p></li>
-            <li data-reveal><h3>Community health promoters</h3><p>Book for neighbours with no phone or who cannot read, with their consent recorded.</p></li>
-            <li data-reveal><h3>Administrators</h3><p>Set services, opening days, slot lengths and how many places stay free for walk-ins. Reports show counts, never names.</p></li>
-          </ul>
-          ${signedIn ? '' : `<p class="clinics-cta" data-reveal><a class="btn btn-secondary" href="/signin#staff">Staff sign in</a></p>`}
+          ${ROLES.map(rolePanel).join('')}
         </div>
       </div>
     </section>
 
     <section class="section section-ink" id="inclusion" aria-labelledby="inclusion-h">
-      <div class="wrap incl-grid">
-        <div>
-          <div class="section-head" data-reveal>
-            <h2 id="inclusion-h">Built to include everyone.</h2>
-            <p>Designed with older adults, people with low vision, people on low-cost phones and people who are unwell and anxious in mind.</p>
-          </div>
-          <ul class="ticks">
-            <li data-reveal><strong>English and Kiswahili</strong>, switchable on every screen, with times the way East Africa tells them.</li>
-            <li data-reveal><strong>Large, clear text</strong> and big touch targets, readable on a 360-pixel screen.</li>
-            <li data-reveal><strong>Works on slow connections</strong>, and saved appointments open with no connection at all.</li>
-            <li data-reveal><strong>Private by design.</strong> Other patients never see your details, and the waiting-room screen shows ticket numbers only.</li>
-            <li data-reveal><strong>Fair to walk-in patients.</strong> Part of every day is always kept for people who arrive without booking.</li>
-            <li data-reveal><strong>Free to book.</strong> No deposit, no hidden charges, and cancelling is as easy as booking.</li>
-          </ul>
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="inclusion-h">Built to include everyone.</h2>
+          <p>Designed with older adults, people with low vision, people on low-cost phones and people who are unwell and anxious in mind.</p>
         </div>
-        <figure class="photo photo-incl" data-reveal>${img('newborn', 'A nurse in a gown tends to a newborn in a hospital nursery', '(max-width: 900px) 100vw, 40vw')}</figure>
+        <ul class="incl">${INCLUDE.map(([icon, title, text]) => `
+          <li>${ico(icon)}<div><h3>${title}</h3><p>${text}</p></div></li>`).join('')}
+        </ul>
       </div>
     </section>
 
     <section class="section" id="project" aria-labelledby="project-h">
       <div class="wrap">
-        <div class="section-head" data-reveal>
-          <h2 id="project-h">The project</h2>
+        <div class="section-head">
+          <h2 id="project-h">Project milestones</h2>
           <p>${esc(project.intro)}</p>
         </div>
-        <ol class="milestones" data-reveal>${(project.milestones || []).map(milestone).join('')}</ol>
+        <ol class="milestones">${(project.milestones || []).map(milestone).join('')}</ol>
       </div>
     </section>
 
     <section class="section section-mist" id="team" aria-labelledby="team-h">
       <div class="wrap">
-        <div class="section-head" data-reveal>
-          <h2 id="team-h">The team</h2>
-          <p>${esc(team.intro || 'Students in BIT 2305 Human-Computer Interaction.')}</p>
+        <div class="section-head section-head-row">
+          <div><h2 id="team-h">The team</h2><p>${esc(team.intro || 'Students in BIT 2305 Human-Computer Interaction.')}</p></div>
+          <a class="btn btn-secondary btn-sm" href="/projects">See our projects ${ico('arrow')}</a>
         </div>
         ${teamMarkup(team)}
       </div>
@@ -316,12 +367,12 @@ function home({ stats, project, team, me }) {
 
     <section class="section" id="contact" aria-labelledby="contact-h">
       <div class="wrap contact-grid">
-        <div class="section-head" data-reveal>
+        <div class="section-head">
           <h2 id="contact-h">Get in touch</h2>
           <p>Questions about AfyaSlot, or would you like to take part in a usability test? Patients, caregivers and clinic staff are all welcome.</p>
           <p class="small">AfyaSlot is a student prototype. Please don't use it to book real appointments. In an emergency, call 999 or 112, or go to the nearest hospital.</p>
         </div>
-        <form class="contact-form" data-contact novalidate data-reveal>
+        <form class="contact-form" data-contact novalidate>
           <div class="field"><label for="c-name">Your name</label><input id="c-name" name="name" autocomplete="name" required maxlength="80"></div>
           <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" autocomplete="email" required maxlength="120"></div>
           <div class="field"><label for="c-msg">Message</label><textarea id="c-msg" name="message" rows="5" required maxlength="2000"></textarea></div>
@@ -437,7 +488,7 @@ function outLink(href, label, cls) {
 }
 
 function projectCard(p) {
-  return `<li class="proj" data-reveal>
+  return `<li class="proj">
           <div class="proj-top"><h3>${esc(p.title)}</h3>${p.year ? `<span class="proj-year">${esc(p.year)}</span>` : ''}</div>
           ${p.description ? `<p class="proj-desc">${esc(p.description)}</p>` : ''}
           ${(p.tags || []).length ? `<ul class="proj-tags" aria-label="Built with">${p.tags.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
@@ -458,14 +509,14 @@ function projects({ projects: data, team }) {
           const photo = m.photo || t.photo;
           const list = m.projects || [];
           return `<section class="pm" id="${slug(m.name)}" aria-labelledby="${slug(m.name)}-h">
-        <div class="pm-head" data-reveal>
+        <div class="pm-head">
           ${photo ? `<img class="pm-photo" src="${esc(photo)}" alt="" loading="lazy">` : `<span class="pm-photo" aria-hidden="true">${initials(m.name)}</span>`}
           <div><h2 id="${slug(m.name)}-h">${esc(m.name)}</h2><p>${esc(m.role || t.role || '')}${m.role || t.role ? ' · ' : ''}${list.length} ${list.length === 1 ? 'project' : 'projects'}</p></div>
         </div>
         ${list.length ? `<ul class="proj-grid">${list.map(projectCard).join('')}</ul>` : '<p class="pm-none">No projects listed yet.</p>'}
       </section>`;
         }).join('')}` : `
-        <div class="team-empty" data-reveal>
+        <div class="team-empty">
           <p class="h3">Projects are on their way</p>
           <p>Each member of the AfyaSlot team will list the projects they have built, with a short description and a link to each one.</p>
         </div>`;
@@ -477,7 +528,6 @@ function projects({ projects: data, team }) {
   <main id="main">
     <section class="page-hero">
       <div class="wrap">
-        <p class="eyebrow">The team's work</p>
         <h1>Projects</h1>
         <p class="lede">${esc((data && data.intro) || 'Projects each member of the AfyaSlot team has built, in this course and beyond.')}</p>
         ${total ? `<p class="small">${total} ${total === 1 ? 'project' : 'projects'} by ${people.length} ${people.length === 1 ? 'person' : 'people'}. Links open each project's own site in a new tab.</p>` : ''}

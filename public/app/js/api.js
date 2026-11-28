@@ -29,7 +29,30 @@
   const toSignin = () => { try { sessionStorage.removeItem(TOKEN); } catch (e) { /* ignore */ } location.replace('/signin'); };
 
   /* ---------- HTTP ---------- */
+  /* Feedback for every request: a thin bar at the top of the window while anything is in flight.
+     It appears only after 150 ms, so quick requests don't flicker. */
+  let active = 0;
+  let showTimer = null;
+  function activity(delta) {
+    active = Math.max(0, active + delta);
+    let bar = document.getElementById('activity');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'activity'; bar.className = 'activity'; bar.hidden = true;
+      bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Working');
+      document.body.append(bar);
+    }
+    clearTimeout(showTimer);
+    if (active) showTimer = setTimeout(() => { bar.hidden = false; }, 150);
+    else bar.hidden = true;
+  }
+
   async function http(method, url, body) {
+    activity(1);
+    try { return await send(method, url, body); } finally { activity(-1); }
+  }
+
+  async function send(method, url, body) {
     let res;
     try {
       res = await fetch(url, {

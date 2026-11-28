@@ -70,9 +70,13 @@
     if (!node) return; // the screen redirected
 
     app.replaceChildren(AS.frame(node, document.body.dataset.layout));
+    AS.enhanceSelects(app);
     const h1 = app.querySelector('h1');
     if (isNav) {
       window.scrollTo(0, 0);
+      // a short settle-in on page changes only; live refreshes of the same page never move
+      const main = app.querySelector('.frame-main > :last-child');
+      if (main) main.classList.add('page-in');
       if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
     } else {
       window.scrollTo(0, scrollY);

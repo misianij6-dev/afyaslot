@@ -31,13 +31,18 @@
     h('img', { src: 'icon.svg', alt: '', width: 28, height: 28 }),
     h('span', { class: 'brand-name' }, 'AfyaSlot'));
 
+  /** Named steps, so people see what is done and what comes next (feedforward), not just "2 of 4". */
   function progress(step) {
     if (!step) return null;
     const [n, total] = step;
-    return h('div', { class: 'progress' },
-      h('p', { class: 'progress-label' }, t('step', { n, total })),
-      h('div', { class: 'progress-bar', 'aria-hidden': 'true' },
-        Array.from({ length: total }, (_, i) => h('span', { class: i < n ? 'on' : '' }))));
+    const names = total === 4 ? [t('r_who'), t('r_service'), t('r_when'), t('step_review')] : [t('r_when'), t('step_review')];
+    return h('nav', { class: 'stepper', 'aria-label': t('step', { n, total }) },
+      h('ol', null, names.map((name, i) => {
+        const state = i + 1 < n ? 'done' : i + 1 === n ? 'now' : 'todo';
+        return h('li', { class: 'stepper-' + state, 'aria-current': state === 'now' ? 'step' : null },
+          h('span', { class: 'stepper-dot', 'aria-hidden': 'true' }, state === 'done' ? I('check') : String(i + 1)),
+          h('span', { class: 'stepper-name' }, name));
+      })));
   }
 
   function summaryBar() {
@@ -65,6 +70,7 @@
 
   /** Every patient screen: top bar (back, language, help), progress, summary, content, dock. */
   AS.shell = function (o) {
+    // A slim app bar that stays put while the page scrolls; the page title sits below it.
     const top = h('header', { class: 'topbar' },
       h('div', { class: 'topbar-row' },
         o.back ? h('a', { class: 'back-btn', href: '#/' + o.back }, I('back'), t('back')) : AS.brand(),
@@ -72,12 +78,14 @@
           langBtn(),
           // top-level screens: Help is already a tab, so the phone gets the Menu (the sidebar) here instead
           o.nav ? AS.menuButton('chip-btn menu-chip')
-            : o.hideHelp ? null : h('a', { class: 'chip-btn', href: '#/help' }, I('help'), t('help')))),
+            : o.hideHelp ? null : h('a', { class: 'chip-btn', href: '#/help' }, I('help'), t('help')))));
+    const head = o.title || o.lead ? h('div', { class: 'page-head' },
       o.title ? h('h1', { class: 'title' }, o.title) : null,
-      o.lead ? h('p', { class: 'lead' }, o.lead) : null);
+      o.lead ? h('p', { class: 'lead' }, o.lead) : null) : null;
     return h('div', { class: 'screen' + (o.tone ? ' tone-' + o.tone : '') },
       top,
       AS.isOffline() ? h('p', { class: 'offline', role: 'status' }, I('wifiOff'), t('offline')) : null,
+      head,
       progress(o.step),
       o.summary ? summaryBar() : null,
       h('main', { class: 'content', id: 'main' }, o.body),

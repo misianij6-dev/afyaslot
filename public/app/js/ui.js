@@ -71,6 +71,7 @@
     chart: '<path d="M3.5 20.5h17"/><path d="M7 17v-5M12 17V6.5M17 17v-8"/>',
     hourglass: '<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    chevron: '<path d="M6 9.5l6 6 6-6"/>',
     external: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
     down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
@@ -87,6 +88,117 @@
 
   AS.vh = (text) => h('span', { class: 'vh' }, text); // visually hidden
 
+  /* ---------- dropdowns ----------
+     The native <select> stays in the page: it holds the value and fires 'change', so no screen's code
+     changes. Every select gets the same field look and chevron. With a mouse, a styled list replaces the
+     operating system's one (keyboard: arrows, Home, End, type to jump, Enter, Esc). Touch screens keep
+     the phone's own picker, which is the easiest to use there. */
+  const FINE = window.matchMedia('(pointer: fine)');
+  let selN = 0;
+  AS.enhanceSelects = function (root) {
+    root.querySelectorAll('select.input:not([data-enhanced])').forEach((sel) => (FINE.matches ? custom(sel) : wrapNative(sel)));
+  };
+  function wrapNative(sel) {
+    sel.dataset.enhanced = '';
+    const box = h('div', { class: 'select select-native' + (sel.classList.contains('input-short') ? ' input-short' : '') });
+    sel.replaceWith(box);
+    box.append(sel, AS.icon('chevron', 'select-chev'));
+  }
+  function custom(sel) {
+    sel.dataset.enhanced = '';
+    const n = ++selN;
+    const label = sel.id ? document.querySelector(`label[for="${CSS.escape(sel.id)}"]`) || (sel.closest('dialog, #app') || document).querySelector(`label[for="${CSS.escape(sel.id)}"]`) : null;
+    const valueEl = h('span', { class: 'select-value', id: `selv-${n}` });
+    const list = h('ul', { class: 'select-list', role: 'listbox', id: `sell-${n}`, tabindex: '-1', hidden: true });
+    const btn = h('button', {
+      type: 'button', class: 'input select-btn', role: 'combobox', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-controls': list.id,
+      'data-fk': sel.dataset.fk || null, disabled: sel.disabled,
+    }, valueEl, AS.icon('chevron', 'select-chev'));
+    if (label) { label.id = label.id || `sell-label-${n}`; btn.setAttribute('aria-labelledby', `${label.id} ${valueEl.id}`); label.addEventListener('click', (e) => { e.preventDefault(); btn.focus(); }); }
+    else if (sel.getAttribute('aria-label')) btn.setAttribute('aria-label', sel.getAttribute('aria-label'));
+    if (sel.getAttribute('aria-describedby')) btn.setAttribute('aria-describedby', sel.getAttribute('aria-describedby'));
+    delete sel.dataset.fk; // focus comes back to the button after a re-render
+    sel.tabIndex = -1;
+    sel.setAttribute('aria-hidden', 'true');
+    const box = h('div', { class: 'select' + (sel.classList.contains('input-short') ? ' input-short' : '') });
+    sel.replaceWith(box);
+    box.append(sel, btn, list);
+
+    const options = () => [...sel.options].filter((o) => !o.hidden);
+    let active = -1;
+    let typed = '';
+    let typedAt = 0;
+    const sync = () => { const o = sel.selectedOptions[0]; valueEl.textContent = o ? o.textContent : ''; };
+    sync();
+
+    function setActive(i) {
+      const items = [...list.children];
+      if (!items.length) return;
+      active = Math.max(0, Math.min(items.length - 1, i));
+      items.forEach((li, j) => li.classList.toggle('is-active', j === active));
+      btn.setAttribute('aria-activedescendant', items[active].id);
+      items[active].scrollIntoView({ block: 'nearest' });
+    }
+    function open() {
+      if (!list.hidden || btn.disabled) return;
+      if (document.activeElement !== btn) btn.focus({ preventScroll: true }); // keys (Esc, arrows) belong to the list now
+      list.replaceChildren(...options().map((o, i) => h('li', {
+        id: `sell-${n}-${i}`, role: 'option', class: 'select-opt', 'aria-selected': String(o.selected), 'aria-disabled': o.disabled ? 'true' : null,
+        onclick: (e) => { e.preventDefault(); if (!o.disabled) choose(i); },
+        onmousemove: () => { if (active !== i) setActive(i); },
+      }, h('span', null, o.textContent), o.selected ? AS.icon('check', 'select-tick') : null)));
+      list.hidden = false;
+      box.classList.add('is-open');
+      // open upwards when there is no room below
+      const r = btn.getBoundingClientRect();
+      box.classList.toggle('drop-up', window.innerHeight - r.bottom < 260 && r.top > 260);
+      btn.setAttribute('aria-expanded', 'true');
+      setActive(Math.max(0, options().findIndex((o) => o.selected)));
+      document.addEventListener('pointerdown', outside, true);
+    }
+    function close() {
+      if (list.hidden) return;
+      list.hidden = true;
+      box.classList.remove('is-open');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.removeAttribute('aria-activedescendant');
+      document.removeEventListener('pointerdown', outside, true);
+    }
+    function outside(e) { if (!box.contains(e.target)) close(); }
+    function choose(i) {
+      const o = options()[i];
+      close();
+      btn.focus();
+      if (!o || o.value === sel.value) return;
+      sel.value = o.value;
+      sync();
+      sel.dispatchEvent(new Event('input', { bubbles: true }));
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    btn.addEventListener('click', () => (list.hidden ? open() : close()));
+    btn.addEventListener('keydown', (e) => {
+      const isOpen = !list.hidden;
+      const last = options().length - 1;
+      if (['ArrowDown', 'ArrowUp'].includes(e.key) && !isOpen) { e.preventDefault(); open(); return; }
+      if (!isOpen) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); setActive(0); }
+      else if (e.key === 'End') { e.preventDefault(); setActive(last); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(active); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } // don't close the dialog around it
+      else if (e.key === 'Tab') close();
+      else if (e.key.length === 1) {
+        // type the first letters of an option to jump to it
+        typed = Date.now() - typedAt > 700 ? e.key.toLowerCase() : typed + e.key.toLowerCase();
+        typedAt = Date.now();
+        const i = options().findIndex((o) => o.textContent.trim().toLowerCase().startsWith(typed));
+        if (i >= 0) setActive(i);
+      }
+    });
+    sel.addEventListener('change', sync);
+  }
+
   /* ---------- live region + toasts ---------- */
   let toastTimer = null;
   AS.toast = function (msg, opts = {}) {
@@ -95,7 +207,7 @@
     host.replaceChildren();
     clearTimeout(toastTimer);
     const t = h('div', { class: 'toast' + (opts.tone ? ' toast-' + opts.tone : '') },
-      opts.icon ? AS.icon(opts.icon) : null,
+      AS.icon(opts.icon || (opts.tone === 'error' ? 'alert' : 'info')),
       h('span', { class: 'toast-msg' }, msg),
       opts.action ? h('button', { class: 'toast-action', type: 'button', onclick: () => { host.replaceChildren(); clearTimeout(toastTimer); opts.action.fn(); } }, opts.action.label) : null,
     );
@@ -139,8 +251,9 @@
     function close() { if (d.open) d.close(); d.remove(); if (opts.onClose) opts.onClose(); }
     d.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
     document.body.append(d);
+    AS.enhanceSelects(d);
     d.showModal();
-    const first = d.querySelector('input, select, textarea, button.btn');
+    const first = d.querySelector('input, .select-btn, select:not([aria-hidden]), textarea, button.btn');
     if (first) first.focus();
     return { el: d, close };
   };

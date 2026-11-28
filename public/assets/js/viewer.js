@@ -195,9 +195,7 @@
         (d.paragraphs || []).map((p) => el('p', { class: 'pv-card-text' }, p)),
         el('p', { class: 'pv-note pv-note-quiet' }, svg('alert'), el('span', null, reached
           ? `${host} does not allow other websites to show it inside a window, so this is a summary of the page.`
-          : `${host} does not allow previews, so we cannot show this page inside AfyaSlot.`)),
-        el('a', { class: 'pv-btn pv-btn-quiet', href, target: '_blank', rel: 'noopener noreferrer' },
-          svg('ext'), el('span', null, `Open ${host} in a new tab`)))));
+          : `${host} does not allow previews, so we cannot show this page inside AfyaSlot.`)))));
   }
 
   /* ---------- any link marked data-preview opens here (Ctrl or Cmd-click still opens normally) ---------- */

@@ -11,6 +11,8 @@
       a.href = '/app/';
       if (/^(Sign in|Book an appointment)$/.test(a.textContent.trim())) a.textContent = 'Open AfyaSlot';
     });
+    document.querySelectorAll('.head-signin').forEach((a) => a.remove());
+    document.querySelectorAll('[data-book]').forEach((a) => { a.firstChild.textContent = 'Open AfyaSlot '; });
   }
 
   // Header gains a hairline shadow once the page scrolls.
@@ -19,19 +21,30 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  // Reveal each block once as it enters the viewport; siblings stagger by 60 ms.
-  const items = [...document.querySelectorAll('[data-reveal]')];
-  if (!reduce && 'IntersectionObserver' in window) {
-    document.documentElement.classList.add('js');
-    items.forEach((el) => {
-      const siblings = [...el.parentElement.children].filter((c) => c.hasAttribute('data-reveal'));
-      el.style.setProperty('--d', `${Math.min(siblings.indexOf(el), 5) * 60}ms`);
+  // Roles: a tab list (arrow keys, Home and End move between tabs). Without JavaScript every panel shows.
+  document.querySelectorAll('[data-tabs]').forEach((box) => {
+    const tabs = [...box.querySelectorAll('[role="tab"]')];
+    const select = (tab, focus) => {
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).toggleAttribute('data-hidden', !on);
+      });
+      if (focus) tab.focus();
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => select(t));
+      t.addEventListener('keydown', (e) => {
+        const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (next == null) return;
+        e.preventDefault();
+        select(tabs[(next + tabs.length) % tabs.length], true);
+      });
     });
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
-    items.forEach((el) => io.observe(el));
-  }
+    box.classList.add('js-tabs');
+  });
+  void reduce;
 
   // Live numbers from the demo clinic, refreshed every 30 seconds while the tab is visible.
   const live = document.querySelector('[data-live]');
