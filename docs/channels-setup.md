@@ -1,13 +1,11 @@
 # Running design alternative B for real (free)
 
-AfyaSlot's working design alternatives use the same clinic data:
+AfyaSlot's two design alternatives use the same clinic data:
 
 | Alternative | How people use it | Where it runs |
 | --- | --- | --- |
 | A. Guided web app | Browser on any smartphone or computer | https://afyaslot.onrender.com |
 | B. USSD menu and SMS | Dial a code on any phone; text replies | Africa's Talking calls `/ussd` and `/sms/inbound` |
-
-A third alternative, a WhatsApp assistant, was designed and scored in Part 3 but not built: Meta's developer access could not be set up for the project.
 
 Bookings made through B appear at the front desk with a "Booked by USSD" tag and in the dashboard's "How patients came" chart. The admin's **Testing tools** page shows the channel addresses, whether SMS sending is switched on, and the latest activity.
 

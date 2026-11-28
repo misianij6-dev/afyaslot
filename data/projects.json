@@ -17,6 +17,16 @@
           "title": "Afya Outlook",
           "description": "County disease prediction: next period's projection for the diseases Kenya's counties track, with its likely range, tested accuracy, and source beside every number.",
           "url": "https://afya-outlook.onrender.com"
+        },
+        {
+          "title": "Budget Tracker System",
+          "description": "Helps students manage their finances.",
+          "tags": [
+            "Java",
+            "Spring Framework",
+            "Hibernate",
+            "MySQL"
+          ]
         }
       ]
     },

@@ -180,6 +180,7 @@ function memberProfile(m, list) {
         <div><p class="mp-name">${esc(m.name)}</p><p class="mp-role">${esc(m.role || 'Team member')} · ${esc(COURSE_NAME)}</p></div>
       </div>
       ${m.bio ? `<p class="mp-bio">${linkify(m.bio)}</p>` : ''}
+      ${(m.details || []).length ? `<dl class="mp-details">${m.details.map((x) => `<div><dt>${esc(x.label)}</dt><dd>${esc(x.text)}</dd></div>`).join('')}</dl>` : ''}
       ${links.length ? `<p class="mp-links">${links.join(' ')}</p>` : ''}
       <h3 class="mp-h">Projects</h3>
       ${list.length ? `<ul class="mp-projects">${list.map((p) => `

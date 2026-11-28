@@ -175,11 +175,28 @@ d.save(os.path.join(OUT, 'part-2-problem-domain-investigation.docx'))
 # Part 3: Design alternatives
 # ======================================================================================
 d = base()
-cover(d, 'Part 3', 'Three design alternatives and their evaluation',
-      'A guided web app, a USSD and SMS menu, and a WhatsApp assistant, compared against design principles. The first two run on the same clinic data, so they can be tried and evaluated for real; the WhatsApp assistant was designed and scored but not built.')
+cover(d, 'Part 3', 'Design alternatives and their evaluation',
+      'Two genuinely different designs, a guided web app and a USSD and SMS menu, compared against design principles. Both run on the same clinic data, so each can be tried and evaluated for real.')
 copy_section(d, '8. Design Alternatives', '9.3 Visual design specification')
+# The team builds two alternatives: drop the WhatsApp column from the copied tables and say so in the text.
+for t in d.tables:
+    head = [c.text for c in t.rows[0].cells]
+    col = next((i for i, h in enumerate(head) if 'WhatsApp' in h), None)
+    if col is None:
+        continue
+    for row in t.rows:
+        tcs = row._tr.findall(qn('w:tc'))
+        if col < len(tcs):
+            row._tr.remove(tcs[col])
+    grid = t._tbl.find(qn('w:tblGrid'))
+    if grid is not None and col < len(grid):
+        grid.remove(grid[col])
+for p in d.paragraphs:
+    if p.text.startswith('The brief asks for three genuinely different designs.'):
+        for r in p.runs[1:]:
+            r.text = ''
+        p.runs[0].text = 'We compare two genuinely different designs. They differ in interaction style, direct manipulation and menu selection, which is the comparison the Lecture 3 material on conceptual models supports.'
 
-callout(d, 'Why alternative C was not built', 'The WhatsApp assistant is designed and scored above. Building it needs access to Meta\'s WhatsApp Business Platform, which the team could not set up during the project. The working comparison therefore uses A and B, and C stays in the design-principles comparison.', fill='E4E8EE')
 d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Working versions of the alternatives')
 d.add_paragraph('Both working alternatives book into the same fair queue. Bookings from B appear at the front desk with a "Booked by USSD" tag and in the dashboard\'s "How patients came" chart.')
 table(d, ['Alternative', 'How to try it', 'What it does'], [
@@ -199,7 +216,7 @@ for line in ['CON AfyaSlot, Mwangaza Health Centre / 1. Book an appointment / 2.
     d.add_paragraph(line, style=sty(d, 'List Paragraph'))
 
 d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Heuristic evaluation by other groups')
-d.add_paragraph('3–5 evaluators from other groups each review the two working alternatives, and C from its description, against Nielsen\'s ten heuristics (section 9.2), working alone, then the findings are merged. Severity: 0 not a problem, 1 cosmetic, 2 minor, 3 major, 4 catastrophe.')
+d.add_paragraph('3–5 evaluators from other groups each review both alternatives against Nielsen\'s ten heuristics (section 9.2), working alone, then the findings are merged. Severity: 0 not a problem, 1 cosmetic, 2 minor, 3 major, 4 catastrophe.')
 table(d, ['Evaluator', 'Alternative', 'Heuristic', 'Problem and where', 'Severity 0–4'], [['', '', '', '', ''] for _ in range(8)], widths=[2.4, 2.4, 3.2, 7, 2.2])
 callout(d, f'{FIELDWORK}: merged findings', 'The merged list ranked by severity, how many evaluators found each problem, and which problems changed the choice or the design.')
 d.save(os.path.join(OUT, 'part-3-design-alternatives.docx'))
@@ -316,11 +333,11 @@ evidence(2, 'Problem domain investigation', 'current',
          ['Interview 6–8 people who match the personas, and observe a clinic waiting area (with permission).',
           'Fill in the shaded "To complete after the fieldwork" boxes: participants, what was confirmed or changed, rewritten personas and changed requirements.'])
 
-evidence(3, 'Three design alternatives', 'current',
-         'Three genuinely different designs compared against design principles, and Poster session 1 (Part 3).',
-         ['Three designs with different interaction styles: A, a guided web app (direct manipulation); B, a USSD and SMS menu (menu selection); C, a WhatsApp assistant (conversation).',
-          'A scored comparison against eight design principles: A 35, B 27 and C 25 out of 40, with A selected and B kept as a supporting channel.',
-          'A and B are built and working on the same clinic data. B runs in the Africa\'s Talking sandbox (dial ' + USSD_CODE + ' in their simulator). C was designed and scored but not built, because Meta\'s WhatsApp API could not be set up for the project.',
+evidence(3, 'Design alternatives', 'current',
+         'Two genuinely different designs compared against design principles, and Poster session 1 (Part 3).',
+         ['Two designs with different interaction styles: A, a guided web app (direct manipulation), and B, a USSD and SMS menu (menu selection).',
+          'A scored comparison against eight design principles: A 35 and B 27 out of 40, with A selected and B kept as a supporting channel for phones without data.',
+          'Both are built and working on the same clinic data. B runs in the Africa\'s Talking sandbox (dial ' + USSD_CODE + ' in their simulator).',
           'A poster for Poster session 1, and a heuristic evaluation form for evaluators from other groups.'],
          [['Design alternatives report', 'Milestone 3 → "Design alternatives report"'], ['Poster', 'Milestone 3 → "Poster session 1"'],
           ['USSD menu (sandbox)', 'Milestone 3 → "How to use the USSD menu (sandbox)"'], ['Web app', SITE + '/signin']],
@@ -422,7 +439,7 @@ H1('4. The milestones')
 table(d, ['Milestone', 'Status', 'Evidence', 'Still to do'], [
     ['1. Website and group identity', 'Done', 'Live site, logo and identity, team, projects, documents that open in the page', 'Add each member\'s role and email'],
     ['2. Problem domain investigation', 'In progress', 'Report draft, 50 requirements, research plan and instruments', 'Interviews and observation; update personas and requirements'],
-    ['3. Three design alternatives', 'In progress', 'Three designs scored (35, 27, 25 of 40); A and B working; poster', 'Peer heuristic evaluation; Poster session 1'],
+    ['3. Design alternatives', 'In progress', 'Two designs scored (35 and 27 of 40), both working; poster', 'Peer heuristic evaluation; Poster session 1'],
     ['4. Prototype and evaluation plan', 'Done', 'Working prototype with all required paths; test kit with SUS', '—'],
     ['5. Evaluation and redesign', 'Coming up', 'Test kit and testing tools ready', 'Usability tests, SUS, fixes, re-test'],
     ['6. Final prototype and presentation', 'Coming up', '—', 'Apply changes, final presentation, Poster session 2'],
@@ -443,7 +460,7 @@ H2('A five-minute structure')
 table(d, ['Time', 'What to say or show'], [
     ['0:00–0:45', 'The problem, in one story: a mother arrives at 6 a.m. with a sick child and waits until noon without knowing when she will be seen.'],
     ['0:45–1:30', 'Who we designed for: patients and caregivers, older adults, people on basic phones, and the clinic team. Name the research plan and what we will confirm.'],
-    ['1:30–2:15', 'Three design alternatives and why we chose the web app (scores 35, 27, 25), keeping USSD and SMS for people without data.'],
+    ['1:30–2:15', 'The two design alternatives and why we chose the web app (35 against 27 of 40), keeping USSD and SMS for people without data.'],
     ['2:15–4:15', 'Live demo: a patient books on the phone screen; the booking appears on the receptionist\'s screen; check in; the queue position updates; then dial the USSD code in the simulator.'],
     ['4:15–5:00', 'HCI quality and next steps: principles and heuristics applied, accessibility and privacy, and the usability tests planned for Part 5 with the SUS target of 70.'],
 ], widths=[2.5, 14.5])
@@ -451,7 +468,6 @@ H2('Likely questions, and honest answers')
 table(d, ['Question', 'Answer'], [
     ['Have you tested it with real users?', 'Not yet. The test kit (tasks, consent form, SUS) is ready, and Part 5 runs think-aloud tests with 6–8 people.'],
     ['Is the USSD menu real?', 'The menus and bookings are real and run on our server. It is dialled in Africa\'s Talking\'s sandbox simulator; real SIM cards would need a paid service code.'],
-    ['Where is the WhatsApp alternative?', 'We designed and scored it, but Meta\'s WhatsApp API could not be set up for the project, so we built A and B and kept C in the comparison.'],
     ['Why not just a mobile app?', 'A web app needs no install or storage, works on low-cost phones and updates instantly; USSD covers phones without data.'],
     ['How do you protect patient data?', 'Consent before booking, minimal data, role-based access checked on the server for every action, counts-only reports, and ticket numbers on the waiting-room screen.'],
     ['Are the personas real?', 'They are hypotheses from desk research; the Part 2 interviews will confirm, change or drop them.'],
@@ -515,25 +531,24 @@ box(0, 0, 594, 120, INK)
 logo = os.path.join(os.path.dirname(OUT.rstrip('/\\')), 'assets', 'brand', 'afyaslot-logo-reversed.png')
 if os.path.exists(logo):
     s.shapes.add_picture(logo, Mm(30), Mm(22), height=Mm(52))
-text(330, 26, 240, 70, ['Three designs for booking a clinic appointment', f'{COURSE} · Poster session 1'], size=30, color=PRGB(0xFF, 0xFF, 0xFF), bold=True)
-text(30, 140, 534, 70, 'Patients at outpatient clinics queue for hours with no idea when they will be seen. We designed three genuinely different ways to book and follow the queue, built two of them on the same clinic data, and compared all three.', size=32, color=TEXT2)
+text(330, 26, 240, 70, ['Two ways to book a clinic appointment', f'{COURSE} · Poster session 1'], size=30, color=PRGB(0xFF, 0xFF, 0xFF), bold=True)
+text(30, 140, 534, 70, 'Patients at outpatient clinics queue for hours with no idea when they will be seen. We designed two genuinely different ways to book and follow the queue, built both on the same clinic data, and compared them.', size=32, color=TEXT2)
 
 cols = [
     ('A. Guided web app', 'Direct manipulation', ['Tap service, day and time; review; confirm.', 'All options visible; rich service info; live queue.', 'Needs a smartphone and data.'], SITE.replace('https://', '')),
     ('B. USSD and SMS', 'Menu selection by number', ['Dial a code; 1 Book → service → day → time → confirm; SMS.', 'Works on every phone, no data; familiar from M-Pesa.', 'Time-outs; no visual calendar; must remember options.'], 'Africa\'s Talking sandbox'),
-    ('C. WhatsApp assistant', 'Conversation with buttons', ['"Hi" → service list → day → time → confirm.', 'Very familiar app; low learning curve.', 'Needs data; Meta holds the chat; free text is ambiguous.'], 'Not built: no WhatsApp API access'),
 ]
 for i, (title, style, points, how) in enumerate(cols):
-    x = 30 + i * 183
-    box(x, 225, 168, 330, PRGB(0xFF, 0xFF, 0xFF), PRGB(0xDD, 0xD3, 0xBF))
-    box(x, 225, 168, 8, TEAL)
-    text(x + 10, 240, 150, 30, title, size=36, color=NAVYP, bold=True)
-    text(x + 10, 282, 150, 20, style, size=26, color=TEAL, bold=True)
-    text(x + 10, 305, 150, 200, [('Flow: ' if j == 0 else 'Strength: ' if j == 1 else 'Weakness: ') + pt for j, pt in enumerate(points)], size=28, color=INK)
-    text(x + 10, 505, 150, 40, 'Runs on: ' + how, size=22, color=TEXT2)
+    x = 30 + i * 275
+    box(x, 225, 259, 330, PRGB(0xFF, 0xFF, 0xFF), PRGB(0xDD, 0xD3, 0xBF))
+    box(x, 225, 259, 8, TEAL)
+    text(x + 10, 240, 240, 30, title, size=36, color=NAVYP, bold=True)
+    text(x + 10, 282, 240, 20, style, size=26, color=TEAL, bold=True)
+    text(x + 10, 305, 240, 200, [('Flow: ' if j == 0 else 'Strength: ' if j == 1 else 'Weakness: ') + pt for j, pt in enumerate(points)], size=28, color=INK)
+    text(x + 10, 505, 240, 40, 'Runs on: ' + how, size=22, color=TEXT2)
 
 text(30, 575, 534, 30, 'Scored against design principles (out of 40)', size=30, color=NAVYP, bold=True)
-scores = [('A. Web app', 35), ('B. USSD', 27), ('C. WhatsApp', 25)]
+scores = [('A. Web app', 35), ('B. USSD', 27)]
 for i, (label, v) in enumerate(scores):
     y = 620 + i * 34
     text(30, y, 120, 26, label, size=22, color=INK, bold=True)

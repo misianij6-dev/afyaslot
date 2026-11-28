@@ -1,9 +1,69 @@
 {
   "intro": "Students in BIT 2305 Human-Computer Interaction.",
   "members": [
-    { "name": "Joshua Ogote", "links": [{ "label": "Projects", "href": "/projects#joshua-ogote" }] },
-    { "name": "Johnson Ontweka", "links": [{ "label": "Projects", "href": "/projects#johnson-ontweka" }] },
-    { "name": "Ian Kiprop", "links": [{ "label": "Projects", "href": "/projects#ian-kiprop" }] },
-    { "name": "Geradine Ndunge", "links": [{ "label": "Projects", "href": "/projects#geradine-ndunge" }] }
+    {
+      "name": "Joshua Ogote",
+      "links": [
+        {
+          "label": "LinkedIn",
+          "href": "https://www.linkedin.com/in/joshua-misiani-b5b20a334/"
+        },
+        {
+          "label": "Projects",
+          "href": "/projects#joshua-ogote"
+        }
+      ],
+      "bio": "Information Technology student at Jomo Kenyatta University of Agriculture and Technology (JKUAT), expected to graduate in late 2027. Grounded in networking, programming, databases and project management, with a strong drive to use technology to solve real problems. Looking for an attachment or entry-level role in IT support, software development or engineering, systems analysis, database administration or network architecture.",
+      "email": "ogotej@gmail.com",
+      "details": [
+        {
+          "label": "Education",
+          "text": "BSc Information Technology, JKUAT, Juja (expected late 2027). Coursework: programming, advanced and application programming, database systems, computer networks, web development, operating systems."
+        },
+        {
+          "label": "Current focus",
+          "text": "Internet of Things and embedded systems, artificial intelligence, systems programming."
+        },
+        {
+          "label": "Skills",
+          "text": "C, C++, Java, VB.NET; HTML, CSS; MySQL; Windows and Linux. Problem solving, teamwork, time management, adaptability, communication."
+        },
+        {
+          "label": "Languages",
+          "text": "English, Kiswahili."
+        },
+        {
+          "label": "Interests",
+          "text": "Chess."
+        }
+      ]
+    },
+    {
+      "name": "Johnson Ontweka",
+      "links": [
+        {
+          "label": "Projects",
+          "href": "/projects#johnson-ontweka"
+        }
+      ]
+    },
+    {
+      "name": "Ian Kiprop",
+      "links": [
+        {
+          "label": "Projects",
+          "href": "/projects#ian-kiprop"
+        }
+      ]
+    },
+    {
+      "name": "Geradine Ndunge",
+      "links": [
+        {
+          "label": "Projects",
+          "href": "/projects#geradine-ndunge"
+        }
+      ]
+    }
   ]
 }

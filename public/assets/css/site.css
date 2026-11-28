@@ -247,6 +247,11 @@ a:hover { color: var(--c-brand-ink); }
 .mp-name { font-family: var(--font-display); font-size: 1.75rem; font-weight: 600; line-height: 1.15; color: var(--ink); }
 .mp-role { margin-top: 4px; color: var(--text-2); }
 .mp-bio { margin-top: 20px; color: var(--text); text-wrap: pretty; }
+.mp-details { display: grid; gap: 10px; margin: 20px 0 0; padding: 16px 18px; border-radius: 6px; background: var(--c-bg); }
+.mp-details div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 12px; }
+.mp-details dt { color: var(--text-2); font-weight: 650; font-size: .875rem; }
+.mp-details dd { margin: 0; font-size: .9375rem; }
+@media (max-width: 600px) { .mp-details div { grid-template-columns: 1fr; gap: 2px; } }
 .mp-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 14px; }
 .mp-h { margin: 28px 0 12px; font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; color: var(--ink); }
 .mp-projects { list-style: none; display: grid; gap: 12px; }

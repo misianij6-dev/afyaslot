@@ -21,8 +21,8 @@
       "evidence": "/docs/milestone-2-evidence.docx"
     },
     {
-      "title": "Three design alternatives",
-      "summary": "A guided web app and a USSD and SMS menu, both working on the same clinic data, compared against design principles with a third design, a WhatsApp assistant. The USSD menu runs in the Africa's Talking sandbox: dial *384*0086# in their web simulator. Poster session 1.",
+      "title": "Design alternatives",
+      "summary": "A guided web app and a USSD and SMS menu, both working on the same clinic data and compared against design principles. The USSD menu runs in the Africa's Talking sandbox: dial *384*0086# in their web simulator. Poster session 1.",
       "status": "current",
       "links": [
         {
