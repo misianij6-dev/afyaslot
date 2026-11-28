@@ -88,7 +88,8 @@ async function imageData(src) {
 
 async function fetchPreview(url) {
   const host = new URL(url).hostname.replace(/^www\./, '');
-  const base = { url, host, title: host, description: '', siteName: host, image: null, paragraphs: [], embeddable: false };
+  // title stays empty unless the page gives one, so the panel keeps the link's own label
+  const base = { url, host, title: '', description: '', siteName: host, image: null, paragraphs: [], embeddable: false };
   let res;
   try {
     res = await fetch(url, {
@@ -103,7 +104,11 @@ async function fetchPreview(url) {
   const html = (await readCapped(res, MAX_HTML)).toString('utf8');
 
   const titleTag = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  out.title = meta(html, ['og:title', 'twitter:title']) || (titleTag && decode(titleTag[1])) || host;
+  out.title = meta(html, ['og:title', 'twitter:title']) || (titleTag && decode(titleTag[1])) || '';
+  // Some sites answer servers with a bot check instead of the page: that is not a preview of anything.
+  if (!res.ok || /^(just a moment|checking your browser|attention required|access denied|security check|are you a robot)/i.test(out.title)) {
+    return Object.assign(base, { reachable: false, embeddable: false });
+  }
   out.description = meta(html, ['og:description', 'twitter:description', 'description']);
   out.siteName = meta(html, ['og:site_name']) || host;
   out.paragraphs = paragraphs(html).filter((p) => p !== out.description);

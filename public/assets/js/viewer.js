@@ -183,7 +183,8 @@
     }
 
     // The site does not let other pages show it (or could not be reached): show what it is about.
-    const d = data || { title: title || host, siteName: host, description: '', paragraphs: [], image: null };
+    const reached = !!(data && data.reachable !== false);
+    const d = reached ? data : { title: title || host, siteName: host, description: '', paragraphs: [], image: null };
     titleEl.textContent = d.title || title || host;
     body.replaceChildren(el('article', { class: 'pv-card' },
       d.image ? el('img', { class: 'pv-card-img', src: d.image, alt: '' }) : null,
@@ -192,9 +193,9 @@
         el('h3', { class: 'pv-card-title' }, d.title || title || host),
         d.description ? el('p', { class: 'pv-card-desc' }, d.description) : null,
         (d.paragraphs || []).map((p) => el('p', { class: 'pv-card-text' }, p)),
-        el('p', { class: 'pv-note pv-note-quiet' }, svg('alert'), el('span', null, data
+        el('p', { class: 'pv-note pv-note-quiet' }, svg('alert'), el('span', null, reached
           ? `${host} does not allow other websites to show it inside a window, so this is a summary of the page.`
-          : `We could not reach ${host} to preview it right now.`)),
+          : `${host} does not allow previews, so we cannot show this page inside AfyaSlot.`)),
         el('a', { class: 'pv-btn pv-btn-quiet', href, target: '_blank', rel: 'noopener noreferrer' },
           svg('ext'), el('span', null, `Open ${host} in a new tab`)))));
   }
