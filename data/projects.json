@@ -41,6 +41,43 @@
             "BIT 2305 group project"
           ],
           "year": 2026
+        },
+        {
+          "title": "Real-time chat application",
+          "description": "A messaging app with a JavaFX front end and a Spring Boot back end storing data in MongoDB, using REST APIs, authentication and WebSockets for real-time messages.",
+          "tags": [
+            "Java",
+            "JavaFX",
+            "Spring Boot",
+            "MongoDB",
+            "WebSocket"
+          ]
+        },
+        {
+          "title": "Network infrastructure and services lab",
+          "description": "Configured DNS and DHCP services, IP addressing and connectivity, and practised network configuration and troubleshooting.",
+          "tags": [
+            "DNS",
+            "DHCP",
+            "Networking"
+          ]
+        },
+        {
+          "title": "Smart lighting control system",
+          "description": "An IoT smart lighting solution applying programming, system integration and automation.",
+          "tags": [
+            "IoT",
+            "Embedded systems"
+          ]
+        },
+        {
+          "title": "PHP and MySQL web application",
+          "description": "Web form processing with database connectivity and data handling, with an HTML, CSS and JavaScript front end.",
+          "tags": [
+            "PHP",
+            "MySQL",
+            "JavaScript"
+          ]
         }
       ]
     },
@@ -69,6 +106,23 @@
             "BIT 2305 group project"
           ],
           "year": 2026
+        },
+        {
+          "title": "Enterprise network architecture simulation",
+          "description": "Designed a segmented enterprise network using VLANs, implemented IP routing and troubleshooting, and applied security concepts to reduce the attack surface.",
+          "tags": [
+            "VLANs",
+            "Routing",
+            "Network security"
+          ]
+        },
+        {
+          "title": "Cybersecurity risk assessment case study",
+          "description": "A structured vulnerability analysis in a simulated environment that identified security gaps, recommended mitigation controls and produced a formal assessment report.",
+          "tags": [
+            "Risk assessment",
+            "Vulnerability analysis"
+          ]
         }
       ]
     }

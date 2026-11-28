@@ -42,8 +42,36 @@
       "name": "Johnson Ontweka",
       "links": [
         {
+          "label": "GitHub",
+          "href": "https://github.com/Jowekbeltan"
+        },
+        {
           "label": "Projects",
           "href": "/projects#johnson-ontweka"
+        }
+      ],
+      "bio": "Aspiring cloud engineer and Bachelor of Science in Information Technology student at Jomo Kenyatta University of Agriculture and Technology (JKUAT), expected to graduate in 2027. Grounded in computer networking, Linux administration, cybersecurity, software development and database management, with hands-on experience configuring network services and building backend applications. Currently building expertise in Amazon Web Services and seeking an AWS cloud engineering internship.",
+      "email": "ontwekajohnson502@gmail.com",
+      "details": [
+        {
+          "label": "Focus",
+          "text": "Cloud computing, IT infrastructure, networking and cybersecurity. Learning AWS: EC2, S3, IAM, VPC and Lambda."
+        },
+        {
+          "label": "Education",
+          "text": "BSc Information Technology, JKUAT (expected 2027). Coursework: computer networks and administration, distributed systems, operating systems, database management, object-oriented programming, data structures and algorithms, cybersecurity, web application development."
+        },
+        {
+          "label": "Certifications",
+          "text": "Huawei HCIA Datacom; Red Hat System Administration I (RH124); IBM SkillsBuild: Cloud Computing, Cybersecurity, Enterprise Design Thinking Practitioner, Web Development."
+        },
+        {
+          "label": "Skills",
+          "text": "Java, PHP, JavaScript, HTML, CSS, VB.NET; REST APIs; MySQL and MongoDB; Ubuntu, Kali and Red Hat Linux; Windows Server and Active Directory; DNS and DHCP; TCP/IP and network security."
+        },
+        {
+          "label": "Interests",
+          "text": "AWS and cloud engineering, cloud networking and security, DevOps and automation, distributed systems."
         }
       ]
     },
@@ -62,6 +90,30 @@
         {
           "label": "Projects",
           "href": "/projects#geradine-ndunge"
+        }
+      ],
+      "bio": "Third-year Bachelor of Science in Information Technology student at Jomo Kenyatta University of Agriculture and Technology (JKUAT), expected to graduate in 2027, specialising in networking and cybersecurity. HCIA Datacom certified, with cybersecurity training from Cisco and ALX. Passionate about securing network infrastructure, analysing threats and supporting enterprise IT systems, and seeking an industrial attachment in telecommunications and information security operations.",
+      "email": "ndungegeradine7@gmail.com",
+      "details": [
+        {
+          "label": "Focus",
+          "text": "Networking and cybersecurity; telecommunications infrastructure security."
+        },
+        {
+          "label": "Education",
+          "text": "BSc Information Technology, JKUAT (expected 2027). Key areas: computer networks and data communication, cybersecurity and information assurance, operating systems (Linux and Windows), database systems, systems analysis and design."
+        },
+        {
+          "label": "Certifications",
+          "text": "Huawei HCIA Datacom (enterprise network design, routing and switching, VLANs and IP addressing, troubleshooting); ALX cybersecurity training (threat modelling, risk assessment, security controls, Linux); Cisco cybersecurity badge (SOC fundamentals, threat detection, cyber hygiene)."
+        },
+        {
+          "label": "Skills",
+          "text": "TCP/IP, subnetting and VLAN configuration; routing and switching; Cisco Packet Tracer; firewall and segmentation principles; threat identification and risk analysis; foundational vulnerability assessment; Wireshark; Linux command line; Windows administration; documentation and reporting."
+        },
+        {
+          "label": "Strengths",
+          "text": "Analytical problem solving, attention to detail in system configuration, adaptability, professional communication and teamwork."
         }
       ]
     }
