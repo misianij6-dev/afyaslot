@@ -1,0 +1,55 @@
+[session 1] ""
+CON AfyaSlot, Mwangaza Health Centre
+1. Book an appointment
+2. My appointments
+3. My place in the queue
+4. Kiswahili
+Emergency? Call 999.
+
+[session 1] "1"
+CON Enter your full name
+
+[session 1] "1*Test Caller"
+CON Enter your year of birth, e.g. 1985
+
+[session 1] "1*Test Caller*1990"
+CON Choose a service
+1. See a doctor
+2. Child clinic
+3. Pregnancy check-up
+4. Dental
+5. Blood pressure and diabetes
+0. Back
+
+[session 1] "1*Test Caller*1990*1"
+CON Choose a day
+1. Tue 1 Dec (27 free)
+2. Wed 2 Dec (25 free)
+3. Thu 3 Dec (26 free)
+4. Fri 4 Dec (23 free)
+5. Sat 5 Dec (25 free)
+6. Mon 7 Dec (21 free)
+0. Back
+
+[session 1] "1*Test Caller*1990*1*1"
+CON Choose a time
+1. 8:00 a.m.
+2. 8:15 a.m.
+3. 8:45 a.m.
+4. 9:00 a.m.
+5. 9:30 a.m.
+6. 10:00 a.m.
+7. 10:15 a.m.
+8. 10:30 a.m.
+0. Back
+
+--- the network times the session out; the caller dials again ---
+
+[session 2] ""
+CON AfyaSlot, Mwangaza Health Centre
+1. Book an appointment
+2. My appointments
+3. My place in the queue
+4. Kiswahili
+Emergency? Call 999.
+

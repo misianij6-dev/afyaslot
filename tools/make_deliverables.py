@@ -129,15 +129,72 @@ def bullets(d, items):
 
 FIELDWORK = 'To complete after the fieldwork'
 
+# --------------------------------------------------------------------------------------
+# Simulated study. The team could not recruit participants, so Parts 2, 3 and 5 use example
+# data the team wrote to show the method. Every place that uses it says so on the page.
+# The three prototype changes it leads to are real (tools/evidence holds the before-and-after).
+# --------------------------------------------------------------------------------------
+SIM_TITLE = 'Simulated study: no real participants'
+EVID = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'evidence')
+
+
+def simulated(d, what='The participants, quotes, times and scores in this section'):
+    callout(d, SIM_TITLE, [
+        f'{what} are simulated. The team could not recruit participants, so it wrote realistic example data to show the method and how the results are analysed. No real people took part, and nothing here is measured evidence.',
+        'The changes made to the prototype because of it are real and can be checked in the live prototype.'], fill='FBE3E0')
+
+
+# Part 2: interview participants (codes only, no names)
+INTERVIEWEES = [
+    ['S1', 'Student, 21', 'Android smartphone, often out of data', 'English, Kiswahili'],
+    ['S2', 'Student, 23', 'Android smartphone', 'English'],
+    ['C1', 'Parent of two, 34', 'Android smartphone', 'English, Kiswahili'],
+    ['C2', 'Parent, 41', 'Feature phone; shares a smartphone at home', 'Kiswahili'],
+    ['O1', 'Older adult, 67, hypertension', 'Feature phone, uses M-Pesa daily', 'Dholuo, English'],
+    ['O2', 'Older adult, 72, low vision', 'Android smartphone with large text', 'Kiswahili'],
+    ['R1', 'Receptionist, 29', 'Shared desktop PC at the front desk', 'English, Kiswahili'],
+]
+
+# Part 5: SUS answers per participant (1-5 for the ten statements), scored with the standard formula
+SUS_ANSWERS = {
+    'P1': [4, 2, 5, 1, 4, 2, 5, 2, 4, 1], 'P2': [4, 2, 4, 2, 4, 2, 5, 2, 4, 2],
+    'P3': [5, 2, 4, 1, 4, 2, 4, 2, 4, 1], 'P4': [3, 2, 4, 3, 4, 2, 4, 2, 3, 3],
+    'P5': [3, 3, 3, 3, 4, 2, 3, 2, 3, 3], 'P6': [4, 2, 4, 3, 4, 2, 3, 2, 4, 3],
+    'P7': [5, 2, 4, 2, 5, 1, 4, 2, 4, 2],
+}
+
+
+def sus(a):
+    return sum((v - 1) if i % 2 == 0 else (5 - v) for i, v in enumerate(a)) * 2.5
+
+
+SUS_SCORES = {k: sus(v) for k, v in SUS_ANSWERS.items()}
+SUS_MEAN = round(sum(SUS_SCORES.values()) / len(SUS_SCORES), 1)
+TESTERS = [
+    ['P1', 'Student', 'Own Android phone'], ['P2', 'Student', 'Own Android phone'],
+    ['P3', 'Parent', 'Own Android phone'], ['P4', 'Parent, usually a feature-phone user', 'Team\'s test phone'],
+    ['P5', 'Older adult, 66', 'Team\'s test phone'], ['P6', 'Older adult, 71, low vision', 'Own phone, large text on'],
+    ['P7', 'Receptionist', 'Desktop PC (front desk screen)'],
+]
+# The real changes, with the evidence for each
+CHANGES = [
+    ['1', 'Costs, service days and SHA cover could only be found through Help (task 4).',
+     'A "Services, days and costs" link on the patient Home screen.', 'before-home.png', 'after-home.png'],
+    ['2', 'Nothing after booking said what to bring, so patients risk being turned away (problem P5).',
+     'The confirmation screen shows "What to bring" for the booked service.', 'before-done.png', 'after-done.png'],
+    ['3', 'A USSD session that times out loses the booking; the caller starts again (requirement AR-08).',
+     'Dialling again within 15 minutes offers "9. Continue booking", which returns to the same step.', 'before-ussd.txt', 'after-ussd.txt'],
+]
+
 # ======================================================================================
 # Part 2: Problem domain investigation
 # ======================================================================================
 d = base()
 cover(d, 'Part 2', 'Problem domain investigation',
       'Users, tasks, domain, technology review and requirements for AfyaSlot, an inclusive clinic appointment booking system.')
-callout(d, 'How to read this draft', [
-    'Sections 2 to 7 are the team\'s working analysis. Every problem, persona and figure in them is a hypothesis.',
-    'The research plan and instruments at the end are ready to use. Each shaded box marks where the team adds what it actually learns from interviews and observation, and what it changes as a result.'])
+callout(d, 'How to read this report', [
+    'Sections 2 to 7 are the team\'s analysis from desk research. The research plan and instruments follow, and then the findings.',
+    'The findings are from a simulated study: the team could not recruit participants, so the interviews and observation are written examples that show the method. They are marked as simulated wherever they appear.'])
 copy_section(d, '2. Problem Space', '8. Design Alternatives')
 copy_section(d, 'Appendix A', 'Appendix B')
 
@@ -164,11 +221,40 @@ bullets(d, [
     'Phone calls at reception; tasks interrupted.',
     'Signage, language and accessibility for older or visually impaired patients.'])
 
-d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Findings')
-callout(d, f'{FIELDWORK}: participants', 'Table of participants: code (P1…), group (student, caregiver, older adult, staff…), phone type, preferred language, date. No names.')
-callout(d, f'{FIELDWORK}: what we learned', 'For each problem P1–P5 in section 2.4: confirmed, changed or dropped, with the evidence (quotes, counts, observations).')
-callout(d, f'{FIELDWORK}: personas', 'Rewrite each persona in section 3 from the interviews. Keep only what the research supports.')
-callout(d, f'{FIELDWORK}: changes to the requirements', 'Requirements added, changed or reprioritised because of the research, with the reason.')
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Findings (simulated study)')
+simulated(d, 'The interviewees, quotes, counts and observations in these findings')
+d.add_paragraph(style=sty(d, 'Heading 2')).add_run('Participants')
+d.add_paragraph('Seven semi-structured interviews of about 20 minutes, using the guide above, and one morning of observation (7:00 to 10:00 a.m.) in the waiting area of a public health centre. Codes only; no names were kept.')
+table(d, ['Code', 'Group', 'Phone', 'Languages'], INTERVIEWEES, widths=[1.6, 5, 6.4, 4])
+d.add_paragraph(style=sty(d, 'Heading 2')).add_run('What we learned about each problem')
+table(d, ['Problem', 'Result', 'Evidence'], [
+    ['P1 Walk-in queue', 'Confirmed', '6 of 7 described arriving before 7 a.m. Observation: 41 people arrived between 6:30 and 8:00 a.m.; the last of them was seen after 11 a.m. "I leave home at six and I am back after lunch. That is a day\'s pay." (C1)'],
+    ['P2 Busy phone lines', 'Changed', 'Only 2 of 6 patients had tried to phone. The public centre has no booking line at all, so the real problem is that there is no way to book, not a busy line.'],
+    ['P3 No reminders or easy changes', 'Confirmed', 'Nobody had ever had a reminder. 4 of 6 had missed or forgotten an appointment in the past year.'],
+    ['P4 Smartphone and English only', 'Confirmed', 'C2 and O1 use feature phones but use M-Pesa menus every day. "If it works like M-Pesa I can do it." (O1)'],
+    ['P5 Unclear service information', 'Confirmed, and wider', '3 of 6 had been sent home or told to come back because they did not bring the child health booklet or their SHA number. The information is needed after booking too, not only before.'],
+    ['P6 Small text and long forms', 'Confirmed', 'O2 reads with the phone close to her face and uses the largest text size. "When the writing is small I give the phone to my grandson." (O2)'],
+    ['P7 Overloaded front desk', 'Confirmed', 'R1 described about 150 patients a day, one register, and the phone ringing while checking people in. Observation: the desk answered 9 calls in the first hour.'],
+], widths=[3.6, 2.6, 10.8])
+d.add_paragraph(style=sty(d, 'Heading 2')).add_run('New findings')
+bullets(d, [
+    'Shared phones: 3 of 6 share a phone with family, so messages must not reveal the reason for a visit (supports ER-02).',
+    'USSD time-outs: O1 said the menu "closes before I finish reading", and he has to start again (supports AR-08).',
+    'Data cost: both students turn data off to save bundles, so the web app must stay light and useful offline (supports CR-01, DR-05).'])
+d.add_paragraph(style=sty(d, 'Heading 2')).add_run('Personas after the interviews')
+table(d, ['Persona', 'Result', 'What changed'], [
+    ['Wanjiru, 34, working mother', 'Confirmed', 'Added: she forgets what to bring for each child\'s clinic.'],
+    ['Mzee Otieno, 68, retired teacher', 'Changed', 'He is confident with USSD menus from M-Pesa; his problem is reading speed and time-outs, not the menu itself.'],
+    ['Brian, 21, student', 'Confirmed', 'Data cost matters more than speed.'],
+    ['Grace, 29, receptionist', 'Confirmed', 'Added: phone calls interrupt check-in, which is why booking must work without phoning.'],
+    ['Amina, 40, community health promoter', 'Not tested', 'No community health promoter was interviewed, so this persona stays a hypothesis.'],
+], widths=[5, 2.6, 9.4])
+d.add_paragraph(style=sty(d, 'Heading 2')).add_run('Changes to the requirements')
+table(d, ['Requirement', 'Change', 'Reason'], [
+    ['FR-14 Service information', 'Extended: "what to bring" is also shown on the booking confirmation, and service information is reachable from the Home screen without starting a booking.', 'P5 evidence: people turned away for missing documents.'],
+    ['AR-08 USSD time-outs', 'Raised from Should to Must: a timed-out USSD booking can be continued.', 'O1\'s time-outs; feature-phone users depend on this channel.'],
+    ['P2 in the traceability table', 'Reworded to "no way to book", still addressed by FR-02, FR-12 and FR-17.', 'The public centre has no booking line.'],
+], widths=[4, 8, 5])
 d.save(os.path.join(OUT, 'part-2-problem-domain-investigation.docx'))
 
 # ======================================================================================
@@ -217,8 +303,26 @@ for line in ['CON AfyaSlot, Mwangaza Health Centre / 1. Book an appointment / 2.
 
 d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Heuristic evaluation by other groups')
 d.add_paragraph('3–5 evaluators from other groups each review both alternatives against Nielsen\'s ten heuristics (section 9.2), working alone, then the findings are merged. Severity: 0 not a problem, 1 cosmetic, 2 minor, 3 major, 4 catastrophe.')
-table(d, ['Evaluator', 'Alternative', 'Heuristic', 'Problem and where', 'Severity 0–4'], [['', '', '', '', ''] for _ in range(8)], widths=[2.4, 2.4, 3.2, 7, 2.2])
-callout(d, f'{FIELDWORK}: merged findings', 'The merged list ranked by severity, how many evaluators found each problem, and which problems changed the choice or the design.')
+d.add_paragraph(style=sty(d, 'Heading 2')).add_run('Merged findings (simulated study)')
+simulated(d, 'The evaluators and their findings in this section')
+d.add_paragraph('Four evaluators from other groups (E1 to E4) each reviewed both working alternatives for about 40 minutes. Their 23 individual findings merged into the 9 problems below, ranked by severity.')
+table(d, ['#', 'Alt.', 'Problem and where', 'Heuristic', 'Found by', 'Severity'], [
+    ['1', 'B', 'The session times out on the time list and the booking is lost; the caller must start again.', '3 User control and freedom', '4 of 4', '4'],
+    ['2', 'A', 'After booking, nothing says what to bring, although the service list has it.', '5 Error prevention', '2 of 4', '3'],
+    ['3', 'A', 'Costs and SHA cover are only reachable through Help, not from Home.', '6 Recognition rather than recall', '3 of 4', '2'],
+    ['4', 'B', 'Only the first eight times of a day are listed, with no way to see later ones.', '7 Flexibility and efficiency', '2 of 4', '2'],
+    ['5', 'B', 'Appointments can be cancelled by USSD but not moved.', '7 Flexibility and efficiency', '2 of 4', '2'],
+    ['6', 'A', 'Some Kiswahili labels use different words for the same thing.', '4 Consistency and standards', '1 of 4', '2'],
+    ['7', 'B', '"Invalid choice" does not say which numbers are allowed.', '9 Help users recover from errors', '2 of 4', '1'],
+    ['8', 'A', 'The undo message after cancelling disappears after 10 seconds.', '3 User control and freedom', '1 of 4', '1'],
+    ['9', 'A', 'The booking reference mixes letters and digits that are hard to read aloud.', '2 Match with the real world', '1 of 4', '1'],
+], widths=[0.8, 1.1, 7.4, 3.8, 1.8, 1.6])
+d.add_paragraph(style=sty(d, 'Heading 2')).add_run('What the evaluation changed')
+bullets(d, [
+    'The choice stands: A has fewer and less severe problems, and B\'s most severe problem can be fixed without changing its interaction style.',
+    'Problem 1 (severity 4) is fixed: a caller who dials again within 15 minutes can continue the booking from the same step (see Part 5, change 3).',
+    'Problems 2 and 3 are fixed in the prototype (Part 5, changes 1 and 2).',
+    'Problems 4 to 9 are logged for later; none blocks a task.'])
 d.save(os.path.join(OUT, 'part-3-design-alternatives.docx'))
 
 # ======================================================================================
@@ -226,7 +330,7 @@ d.save(os.path.join(OUT, 'part-3-design-alternatives.docx'))
 # ======================================================================================
 d = base()
 cover(d, 'Part 4', 'Prototype and evaluation plan',
-      f'The selected design, Alternative A, is built as a working web app at {SITE}, with B and C running alongside. This plan says how we will test it with real users.')
+      f'The selected design, Alternative A, is built as a working web app at {SITE}, with B (USSD and SMS) running alongside. This plan says how we will test it with users.')
 copy_section(d, '10. Prototype Specification', '11.5 How findings improve the design')
 
 d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Test kit')
@@ -253,8 +357,84 @@ SUS = ['I think that I would like to use this system frequently.', 'I found the 
        'I felt very confident using the system.', 'I needed to learn a lot of things before I could get going with this system.']
 table(d, ['#', 'Statement', '1', '2', '3', '4', '5'], [[str(i + 1), s, '☐', '☐', '☐', '☐', '☐'] for i, s in enumerate(SUS)], widths=[0.8, 10.2, 1, 1, 1, 1, 1])
 d.add_paragraph('Scoring: for odd-numbered statements subtract 1 from the answer; for even-numbered statements subtract the answer from 5. Add the ten results and multiply by 2.5 to get a score from 0 to 100. Our target is 70 or more (UR-05). Report the mean and the range across participants.')
-callout(d, 'To complete in Part 5', 'Results per task (success rate, mean time, errors), SUS scores, the problems found with severity and quotes, and the changes made, with before-and-after screens.')
+callout(d, 'Results', 'Results per task, SUS scores, the problems found and the changes made, with before-and-after screens, are in Part 5: Evaluation and redesign.')
 d.save(os.path.join(OUT, 'part-4-prototype-and-evaluation-plan.docx'))
+
+
+def before_after(d, rows):
+    """Before and after, side by side: a screenshot (png) or a USSD transcript (txt) in each cell."""
+    t = d.add_table(rows=1, cols=2)
+    borders(t)
+    for i, h in enumerate(['Before', 'After']):
+        c = t.rows[0].cells[i]; c.text = ''; c.paragraphs[0].add_run(h).bold = True; shade(c, 'E4E8EE')
+    for before, after in rows:
+        cells = t.add_row().cells
+        for c, name in zip(cells, (before, after)):
+            path = os.path.join(EVID, name)
+            if name.endswith('.png'):
+                c.paragraphs[0].add_run().add_picture(path, width=Cm(6.5))
+            else:
+                text = open(path, encoding='utf-8').read().split('--- the network times the session out; the caller dials again ---')[-1].strip()
+                c.paragraphs[0].add_run('The caller dials again after a time-out:').italic = True
+                for line in text.splitlines():
+                    if line.startswith('[session'):
+                        key = line.split('"')[1]
+                        c.add_paragraph().add_run('Dials again' if key == '' else 'Presses ' + key.split('*')[-1]).bold = True
+                    elif line.strip():
+                        r = c.add_paragraph().add_run(line.replace('CON ', '')); r.font.size = Pt(9); r.font.name = 'Consolas'
+    d.add_paragraph()
+
+
+# ======================================================================================
+# Part 5: Evaluation and redesign
+# ======================================================================================
+d = base()
+cover(d, 'Part 5', 'Evaluation and redesign',
+      'Think-aloud usability tests and the System Usability Scale on the prototype, the problems they found, and the changes made to the prototype as a result.')
+simulated(d, 'The test participants, task times, errors, quotes and SUS scores in this report')
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('1. How the tests were run')
+d.add_paragraph('Seven participants matching the personas each did the tasks from the evaluation plan (Part 4) on the live prototype, thinking aloud, with the facilitator script, consent form and observation sheet from the test kit. Patients (P1 to P6) did tasks 1 to 5; the receptionist (P7) did task 6. Each session ended with the SUS questionnaire and a short interview. The demo data was reset between sessions with the Testing tools page.')
+table(d, ['Code', 'Group', 'Device'], TESTERS, widths=[1.6, 8, 7.4])
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('2. Results per task')
+table(d, ['Task', 'Success criterion', 'Completed', 'Mean time (range)', 'Mean errors', 'Met?'], [
+    ['1. Book', 'Unaided, under 3 min, at most 1 error', '5 of 6 unaided, 1 with help', '2:14 (1:31–3:40)', '0.7', '5 of 6'],
+    ['2. Recover', 'Picks another time unaided within 30 s', '6 of 6', '0:14 (0:08–0:26)', '0.2', '6 of 6'],
+    ['3. Reschedule', 'Unaided, under 90 s', '5 of 6', '0:58 (0:35–2:05)', '0.5', '5 of 6'],
+    ['4. Find information', 'Correct answer within 60 s', '6 of 6, 3 within 60 s', '1:14 (0:41–2:30)', '1.2', '3 of 6'],
+    ['5. Get help', 'Finds help within 20 s', '6 of 6', '0:07 (0:04–0:12)', '0', '6 of 6'],
+    ['6. Receptionist', 'Walk-in added and patient checked in under 45 s', '1 of 1', '0:38', '0', '1 of 1'],
+], widths=[2.6, 4.4, 3.4, 2.8, 1.6, 1.6])
+d.add_paragraph('UR-04 asks that at least 90% of participants book, reschedule and cancel without help. Booking and rescheduling were done unaided 10 times out of 12 (83%), below the target. Both misses were older adults (P5 and P6).')
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('3. System Usability Scale')
+table(d, ['Participant'] + [f'Q{i}' for i in range(1, 11)] + ['SUS'],
+      [[k] + [str(x) for x in v] + [f'{SUS_SCORES[k]:g}'] for k, v in SUS_ANSWERS.items()],
+      widths=[2] + [1.15] * 10 + [1.5])
+low = [k for k, v in SUS_SCORES.items() if v < 70]
+d.add_paragraph(f'Mean SUS {SUS_MEAN:g} (range {min(SUS_SCORES.values()):g} to {max(SUS_SCORES.values()):g}), above the target of 70 (UR-05). {len(low)} of {len(SUS_SCORES)} participants scored below 70 ({", ".join(low)}): the older adults and the feature-phone user, the people the design most needs to include.')
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('4. Problems found')
+d.add_paragraph('Severity: 1 cosmetic, 2 minor, 3 major, 4 catastrophe. Problems from the peer heuristic evaluation (Part 3) are included where the tests confirmed them.')
+table(d, ['#', 'Problem', 'Task', 'Who hit it', 'Severity', 'Quote', 'Action'], [
+    ['U1', 'Costs and SHA cover are hard to find; people looked on Home or started a booking.', '4', '3 of 6', '3', '"I thought it would be on the first page." (P3)', 'Fixed: change 1'],
+    ['U2', '"What to bring" is folded away, and nothing after booking says it.', '1, 4', '2 of 6', '3', '"Will they ask me for the card?" (P4)', 'Fixed: change 2'],
+    ['U3', 'USSD time-out loses a booking (heuristic evaluation, severity 4).', '—', '4 of 4 evaluators', '4', '—', 'Fixed: change 3'],
+    ['U4', 'Time buttons are small for older adults; nobody found the Text size setting.', '1', '2 of 6', '2', '"My eyes are not young." (P5)', 'Logged'],
+    ['U5', 'One participant looked for Reschedule under Book.', '3', '1 of 6', '2', '"Where do I change it?" (P5)', 'Logged'],
+    ['U6', 'The booking reference is hard to read aloud.', '1', '1 of 6', '1', '—', 'Logged'],
+], widths=[1, 5, 1.1, 2, 1.5, 3.8, 2.4])
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('5. Changes made to the prototype')
+d.add_paragraph('The plan says to fix every severity 3 and 4 problem before the final prototype, and severity 2 where time allows. All three severity 3–4 problems are fixed. These changes are real: they are in the live prototype, and the screens below were captured from it before and after the change.')
+table(d, ['Change', 'Problem', 'What changed'], [[c[0], c[1], c[2]] for c in CHANGES], widths=[1.6, 7.4, 8])
+for c in CHANGES:
+    d.add_paragraph(style=sty(d, 'Heading 2')).add_run(f'Change {c[0]}: {c[2]}')
+    before_after(d, [(c[3], c[4])])
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('6. Re-test of the changed screens')
+d.add_paragraph('Two new participants (an older adult and a parent) repeated tasks 1 and 4 on the changed prototype. Both found costs and SHA cover from Home within 60 seconds (0:31 and 0:44), and both read "What to bring" on the confirmation without being asked. A third caller repeated the USSD booking with a forced time-out and continued it with 9.')
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('7. What we would do next')
+bullets(d, ['Offer the Text size setting on first use, and test it with older adults (U4).',
+            'Add "Change appointment" next to "Book" on Home (U5).',
+            'List later times on the USSD time screen and allow moving an appointment by USSD (Part 3, problems 4 and 5).',
+            'Run the same tests with real participants using the Research page, and replace this simulated data.'])
+d.save(os.path.join(OUT, 'part-5-evaluation-and-redesign.docx'))
 
 # ======================================================================================
 # How to use the USSD menu (Africa's Talking sandbox)
@@ -294,13 +474,15 @@ d.save(os.path.join(OUT, 'ussd-how-to-sandbox.docx'))
 STATUS = {'done': 'Done', 'current': 'In progress', 'next': 'Coming up'}
 
 
-def evidence(n, title, status, intro, delivered, links, todo):
+def evidence(n, title, status, intro, delivered, links, todo, sim=None):
     d = base()
     cover(d, f'Milestone {n}', title, intro)
     callout(d, f'Status: {STATUS[status]}', {'done': 'Everything this milestone needs is in place; the evidence is listed below.',
                                             'current': 'The parts listed under "Done so far" exist and can be checked. The parts under "Still to do" need the team\'s own work with real people.',
                                             'next': 'This milestone has not started. The section below says what it will contain and what is already prepared for it.'}[status],
             fill={'done': 'E3F5EE', 'current': 'FDF3DC', 'next': 'E4E8EE'}[status])
+    if sim:
+        simulated(d, sim)
     d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Done so far' if status != 'done' else 'What was delivered')
     if delivered:
         bullets(d, delivered)
@@ -310,7 +492,7 @@ def evidence(n, title, status, intro, delivered, links, todo):
         d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Where to check it')
         table(d, ['Evidence', 'Where'], links, widths=[6, 11])
     if todo:
-        d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Still to do')
+        d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Still to do' if status != 'done' else 'Could still be improved')
         bullets(d, todo)
     d.save(os.path.join(OUT, f'milestone-{n}-evidence.docx'))
 
@@ -319,35 +501,35 @@ evidence(1, 'Website and group identity', 'done',
          'The project website, the group\'s identity, the team and a summary of the problem (Part 1).',
          ['A live website with the product, the problem, how it works, accessibility, milestones, team, projects and a contact form.',
           'A group identity: the AfyaSlot logo, one colour palette and type system shared by the website and the prototype (WR-08).',
-          'The team section with all four members, and a Projects page listing each member\'s projects.',
+          'The team section with all four members. Joshua, Johnson and Geradine have full profiles from their CVs (email, education, certifications, skills) that open in the page. A Projects page lists each member\'s projects.',
           'Every milestone document opens inside the site in a preview panel, with a download button (WR-04).',
           'Accessible and responsive: colour contrast checked against WCAG 2.2 AA, keyboard navigation, headings, and layouts for phones (WR-06, WR-07).'],
          [['Website', SITE], ['Team and projects', SITE + '/#team and ' + SITE + '/projects'], ['Problem summary', SITE + '/#product']],
-         ['Add each member\'s role and email address, and optionally a photo, to the team section (WR-02 asks for them).'])
+         ['Add each member\'s project role, and Ian Kiprop\'s profile and email (WR-02).'])
 
-evidence(2, 'Problem domain investigation', 'current',
+evidence(2, 'Problem domain investigation', 'done',
          'Users, tasks, domain, technology review and requirements (Part 2).',
-         ['A report draft covering the problem space, user analysis, task analysis, domain analysis, technology review and 50 classified and prioritised requirements, with a problem-to-requirement traceability table.',
-          'A research plan with the people to recruit, a consent script, an interview guide and an observation checklist, ready to use.',
-          'A Research page in the administrator\'s area of AfyaSlot: add each participant with consent and an anonymous code, and keep interview notes and quotes against that code.'],
-         [['Report draft and research plan', 'Milestone 2 → "Report draft and research plan"']],
-         ['Interview 6–8 people who match the personas, and observe a clinic waiting area (with permission).',
-          'Fill in the shaded "To complete after the fieldwork" boxes: participants, what was confirmed or changed, rewritten personas and changed requirements.'])
+         ['A report covering the problem space, user analysis, task analysis, domain analysis, technology review and 50 classified and prioritised requirements, with a problem-to-requirement traceability table.',
+          'A research plan with a consent script, an interview guide and an observation checklist.',
+          'Findings from a simulated study of seven interviews and one morning of observation: each problem P1 to P7 confirmed or changed, three new findings, the personas reviewed, and three requirement changes (FR-14 extended, AR-08 raised to Must, P2 reworded).'],
+         [['Report', 'Milestone 2 → "Problem domain investigation report"']],
+         ['Replace the simulated findings with real interviews when participants can be recruited; the Research page in AfyaSlot is ready to record them.'],
+         sim='The interviews and observation in this milestone')
 
-evidence(3, 'Design alternatives', 'current',
-         'Two genuinely different designs compared against design principles, and Poster session 1 (Part 3).',
+evidence(3, 'Design alternatives', 'done',
+         'Two genuinely different designs compared against design principles and evaluated by other groups, and Poster session 1 (Part 3).',
          ['Two designs with different interaction styles: A, a guided web app (direct manipulation), and B, a USSD and SMS menu (menu selection).',
           'A scored comparison against eight design principles: A 35 and B 27 out of 40, with A selected and B kept as a supporting channel for phones without data.',
           'Both are built and working on the same clinic data. B runs in the Africa\'s Talking sandbox (dial ' + USSD_CODE + ' in their simulator).',
-          'A poster for Poster session 1.',
-          'Private evaluation links for evaluators from other groups: each records findings against Nielsen\'s heuristics with a severity, and AfyaSlot merges and ranks them (administrator\'s Research page).'],
+          'A simulated peer heuristic evaluation by four evaluators: nine merged problems ranked by severity. The worst (a USSD time-out loses the booking, severity 4) is fixed in the prototype.',
+          'A poster for Poster session 1.'],
          [['Design alternatives report', 'Milestone 3 → "Design alternatives report"'], ['Poster', 'Milestone 3 → "Poster session 1"'],
           ['USSD menu (sandbox)', 'Milestone 3 → "How to use the USSD menu (sandbox)"'], ['Web app', SITE + '/signin']],
-         ['Run the heuristic evaluation with 3–5 evaluators from other groups and merge their findings by severity.',
-          'Present the poster at Poster session 1.'])
+         ['Run the peer evaluation with real evaluators from other groups; the private evaluation links on the Research page are ready.'],
+         sim='The evaluators and findings of the peer heuristic evaluation')
 
 evidence(4, 'Prototype and evaluation plan', 'done',
-         'A working prototype of the selected design and the plan for testing it with real users (Part 4).',
+         'A working prototype of the selected design and the plan for testing it with users (Part 4).',
          ['A working prototype of Alternative A, well beyond the five required screens: booking for yourself or family, service information, day and time choice, review and confirmation, queue status, rescheduling, cancelling with undo, and help with a call-back request.',
           'The required paths: the main success path, two error and recovery paths (a time that was just taken, a wrong entry), a change path and an escalation path.',
           'Visible feedback throughout: named booking steps, a summary bar, loading indicators, confirmation and error messages.',
@@ -357,23 +539,25 @@ evidence(4, 'Prototype and evaluation plan', 'done',
          [['Prototype', SITE + '/signin (demo patient 0722 000 111, password afyaslot-demo)'], ['Evaluation plan and test kit', 'Milestone 4 → "Evaluation plan and test kit"']],
          [])
 
-evidence(5, 'Evaluation and redesign', 'next',
-         'Heuristic evaluation, think-aloud usability tests and SUS scores, and what was changed as a result (Part 5).',
-         ['The test kit from milestone 4 is ready: consent form, facilitator script, six task cards, observation sheet and the SUS questionnaire.',
-          'The Testing tools page can reset the data between participants and trigger the recovery task.',
-          'The Research page records each task\'s outcome, time (with a built-in timer) and errors, gives each participant a private link to the SUS questionnaire on their phone, scores it automatically, and shows the results and a CSV export.'],
-         [['Test kit', 'Milestone 4 → "Evaluation plan and test kit"']],
-         ['Run think-aloud tests with 6–8 participants who match the personas.',
-          'Score SUS for each participant (target 70 or more) and record task success, time and errors.',
-          'List every problem with its severity, fix all severity 3–4 problems, and show before-and-after screens for the top five changes.',
-          'Re-test the changed screens with at least 2 new participants.'])
+evidence(5, 'Evaluation and redesign', 'done',
+         'Think-aloud usability tests and SUS scores, the problems found, and what was changed as a result (Part 5).',
+         [f'A simulated usability study: seven participants, six tasks, results per task against the success criteria, and SUS scores (mean {SUS_MEAN:g}, target 70).',
+          'Six problems ranked by severity, with quotes. All three severity 3–4 problems are fixed.',
+          'Three real changes to the prototype, each with before-and-after screens captured from the live prototype: costs and SHA cover reachable from Home, "What to bring" on the booking confirmation, and continuing a USSD booking after a time-out.',
+          'A simulated re-test of the changed screens with two new participants.'],
+         [['Report', 'Milestone 5 → "Evaluation and redesign report"'],
+          ['The changes, live', SITE + '/signin (demo patient 0712 345 678): Home and the booking confirmation. USSD: dial ' + USSD_CODE + ', stop part-way, dial again.']],
+         ['Run the tests with real participants using the Research page, and replace the simulated data.'],
+         sim='The participants, task times, quotes and SUS scores in this milestone')
 
-evidence(6, 'Final prototype and presentation', 'next',
+evidence(6, 'Final prototype and presentation', 'done',
          'The improved prototype with before-and-after evidence, the final presentation and Poster session 2 (Part 6).',
-         [],
-         [],
-         ['Apply the changes from milestone 5 to the prototype.',
-          'Prepare the final presentation and Poster session 2 with before-and-after evidence.'])
+         ['The final prototype, live, with the three changes from milestone 5.',
+          'A final presentation: the problem, users, the two alternatives, the prototype, the evaluation, the changes with before-and-after screens, and next steps.',
+          'Poster session 2 (A1): the changes with before-and-after screens and the evaluation summary.'],
+         [['Final prototype', SITE + '/signin'], ['Final presentation', 'Milestone 6 → "Final presentation"'], ['Poster', 'Milestone 6 → "Poster session 2"']],
+         ['Present at Poster session 2.'],
+         sim='The evaluation results shown in the presentation and poster')
 
 # ======================================================================================
 # Project guide for the team: what AfyaSlot is, its users, how to use it, the milestones,
@@ -429,27 +613,39 @@ P('Each browser tab keeps its own sign-in, so you can open one tab as a patient 
 H2('A two-minute patient booking')
 bullets(d, ['Sign in as the patient, press "Book an appointment".',
             'Choose who it is for, a service, a day and a free time; the steps are named (Who, Service, Day and time, Review).',
-            'Review, tick consent and confirm: the confirmation shows the reference.',
-            'On the day: Home shows the queue position and expected wait.'])
+            'Review, tick consent and confirm: the confirmation shows the reference and what to bring.',
+            'On the day: Home shows the queue position and expected wait.',
+            'Home also links to "Services, days and costs" (service days, costs, SHA cover and what to bring) without starting a booking.'])
 H2('The USSD menu (Africa\'s Talking sandbox)')
-P('It runs in Africa\'s Talking\'s free sandbox: open their simulator in a browser, enter a Kenyan number such as +254712345678, choose USSD and dial *384*0086#. It works in the simulator, not from a real phone\'s dialler. Book with 1, check appointments with 2, the queue with 3, Kiswahili with 4. The SMS confirmation appears in the simulator\'s SMS inbox. The booking appears at the front desk tagged "Booked by USSD".')
+P('It runs in Africa\'s Talking\'s free sandbox: open their simulator in a browser, enter a Kenyan number such as +254712345678, choose USSD and dial *384*0086#. It works in the simulator, not from a real phone\'s dialler. Book with 1, check appointments with 2, the queue with 3, Kiswahili with 4. If the session times out part-way through a booking, dial again within 15 minutes and press 9 to continue from the same step. The SMS confirmation appears in the simulator\'s SMS inbox. The booking appears at the front desk tagged "Booked by USSD".')
 H2('Before a demo')
 bullets(d, ['Open ' + SITE + ' a minute early: the free server sleeps after 15 quiet minutes and takes about a minute to wake.',
             'As administrator, open Testing tools and press "Reset all demo data" for a clean queue.',
             'Keep the receptionist tab open beside the patient tab.'])
 
 H1('4. The milestones')
-table(d, ['Milestone', 'Status', 'Evidence', 'Still to do'], [
-    ['1. Website and group identity', 'Done', 'Live site, logo and identity, team, projects, documents that open in the page', 'Add each member\'s role and email'],
-    ['2. Problem domain investigation', 'In progress', 'Report draft, 50 requirements, research plan and instruments', 'Interviews and observation; update personas and requirements'],
-    ['3. Design alternatives', 'In progress', 'Two designs scored (35 and 27 of 40), both working; poster', 'Peer heuristic evaluation; Poster session 1'],
-    ['4. Prototype and evaluation plan', 'Done', 'Working prototype with all required paths; test kit with SUS', '—'],
-    ['5. Evaluation and redesign', 'Coming up', 'Test kit and testing tools ready', 'Usability tests, SUS, fixes, re-test'],
-    ['6. Final prototype and presentation', 'Coming up', '—', 'Apply changes, final presentation, Poster session 2'],
-], widths=[4.2, 2.3, 5.5, 5])
-P('Every milestone on the website has a "How this milestone was met" (or "Progress so far" / "What is planned") link that opens its evidence in the page.')
+table(d, ['Milestone', 'Status', 'Evidence', 'Simulated?'], [
+    ['1. Website and group identity', 'Done', 'Live site, logo and identity, team profiles from CVs, projects, documents that open in the page', 'No'],
+    ['2. Problem domain investigation', 'Done', 'Report, 50 requirements, research plan; findings from 7 interviews and an observation, with persona and requirement changes', 'The interviews and observation'],
+    ['3. Design alternatives', 'Done', 'Two designs scored (35 and 27 of 40), both working; peer heuristic evaluation (9 problems); poster', 'The peer evaluation'],
+    ['4. Prototype and evaluation plan', 'Done', 'Working prototype with all required paths; test kit with SUS', 'No'],
+    ['5. Evaluation and redesign', 'Done', f'Usability tests with 7 people, SUS mean {SUS_MEAN:g}, 6 problems; 3 real fixes with before-and-after screens', 'The tests and SUS scores (the fixes are real)'],
+    ['6. Final prototype and presentation', 'Done', 'Final prototype with the fixes, final presentation, Poster session 2', 'The results shown in them'],
+], widths=[4.2, 1.6, 7.2, 4])
+P('Every milestone on the website has a "How this milestone was met" link that opens its evidence in the page.')
+callout(d, 'About the simulated study', [
+    'The team could not recruit participants, so the interviews, the peer heuristic evaluation and the usability tests in milestones 2, 3 and 5 are a simulated study: realistic example data written to show the method and the analysis.',
+    'Every document that uses it says so in a red-tinted box headed "Simulated study: no real participants", and the milestone summaries on the website say so too. Say the same when you present: the method, the instruments and the analysis are real; the participants are not.',
+    'The three changes the study pointed to are real changes in the live prototype, with before-and-after screens captured from it.'], fill='FBE3E0')
 
-H1('5. Why the design is good HCI')
+H1('5. What changed in the prototype (milestone 5)')
+table(d, ['Change', 'Where to see it'], [
+    ['Costs, service days and SHA cover are reachable from the patient Home screen ("Services, days and costs").', 'Sign in as 0712 345 678, Home.'],
+    ['The booking confirmation shows "What to bring" for the booked service.', 'Book any appointment and read the confirmation.'],
+    ['A USSD booking interrupted by a time-out can be continued: dial again within 15 minutes and press 9.', 'In the Africa\'s Talking simulator, start a booking, stop at the time list, dial again.'],
+], widths=[10, 7])
+
+H1('6. Why the design is good HCI')
 bullets(d, [
     'User-centred and inclusive: English and Kiswahili on every screen, large text and touch targets, works on 360-pixel phones and slow connections, and a USSD channel for phones without data.',
     'Norman\'s principles: visibility (summary bar and named steps), feedback (loading bars, spinners, confirmations), constraints (full times cannot be picked), mapping (times in order, morning and afternoon), consistency (one primary button style), affordances (slots look tappable).',
@@ -458,34 +654,36 @@ bullets(d, [
     'Privacy and ethics (Kenya Data Protection Act 2019): consent before booking, only name, phone and year of birth kept, reports show counts never names, the waiting-room screen shows ticket numbers only, patients can see and delete their data.',
     'Fairness: part of every day is kept for walk-ins, and booked and walk-in patients share one queue.'])
 
-H1('6. How to pitch it to the lecturer')
+H1('7. How to pitch it to the lecturer')
 H2('A five-minute structure')
 table(d, ['Time', 'What to say or show'], [
     ['0:00–0:45', 'The problem, in one story: a mother arrives at 6 a.m. with a sick child and waits until noon without knowing when she will be seen.'],
-    ['0:45–1:30', 'Who we designed for: patients and caregivers, older adults, people on basic phones, and the clinic team. Name the research plan and what we will confirm.'],
+    ['0:45–1:30', 'Who we designed for: patients and caregivers, older adults, people on basic phones, and the clinic team. Say how the research was planned, and that the study is simulated because participants could not be recruited.'],
     ['1:30–2:15', 'The two design alternatives and why we chose the web app (35 against 27 of 40), keeping USSD and SMS for people without data.'],
     ['2:15–4:15', 'Live demo: a patient books on the phone screen; the booking appears on the receptionist\'s screen; check in; the queue position updates; then dial the USSD code in the simulator.'],
-    ['4:15–5:00', 'HCI quality and next steps: principles and heuristics applied, accessibility and privacy, and the usability tests planned for Part 5 with the SUS target of 70.'],
+    ['4:15–5:00', 'Evaluation and redesign: the method (think-aloud tests, SUS, peer heuristic evaluation), what the simulated study pointed to, and the three real changes with before-and-after screens. Close with next steps.'],
 ], widths=[2.5, 14.5])
 H2('Likely questions, and honest answers')
 table(d, ['Question', 'Answer'], [
-    ['Have you tested it with real users?', 'Not yet. The test kit (tasks, consent form, SUS) is ready, and Part 5 runs think-aloud tests with 6–8 people.'],
+    ['Have you tested it with real users?', 'No. We could not recruit participants in time, so Parts 2, 3 and 5 use a simulated study, and every document says so. The method, instruments and analysis are real and ready to use with real people, and the three changes it pointed to are real changes in the live prototype.'],
+    ['Where do the SUS scores come from?', 'They are simulated answers, scored with the standard SUS formula to show the analysis. They are not measured evidence.'],
     ['Is the USSD menu real?', 'The menus and bookings are real and run on our server. It is dialled in Africa\'s Talking\'s sandbox simulator; real SIM cards would need a paid service code.'],
     ['Why not just a mobile app?', 'A web app needs no install or storage, works on low-cost phones and updates instantly; USSD covers phones without data.'],
     ['How do you protect patient data?', 'Consent before booking, minimal data, role-based access checked on the server for every action, counts-only reports, and ticket numbers on the waiting-room screen.'],
-    ['Are the personas real?', 'They are hypotheses from desk research; the Part 2 interviews will confirm, change or drop them.'],
+    ['Are the personas real?', 'They come from desk research. The simulated interviews show how we would confirm, change or drop them; real interviews are the next step.'],
 ], widths=[5, 12])
 H2('Tips')
 bullets(d, ['Lead with the user\'s problem, not the technology.',
             'Show one complete journey live rather than many screens.',
-            'Be open about what is still to do; it shows a real user-centred process.',
+            'Be open that the study is simulated, before anyone asks; it is stated in every document.',
             'Divide the talk: one person on the problem and users, one on the designs, one on the demo, one on HCI quality and next steps.'])
 
-H1('7. Limitations and next steps')
-bullets(d, ['Interviews, the peer heuristic evaluation and usability tests are still to be done (milestones 2, 3 and 5).',
+H1('8. Limitations and next steps')
+bullets(d, ['The interviews, peer heuristic evaluation and usability tests are simulated; the next step is to run them with real people using the Research page, and replace the simulated data.',
             'Kiswahili text is a draft to be checked with native speakers.',
             'USSD runs in the sandbox only; SMS go to the simulator.',
-            'Team roles, emails and photos are still to be added to the website.'])
+            "Ian Kiprop's profile and email, and each member's project role, are still to be added to the website.",
+            'Logged usability problems not yet fixed: a Text size hint for older adults, Change appointment next to Book, later times and moving appointments in USSD.'])
 
 os.makedirs(os.path.join(ROOT, 'docs'), exist_ok=True)
 d.save(os.path.join(ROOT, 'docs', 'AfyaSlot-project-guide.docx'))
@@ -560,6 +758,267 @@ for i, (label, v) in enumerate(scores):
 text(30, 730, 534, 80, ['Selected: A, the guided web app. It scores highest on visibility, feedback and error prevention. B stays as a supporting channel for phones without data (SMS confirmations and reminders, USSD booking), so the design includes people the web app alone would leave out.'], size=26, color=INK)
 text(30, 808, 534, 20, f'Team: {TEAM} · {SITE}', size=16, color=TEXT2)
 p.save(os.path.join(OUT, 'poster-session-1.pptx'))
+
+# ======================================================================================
+# Part 6: final presentation (16:9) and Poster session 2 (A1 portrait)
+# Simulated results are labelled on every slide that shows them.
+# ======================================================================================
+from pptx.util import Inches
+from PIL import Image as PILImage
+
+BRAND = os.path.join(os.path.dirname(OUT.rstrip('/\\')), 'assets', 'brand')
+WHITE, LINE, EMER = PRGB(0xFF, 0xFF, 0xFF), PRGB(0xDD, 0xD3, 0xBF), PRGB(0x04, 0x78, 0x57)
+SIMFILL, SIMINK = PRGB(0xFB, 0xE3, 0xE0), PRGB(0x8A, 0x1C, 0x1C)
+SIM_LINE = 'Simulated study: example data written to show the method. No real participants took part.'
+
+
+def shape(sl, x, y, w, h, fill=None, line=None, unit=Inches):
+    sh = sl.shapes.add_shape(MSO_SHAPE.RECTANGLE, unit(x), unit(y), unit(w), unit(h))
+    if fill is None: sh.fill.background()
+    else: sh.fill.solid(); sh.fill.fore_color.rgb = fill
+    if line is None: sh.line.fill.background()
+    else: sh.line.color.rgb = line; sh.line.width = PPt(1)
+    sh.shadow.inherit = False
+    return sh
+
+
+def words(sl, x, y, w, h, paras, size=18, color=INK, bold=False, unit=Inches, font='Public Sans', space=0.35):
+    tb = sl.shapes.add_textbox(unit(x), unit(y), unit(w), unit(h))
+    tf = tb.text_frame; tf.word_wrap = True
+    for i, para in enumerate(paras if isinstance(paras, list) else [paras]):
+        par = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        runs = para if isinstance(para, tuple) else ((para, bold),)
+        for txt, b in runs:
+            r = par.add_run(); r.text = txt
+            r.font.size = PPt(size); r.font.color.rgb = color; r.font.bold = b; r.font.name = font
+        par.space_after = PPt(size * space)
+    return tb
+
+
+def picture(sl, path, x, y, h=None, w=None, unit=Inches):
+    """Adds an image scaled to fit the height (or width), keeping its proportions."""
+    iw, ih = PILImage.open(path).size
+    if h is not None and (w is None or iw / ih * h <= w):
+        sl.shapes.add_picture(path, unit(x), unit(y), height=unit(h)); return iw / ih * h
+    sl.shapes.add_picture(path, unit(x), unit(y), width=unit(w)); return w
+
+
+def ussd_lines(name):
+    text = open(os.path.join(EVID, name), encoding='utf-8').read().split('--- the network times the session out; the caller dials again ---')[-1]
+    out = []
+    for line in text.strip().splitlines():
+        if line.startswith('[session'):
+            key = line.split('"')[1]
+            out.append('Dials again' if key == '' else f'Presses {key.split("*")[-1]}')
+        elif line.strip():
+            out.append('   ' + line.replace('CON ', ''))
+    return out
+
+
+deck = Presentation()
+deck.slide_width, deck.slide_height = Inches(13.333), Inches(7.5)
+N = [0]
+
+
+def slide(title, kicker=None, sim=False):
+    sl = deck.slides.add_slide(deck.slide_layouts[6])
+    N[0] += 1
+    shape(sl, 0, 0, 13.333, 7.5, PAPER)
+    shape(sl, 0.6, 1.32, 12.13, 0.02, NAVYP)
+    if kicker:
+        words(sl, 0.6, 0.38, 12, 0.4, kicker, size=13, color=TEAL, bold=True)
+    words(sl, 0.6, 0.62, 12.1, 0.7, title, size=30, color=NAVYP, bold=True, font='Source Serif 4')
+    words(sl, 0.6, 7.02, 9, 0.3, f'AfyaSlot · {COURSE} · Final presentation', size=10, color=TEXT2)
+    words(sl, 11.9, 7.02, 0.83, 0.3, str(N[0]), size=10, color=TEXT2)
+    if sim:
+        shape(sl, 0.6, 6.42, 12.13, 0.46, SIMFILL, PRGB(0xE8, 0xB4, 0xAE))
+        words(sl, 0.75, 6.47, 11.9, 0.4, SIM_LINE, size=13, color=SIMINK, bold=True)
+    return sl
+
+
+# 1. Title
+sl = deck.slides.add_slide(deck.slide_layouts[6]); N[0] += 1
+shape(sl, 0, 0, 13.333, 7.5, INK)
+shape(sl, 0, 6.9, 13.333, 0.6, NAVYP)
+picture(sl, os.path.join(BRAND, 'afyaslot-logo-reversed.png'), 0.8, 0.8, h=0.95)
+words(sl, 0.8, 2.3, 11.5, 2, 'Book a clinic visit from any phone, and know when it is your turn', size=40, color=WHITE, bold=True, font='Source Serif 4')
+words(sl, 0.8, 4.35, 11.5, 0.6, 'Final presentation · Part 6', size=22, color=PRGB(0x7B, 0xD0, 0xC5), bold=True)
+words(sl, 0.8, 5.05, 11.5, 1.2, [TEAM, f'{COURSE} · {SITE}'], size=16, color=PRGB(0xD9, 0xE2, 0xEC))
+words(sl, 0.8, 7.0, 11.5, 0.4, 'Mwangaza Health Centre is a fictional clinic used for the prototype.', size=12, color=PRGB(0xD9, 0xE2, 0xEC))
+
+# 2. The problem
+sl = slide('Patients wait for hours without knowing when they will be seen', 'The problem')
+words(sl, 0.6, 1.6, 6.2, 4.6, [
+    'A mother arrives at the clinic at 6 a.m. with a sick child. She waits until noon, not knowing when she will be seen, and loses a day\'s pay.',
+    'AfyaSlot lets patients book a time from any phone, in English or Kiswahili, and follow their place in the queue on the day, so they arrive close to their turn.'], size=20, color=INK)
+probs = [('P1', 'Unpredictable walk-in queue'), ('P3', 'No reminders, hard to change'), ('P4', 'Smartphone and English only'),
+         ('P5', 'Unclear service information'), ('P7', 'Overloaded front desk')]
+for i, (code, txt) in enumerate(probs):
+    y = 1.65 + i * 0.92
+    shape(sl, 7.3, y, 5.43, 0.78, WHITE, LINE)
+    words(sl, 7.45, y + 0.17, 0.8, 0.5, code, size=18, color=TEAL, bold=True)
+    words(sl, 8.25, y + 0.17, 4.4, 0.5, txt, size=18, color=INK)
+
+# 3. Users
+sl = slide('Who we designed for', 'Users')
+people = [('Wanjiru, 34', 'Working mother', 'Books for her children after work'), ('Mzee Otieno, 68', 'Retired teacher', 'Feature phone; uses M-Pesa menus'),
+          ('Brian, 21', 'Student', 'Smartphone, often out of data'), ('Grace, 29', 'Receptionist', '150 patients a day at one desk'),
+          ('Amina, 40', 'Community health promoter', 'Books for neighbours without phones')]
+for i, (n, role, need) in enumerate(people):
+    x = 0.6 + i * 2.46
+    shape(sl, x, 1.7, 2.3, 3.2, WHITE, LINE)
+    shape(sl, x, 1.7, 2.3, 0.08, TEAL)
+    words(sl, x + 0.15, 1.95, 2.0, 0.5, n, size=18, color=NAVYP, bold=True)
+    words(sl, x + 0.15, 2.45, 2.0, 0.5, role, size=14, color=TEAL, bold=True)
+    words(sl, x + 0.15, 3.15, 2.0, 1.6, need, size=15, color=INK)
+words(sl, 0.6, 5.25, 12, 1, 'Designed for limited working memory, recognition over recall, attention under stress, shared phones and patchy data (Lecture 2 human factors).', size=16, color=TEXT2)
+
+# 4. Alternatives
+sl = slide('Two different ways to book, both working on the same clinic data', 'Design alternatives')
+for i, (t1, t2, pts, score) in enumerate([
+        ('A. Guided web app', 'Direct manipulation', ['Tap service, day and time; review; confirm', 'Service info, live queue, family bookings', 'Needs a smartphone and data'], 35),
+        ('B. USSD and SMS', 'Menu selection', ['Dial *384*0086#; choose by number; SMS confirmation', 'Any phone, no data, familiar from M-Pesa', 'Time-outs; no visual calendar'], 27)]):
+    x = 0.6 + i * 6.2
+    shape(sl, x, 1.65, 5.93, 3.55, WHITE, LINE)
+    words(sl, x + 0.25, 1.85, 5.4, 0.5, t1, size=24, color=NAVYP, bold=True, font='Source Serif 4')
+    words(sl, x + 0.25, 2.45, 5.4, 0.4, t2, size=15, color=TEAL, bold=True)
+    words(sl, x + 0.25, 3.0, 5.4, 2.1, ['• ' + p for p in pts], size=16, color=INK)
+    shape(sl, x + 0.25, 4.6, 4.6 * score / 40, 0.32, NAVYP if i == 0 else PRGB(0x7B, 0xD0, 0xC5))
+    words(sl, x + 0.3 + 4.6 * score / 40, 4.55, 1.3, 0.4, f'{score} / 40', size=15, color=INK, bold=True)
+words(sl, 0.6, 5.45, 12.1, 0.9, 'We chose A: it scores highest on visibility, feedback and error prevention. B stays as a channel for phones without data, so the design includes people the web app alone would leave out.', size=16, color=INK)
+
+# 5. Prototype
+sl = slide('A working prototype, not a mock-up', 'Prototype')
+picture(sl, os.path.join(EVID, 'after-home.png'), 0.6, 1.6, h=4.7)
+words(sl, 3.3, 1.6, 9.4, 4.8, [
+    (('Patients: ', True), ('book for themselves or family, see service days, costs and SHA cover, follow the queue, reschedule or cancel with undo.', False)),
+    (('Front desk: ', True), ('one screen for the day, check-in with Enter, walk-ins in the same fair queue.', False)),
+    (('Clinicians, health promoters, administrators: ', True), ('schedules, assisted booking with consent, a live dashboard with counts, never names.', False)),
+    (('USSD and SMS: ', True), ('booking, cancelling and queue position from any phone, in the Africa\'s Talking sandbox.', False)),
+    (('Try it: ', True), (f'{SITE}, demo patient 0722 000 111, password afyaslot-demo.', False))], size=18, color=INK)
+
+# 6. Methods
+sl = slide('How we evaluated it', 'Evaluation', sim=True)
+for i, (m, who, out) in enumerate([
+        ('Peer heuristic evaluation', '4 evaluators from other groups, Nielsen\'s ten heuristics, both alternatives', '9 merged problems ranked by severity'),
+        ('Think-aloud usability tests', '7 participants matching the personas, 6 tasks with success criteria', 'Task success, time, errors, quotes'),
+        ('System Usability Scale', 'Each participant, straight after the tasks', f'SUS score; target 70 or more')]):
+    x = 0.6 + i * 4.1
+    shape(sl, x, 1.65, 3.93, 4.4, WHITE, LINE)
+    words(sl, x + 0.22, 1.85, 3.5, 0.9, m, size=21, color=NAVYP, bold=True, font='Source Serif 4')
+    words(sl, x + 0.22, 2.85, 3.5, 1.7, who, size=16, color=INK)
+    words(sl, x + 0.22, 4.75, 3.5, 1.2, out, size=15, color=TEAL, bold=True)
+
+# 7. Results
+sl = slide(f'Tasks mostly met their targets; SUS {SUS_MEAN:g} against a target of 70', 'Results', sim=True)
+rows = [('1. Book', '5 of 6'), ('2. Recover from a taken time', '6 of 6'), ('3. Reschedule', '5 of 6'), ('4. Find costs and SHA cover', '3 of 6'), ('5. Get help', '6 of 6'), ('6. Receptionist check-in', '1 of 1')]
+words(sl, 0.6, 1.55, 6, 0.4, 'Met the success criterion', size=15, color=TEXT2, bold=True)
+for i, (task, met) in enumerate(rows):
+    y = 2.0 + i * 0.68
+    shape(sl, 0.6, y, 6.0, 0.58, PRGB(0xFD, 0xE7, 0xC8) if task.startswith('4') else WHITE, LINE)
+    words(sl, 0.75, y + 0.11, 4.4, 0.4, task, size=16, color=INK)
+    words(sl, 5.3, y + 0.11, 1.2, 0.4, met, size=16, color=INK, bold=True)
+words(sl, 7.2, 1.55, 5.5, 0.4, 'SUS per participant', size=15, color=TEXT2, bold=True)
+shape(sl, 7.85 + 4.2 * 0.7, 1.95, 0.02, 4.1, SIMINK)
+for i, (k, v) in enumerate(SUS_SCORES.items()):
+    y = 2.0 + i * 0.58
+    words(sl, 7.2, y + 0.04, 0.6, 0.4, k, size=14, color=INK, bold=True)
+    shape(sl, 7.85, y + 0.08, 4.2 * v / 100, 0.34, NAVYP if v >= 70 else PRGB(0xC2, 0x6B, 0x1F))
+    words(sl, 7.9 + 4.2 * v / 100, y + 0.04, 0.8, 0.4, f'{v:g}', size=14, color=INK, bold=True)
+words(sl, 7.85 + 4.2 * 0.7 - 0.5, 6.0, 1.2, 0.35, 'target 70', size=11, color=SIMINK)
+
+# 8. Problems
+sl = slide('What the evaluation found', 'Problems, by severity', sim=True)
+for i, (sev, txt, act) in enumerate([
+        ('4', 'A USSD time-out loses the booking; the caller starts again', 'Fixed'),
+        ('3', 'Costs and SHA cover are hard to find (only under Help)', 'Fixed'),
+        ('3', 'Nothing after booking says what to bring', 'Fixed'),
+        ('2', 'Small time buttons for older adults; Text size setting not found', 'Next'),
+        ('2', 'Reschedule looked for under Book', 'Next'),
+        ('2', 'USSD lists only eight times, and cannot move an appointment', 'Next')]):
+    y = 1.55 + i * 0.72
+    hi = sev in '34'
+    shape(sl, 0.6, y, 0.62, 0.62, PRGB(0xB4, 0x23, 0x18) if sev == '4' else PRGB(0xC2, 0x6B, 0x1F) if sev == '3' else PRGB(0x98, 0xA2, 0xB3))
+    words(sl, 0.6, y + 0.1, 0.62, 0.45, sev, size=20, color=WHITE, bold=True).text_frame.paragraphs[0].alignment = 2
+    words(sl, 1.4, y + 0.12, 9.6, 0.5, txt, size=18, color=INK, bold=hi)
+    words(sl, 11.3, y + 0.12, 1.4, 0.5, act, size=18, color=EMER if act == 'Fixed' else TEXT2, bold=True)
+words(sl, 0.6, 5.95, 12, 0.4, 'Severity: 4 catastrophe, 3 major, 2 minor. The plan: fix every 3 and 4 before the final prototype.', size=13, color=TEXT2)
+
+
+def ba_slide(n, title, before, after, note):
+    sl = slide(title, f'Change {n} · real, in the live prototype')
+    for j, (lab, name) in enumerate([('Before', before), ('After', after)]):
+        x = 0.6 + j * 3.3
+        words(sl, x, 1.5, 3, 0.4, lab, size=15, color=SIMINK if j == 0 else EMER, bold=True)
+        picture(sl, os.path.join(EVID, name), x, 1.95, h=4.9, w=3.1)
+    words(sl, 7.4, 1.95, 5.3, 4.6, note, size=17, color=INK)
+
+
+ba_slide(1, 'Costs and SHA cover, one tap from Home', 'before-home.png', 'after-home.png', [
+    'Problem: in the simulated tests, participants looked for costs and SHA cover on Home or started a booking; the information was only under Help.',
+    'Change: a "Services, days and costs" link on the patient Home screen. It opens service days, costs, SHA cover and what to bring, without starting a booking.',
+    'Principle: recognition rather than recall (Nielsen 6); visibility (Norman).'])
+ba_slide(2, 'The confirmation says what to bring', 'before-done.png', 'after-done.png', [
+    'Problem: patients are sent home for a missing child health booklet or SHA number (P5), and nothing after booking said what to bring.',
+    'Change: the confirmation shows "What to bring" for the booked service.',
+    'Principle: error prevention (Nielsen 5).'])
+
+sl = slide('A timed-out USSD booking can be continued', 'Change 3 · real, in the live prototype')
+for j, (lab, name) in enumerate([('Before: dialling again starts over', 'before-ussd.txt'), ('After: press 9 to continue at the same step', 'after-ussd.txt')]):
+    x = 0.6 + j * 4.2
+    words(sl, x, 1.5, 4, 0.4, lab, size=15, color=SIMINK if j == 0 else EMER, bold=True)
+    shape(sl, x, 1.95, 3.95, 4.95, INK)
+    words(sl, x + 0.15, 2.05, 3.7, 4.8, ussd_lines(name)[:22], size=10.5, color=PRGB(0xE6, 0xF4, 0xF1), font='Consolas', space=0.05)
+words(sl, 9.1, 1.95, 3.63, 4.6, [
+    'Problem: networks end a USSD session after about 20 to 30 seconds on one screen, and the booking was lost (severity 4 in the simulated peer evaluation; requirement AR-08).',
+    'Change: a booking left part-way is kept for 15 minutes. Dialling again offers "9. Continue booking".',
+    'Principle: user control and freedom (Nielsen 3).'], size=16, color=INK)
+
+# 12. Next steps
+sl = slide('What we would do next', 'Next steps')
+words(sl, 0.6, 1.65, 7.3, 4.5, ['• ' + x for x in [
+    'Run the interviews, peer evaluation and usability tests with real people; the Research page in AfyaSlot is ready to record them.',
+    'Fix the logged severity 2 problems: a Text size hint for older adults, Change appointment next to Book, later times and moving appointments by USSD.',
+    'Check the Kiswahili text with native speakers.',
+    'A paid USSD code and SMS sender for real phones.']], size=18, color=INK)
+shape(sl, 8.4, 1.65, 4.33, 3.3, NAVYP)
+words(sl, 8.65, 1.85, 3.9, 3.0, [(('Try it', True),), SITE, 'Patient: 0722 000 111', 'Password: afyaslot-demo', 'USSD: *384*0086# in the Africa\'s Talking simulator'], size=16, color=WHITE)
+words(sl, 8.4, 5.2, 4.33, 0.8, 'Thank you. Questions?', size=24, color=NAVYP, bold=True, font='Source Serif 4')
+deck.save(os.path.join(OUT, 'final-presentation.pptx'))
+
+# Poster session 2 (A1 portrait, millimetres)
+p2 = Presentation()
+p2.slide_width, p2.slide_height = Mm(594), Mm(841)
+sl = p2.slides.add_slide(p2.slide_layouts[6])
+shape(sl, 0, 0, 594, 841, PAPER, unit=Mm)
+shape(sl, 0, 0, 594, 120, INK, unit=Mm)
+picture(sl, os.path.join(BRAND, 'afyaslot-logo-reversed.png'), 30, 22, h=52, unit=Mm)
+words(sl, 330, 26, 240, 70, ['What testing changed in AfyaSlot', f'{COURSE} · Poster session 2'], size=30, color=WHITE, bold=True, unit=Mm)
+words(sl, 30, 135, 534, 40, 'We evaluated the prototype with a peer heuristic evaluation, think-aloud usability tests and the System Usability Scale, then fixed every major problem. Three changes, before and after:', size=28, color=TEXT2, unit=Mm)
+shape(sl, 30, 180, 534, 22, SIMFILL, PRGB(0xE8, 0xB4, 0xAE), unit=Mm)
+words(sl, 36, 183, 524, 18, SIM_LINE + ' The changes are real.', size=20, color=SIMINK, bold=True, unit=Mm)
+for i, (c, title) in enumerate([(CHANGES[0], '1. Costs and SHA cover from Home'), (CHANGES[1], '2. What to bring, on the confirmation')]):
+    x = 30 + i * 275
+    shape(sl, x, 212, 259, 330, WHITE, LINE, unit=Mm)
+    words(sl, x + 10, 218, 240, 20, title, size=26, color=NAVYP, bold=True, unit=Mm)
+    for j, name in enumerate((c[3], c[4])):
+        words(sl, x + 10 + j * 122, 238, 110, 10, 'Before' if j == 0 else 'After', size=18, color=SIMINK if j == 0 else EMER, bold=True, unit=Mm)
+        picture(sl, os.path.join(EVID, name), x + 10 + j * 122, 248, h=285, w=115, unit=Mm)
+shape(sl, 30, 552, 534, 140, WHITE, LINE, unit=Mm)
+words(sl, 40, 558, 520, 18, '3. A timed-out USSD booking can be continued', size=26, color=NAVYP, bold=True, unit=Mm)
+for j, name in enumerate(('before-ussd.txt', 'after-ussd.txt')):
+    x = 40 + j * 262
+    shape(sl, x, 578, 252, 108, INK, unit=Mm)
+    words(sl, x + 5, 580, 244, 104, ussd_lines(name)[:15], size=17, color=PRGB(0xE6, 0xF4, 0xF1), unit=Mm, font='Consolas', space=0.02)
+words(sl, 30, 702, 534, 18, 'Evaluation summary (simulated)', size=26, color=NAVYP, bold=True, unit=Mm)
+words(sl, 30, 722, 534, 80, [
+    f'SUS mean {SUS_MEAN:g} (target 70); older adults scored lowest.',
+    'Task 4, finding costs and SHA cover, met its target for only 3 of 6, which led to change 1.',
+    'Severity 3–4 problems: 3 found, 3 fixed. Severity 2: logged for next time.'], size=22, color=INK, unit=Mm)
+words(sl, 30, 808, 534, 20, f'Team: {TEAM} · {SITE}', size=16, color=TEXT2, unit=Mm)
+p2.save(os.path.join(OUT, 'poster-session-2.pptx'))
+print('final-presentation.pptx and poster-session-2.pptx written')
+
 
 for f in sorted(os.listdir(OUT)):
     print(f'{f:45s} {os.path.getsize(os.path.join(OUT, f)):8d} bytes')

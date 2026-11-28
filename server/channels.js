@@ -47,7 +47,7 @@ module.exports = function channels(app, { AS, db, limited }) {
       reminder: 'Reminder: {svc} tomorrow, {when}, at Mwangaza Health Centre. Ref {ref}. Reply CANCEL {ref} if you cannot come.',
       help: 'AfyaSlot: reply QUEUE for your place in the queue, NEXT for your next appointment, or CANCEL and your reference. Book on the web or by USSD.',
       next: 'Your next appointment: {svc}, {when}, ref {ref}.',
-      emergency: 'Emergency? Call 999.',
+      emergency: 'Emergency? Call 999.', resume: 'Continue your booking', resumeSvc: 'Continue booking: {svc}',
     },
     // Kiswahili is a draft, to be checked with native speakers before testing.
     sw: {
@@ -67,7 +67,7 @@ module.exports = function channels(app, { AS, db, limited }) {
       reminder: 'Kumbusho: {svc} kesho, {when}, Kituo cha Afya Mwangaza. Nambari {ref}. Jibu CANCEL {ref} kama hutaweza kuja.',
       help: 'AfyaSlot: jibu QUEUE kwa nafasi yako foleni, NEXT kwa miadi ijayo, au CANCEL na nambari yako.',
       next: 'Miadi yako ijayo: {svc}, {when}, nambari {ref}.',
-      emergency: 'Dharura? Piga 999.',
+      emergency: 'Dharura? Piga 999.', resume: 'Endelea na miadi uliyoanza', resumeSvc: 'Endelea: {svc}',
     },
   };
   const t = (lang, key, vars) => (T[lang][key] || T.en[key]).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : m));
@@ -145,11 +145,22 @@ module.exports = function channels(app, { AS, db, limited }) {
   /* ---------- B1. USSD ----------
      Africa's Talking posts the whole path of key presses each time (text = "1*2*3"). We replay it
      through the menus: 0 goes back, 00 goes home, and an invalid entry is ignored and explained. */
-  const sessions = new Map(); // USSD session id -> language when the session began
+  const sessions = new Map(); // USSD session id -> { lang, draft } as they were when the session began
+  // Networks end a USSD session after about 20-30 seconds on one screen. A booking left part-way is kept
+  // for 15 minutes so the next dial can continue it with 9 (requirement AR-08; Part 5 redesign).
+  const drafts = new Map(); // phone -> { screen, data, at }
+  const DRAFT_MS = 15 * 60000;
+  const DRAFT_SCREENS = ['who', 'svc', 'day', 'time', 'confirm'];
   function ussdReply(phone, text, sessionId) {
     const inputs = text ? String(text).split('*') : [];
-    if (!sessions.has(sessionId)) { sessions.set(sessionId, langOf(phone)); if (sessions.size > 5000) sessions.delete(sessions.keys().next().value); }
-    let lang = sessions.get(sessionId); // replayed from the start of the session, so a language switch is not undone
+    if (!sessions.has(sessionId)) {
+      const dr = drafts.get(phone);
+      sessions.set(sessionId, { lang: langOf(phone), draft: dr && Date.now() - dr.at < DRAFT_MS ? dr : null });
+      if (sessions.size > 5000) sessions.delete(sessions.keys().next().value);
+    }
+    const sess = sessions.get(sessionId); // fixed for the session, because every request replays it from the start
+    let lang = sess.lang;
+    const draft = sess.draft;
     const known = !!AS.user(phone);
     let state = { screen: 'root', data: {} };
     let history = [];
@@ -166,6 +177,7 @@ module.exports = function channels(app, { AS, db, limited }) {
           if (v === '2') return { screen: 'appts', data: d };
           if (v === '3') return last ? (action = 'queue', s) : null;
           if (v === '4') { lang = lang === 'en' ? 'sw' : 'en'; if (last) langs.set(phone, lang); return { screen: 'root', data: d }; }
+          if (v === '9' && draft) return { screen: draft.screen, data: Object.assign({}, draft.data) };
           return null;
         case 'name': return v.trim().length >= 2 ? { screen: 'yob', data: Object.assign(d, { name: v.trim().slice(0, 60) }) } : null;
         case 'yob': { const y = Number(v); return y >= 1900 && y <= new Date().getFullYear() ? { screen: 'svc', data: Object.assign(d, { yob: y }) } : null; }
@@ -190,16 +202,22 @@ module.exports = function channels(app, { AS, db, limited }) {
       if (next !== state) { history.push(state); state = next; }
       error = false;
     });
-    return { state, lang, error, action };
+    if (action === 'book' || action === 'stop') drafts.delete(phone);
+    else if (DRAFT_SCREENS.includes(state.screen)) { drafts.set(phone, { screen: state.screen, data: state.data, at: Date.now() }); if (drafts.size > 5000) drafts.delete(drafts.keys().next().value); }
+    return { state, lang, error, action, draft };
   }
 
-  function ussdScreen({ state, lang, error }, phone) {
+  function ussdScreen({ state, lang, error, draft }, phone) {
     const d = state.data;
     const list = (items) => items.map((x, i) => `${i + 1}. ${x}`).join('\n');
     const head = error ? t(lang, 'invalid') + '\n' : '';
     const back = `\n0. ${t(lang, 'back')}`;
     switch (state.screen) {
-      case 'root': return `CON ${head}${t(lang, 'welcome')}\n${list([t(lang, 'book'), t(lang, 'mine'), t(lang, 'queue'), t(lang, 'other')])}\n${t(lang, 'emergency')}`;
+      case 'root': {
+        const dsvc = draft && draft.data.serviceId ? AS.service(draft.data.serviceId) : null;
+        const resume = draft ? `\n9. ${dsvc ? t(lang, 'resumeSvc', { svc: svcName(dsvc, lang) }) : t(lang, 'resume')}` : '';
+        return `CON ${head}${t(lang, 'welcome')}\n${list([t(lang, 'book'), t(lang, 'mine'), t(lang, 'queue'), t(lang, 'other')])}${resume}\n${t(lang, 'emergency')}`;
+      }
       case 'name': return `CON ${head}${t(lang, 'name')}`;
       case 'yob': return `CON ${head}${t(lang, 'yob')}`;
       case 'who': return `CON ${head}${t(lang, 'who')}\n${list(AS.personsFor(phone).map((p) => (p.id === 'self' ? t(lang, 'me') : p.name)))}${back}`;

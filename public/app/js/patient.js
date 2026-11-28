@@ -176,6 +176,9 @@
             return h('a', { class: 'shortcut', href: `#/book?person=${x.personId}&service=${x.serviceId}` },
               I('refresh'), h('span', null, t('book_again_for', { service: svcName(x.serviceId), person: x.personId === 'self' ? t('me') : p.name })), I('next'));
           }))) : null,
+        // usability finding (task 4): costs and SHA cover were only reachable through Help
+        h('div', { class: 'link-list' },
+          h('a', { class: 'link-row', href: '#/services?from=home' }, I('door'), h('span', null, t('services_info')), I('next'))),
       ],
       dock: h('a', { class: 'btn btn-primary', href: '#/book' }, I('plus'), t('book_cta')),
     });
@@ -487,6 +490,7 @@
           h('div', { class: 'review-row' }, h('dt', null, t('r_who')), h('dd', null, h('span', { class: 'review-val' }, a.personName))),
           h('div', { class: 'review-row' }, h('dt', null, t('r_where')), h('dd', null, h('span', { class: 'review-val' }, AS.CLINIC.name)))),
         h('p', { class: 'notice notice-quiet' }, I('clock'), t('arrive_early')),
+        h('p', { class: 'notice notice-quiet' }, I('bag'), h('span', null, h('strong', null, t('what_to_bring') + ': '), AS.tx(svc.bring))),
         pending ? null : h('p', { class: 'notice notice-quiet' }, I('calendar'), h('span', null, t('saved_note'))),
         h('div', { class: 'btn-row' },
           pending ? null : h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => AS.downloadIcs(a) }, I('calplus'), t('add_calendar')),
@@ -723,8 +727,8 @@
     dock: h('a', { class: 'btn btn-primary', href: '#/home' }, t('back_home')),
   });
 
-  S.services = () => AS.shell({
-    back: 'help', title: t('services_info'), hideHelp: true,
+  S.services = (p) => AS.shell({
+    back: p && p.from === 'home' ? 'home' : 'help', title: t('services_info'), hideHelp: true,
     body: h('div', { class: 'stack' }, AS.services().map((svc) => AS.serviceCard(svc, null))),
   });
 })();
