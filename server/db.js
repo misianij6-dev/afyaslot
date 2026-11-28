@@ -46,7 +46,9 @@ function seedPasswords() {
 
 /** Wipe everything and start again with the demo clinic (also used by "Reset all demo data"). */
 function freshDemo() {
+  const research = AS.state && AS.state.research; // real research data survives a demo reset
   AS.state = AS.fresh();
+  if (research) AS.state.research = research;
   AS.seedDemoPatients();
   seedPasswords();
   AS.seedToday();

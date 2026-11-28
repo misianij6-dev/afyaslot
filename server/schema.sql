@@ -161,3 +161,11 @@ CREATE TABLE IF NOT EXISTS clinic_settings (
   setting_key  VARCHAR(40) PRIMARY KEY,
   value_json   TEXT        NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Research and evaluation records (milestones 2, 3 and 5): one row per participant or evaluator.
+CREATE TABLE IF NOT EXISTS research_records (
+  id         VARCHAR(20) PRIMARY KEY,
+  kind       VARCHAR(20) NOT NULL,
+  data_json  MEDIUMTEXT  NOT NULL,
+  at         BIGINT      NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

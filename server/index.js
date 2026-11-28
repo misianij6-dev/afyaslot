@@ -183,6 +183,7 @@ app.post('/api/contact', async (req, res) => {
 
 /* ---------- design alternative B: USSD and SMS (Africa's Talking) ---------- */
 const channels = require('./channels')(app, { AS, db, limited: auth.limited });
+require('./research')(app, { AS, db, auth, views });
 app.get('/api/channels', auth.requireAuth, (req, res) => {
   if (req.ctx.role !== 'admin') return res.status(403).json({ error: { code: 'forbidden', message: 'Administrators only.' } });
   res.set('Cache-Control', 'no-store');

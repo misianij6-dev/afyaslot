@@ -83,6 +83,11 @@ const TABLES = [
   { table: 'waitlist', pk: ['phone', 'service_id', 'wait_date'], rows: (s) => s.waitlist.map((w) => ({ phone: w.phone, service_id: w.serviceId, wait_date: w.date, at: w.at })) },
   { table: 'callbacks', pk: ['id'], rows: (s) => s.callbacks.map((c) => ({ id: c.id, name: c.name || '', phone: c.phone, topic: c.topic, when_pref: c.when, at: c.at })) },
   { table: 'contact_messages', pk: ['id'], rows: (s) => s.messages.map((m) => ({ id: m.id, name: m.name, email: m.email, message: m.message, at: m.at })) },
+  { table: 'research_records', pk: ['id'], rows: (s) => {
+    const r = s.research || { participants: [], evaluators: [] };
+    return [...r.participants.map((x) => ({ id: x.id, kind: 'participant', data_json: JSON.stringify(x), at: x.createdAt })),
+      ...r.evaluators.map((x) => ({ id: x.id, kind: 'evaluator', data_json: JSON.stringify(x), at: x.createdAt }))];
+  } },
   { table: 'clinic_settings', pk: ['setting_key'], rows: (s) => ['tickets', 'seeded', 'sim', 'taken'].map((k) => ({ setting_key: k, value_json: JSON.stringify(s[k]) })) },
 ];
 
@@ -203,6 +208,9 @@ async function load(fresh) {
   s.waitlist = (await q('SELECT * FROM waitlist')).map((r) => ({ phone: r.phone, serviceId: r.service_id, date: r.wait_date, at: Number(r.at) }));
   s.callbacks = (await q('SELECT * FROM callbacks ORDER BY at')).map((r) => ({ id: r.id, name: r.name, phone: r.phone, topic: r.topic, when: r.when_pref, at: Number(r.at) }));
   s.messages = (await q('SELECT * FROM contact_messages ORDER BY at')).map((r) => ({ id: r.id, name: r.name, email: r.email, message: r.message, at: Number(r.at) }));
+  const research = await q('SELECT * FROM research_records ORDER BY at');
+  const parse = (r) => { try { return JSON.parse(r.data_json); } catch (e) { return null; } };
+  s.research = { participants: research.filter((r) => r.kind === 'participant').map(parse).filter(Boolean), evaluators: research.filter((r) => r.kind === 'evaluator').map(parse).filter(Boolean) };
   (await q('SELECT * FROM clinic_settings')).forEach((r) => { try { s[r.setting_key] = JSON.parse(r.value_json); } catch (e) { /* keep default */ } });
   return s;
 }

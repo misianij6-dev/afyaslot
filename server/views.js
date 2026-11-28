@@ -164,6 +164,7 @@ function milestone(m, i) {
     </li>`;
 }
 
+const SITE_URL = 'https://afyaslot.onrender.com';
 const COURSE_NAME = 'BIT 2305 Human-Computer Interaction';
 
 /* Team: each card opens the member's profile in the preview panel (viewer.js). The card is a real link to
@@ -577,9 +578,67 @@ function projects({ projects: data, team }) {
 </html>`;
 }
 
+/* ---------- research: pages people reach only through a private link ---------- */
+function studyPage(title, body) {
+  return `${head(`${title} | AfyaSlot`, 'AfyaSlot usability study.').replace('<meta name="description"', '<meta name="robots" content="noindex">\n  <meta name="description"')}
+<body class="study-page">
+  <header class="site-head"><div class="wrap head-row">${logo}</div></header>
+  <main class="wrap study" id="main">${body}</main>
+  <script src="${v('/assets/js/study.js')}" defer></script>
+</body>
+</html>`;
+}
+
+/** The System Usability Scale, filled in by the participant on their own phone or the test device. */
+function studySus({ token, code, done, items }) {
+  const scale = ['Strongly disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly agree'];
+  return studyPage('Questionnaire', `
+    <h1>About AfyaSlot</h1>
+    <p class="lede">Participant ${esc(code)}. Thank you for testing AfyaSlot. For each statement, choose how much you agree. There are no right or wrong answers, and we are testing the design, not you.</p>
+    ${done ? '<p class="study-note">Your answers are already saved. You can send them again if you want to change them.</p>' : ''}
+    <form class="study-form" data-study="sus" data-token="${esc(token)}" novalidate>
+      <ol class="sus">${items.map((q, i) => `
+        <li><fieldset>
+          <legend>${i + 1}. ${esc(q)}</legend>
+          <div class="sus-scale">${scale.map((label, j) => `
+            <label><input type="radio" name="q${i}" value="${j + 1}" required><span class="sus-n">${j + 1}</span><span class="sus-l">${label}</span></label>`).join('')}
+          </div>
+        </fieldset></li>`).join('')}
+      </ol>
+      <p class="form-msg" role="alert"></p>
+      <button class="btn btn-primary" type="submit">Send my answers</button>
+    </form>
+    <div class="study-done" hidden><h2>Thank you</h2><p>Your answers are saved. You can hand the phone back to the facilitator.</p></div>`);
+}
+
+/** Heuristic evaluation by evaluators from other groups. */
+function studyReview({ token, code, findings, heuristics, alternatives }) {
+  return studyPage('Heuristic evaluation', `
+    <h1>Heuristic evaluation of AfyaSlot</h1>
+    <p class="lede">Evaluator ${esc(code)}. Work on your own. Try each design, then record every problem you find against Nielsen's ten heuristics, with a severity from 0 to 4. Add as many findings as you like.</p>
+    <ul class="study-links">
+      <li><strong>A. Guided web app:</strong> <a href="/signin" target="_blank" rel="noopener">${SITE_URL}/signin</a> (patient 0722 000 111, password afyaslot-demo)</li>
+      <li><strong>B. USSD and SMS menu:</strong> in the Africa's Talking sandbox simulator (developers.africastalking.com/simulator), dial *384*0086#. It runs in the simulator, not from a real phone.</li>
+    </ul>
+    <form class="study-form" data-study="review" data-token="${esc(token)}" novalidate>
+      <div class="field"><label for="r-alt">Design</label>
+        <select id="r-alt" name="alternative">${Object.entries(alternatives).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
+      <div class="field"><label for="r-h">Heuristic broken</label>
+        <select id="r-h" name="heuristic">${heuristics.map((h, i) => `<option value="${i + 1}">${i + 1}. ${esc(h)}</option>`).join('')}</select></div>
+      <div class="field"><label for="r-p">The problem</label><textarea id="r-p" name="problem" rows="3" maxlength="1000" required></textarea></div>
+      <div class="field"><label for="r-w">Where (screen or step)</label><input id="r-w" name="where" maxlength="200"></div>
+      <div class="field"><label for="r-s">Severity</label>
+        <select id="r-s" name="severity"><option value="0">0 Not a usability problem</option><option value="1">1 Cosmetic</option><option value="2" selected>2 Minor</option><option value="3">3 Major</option><option value="4">4 Catastrophe</option></select></div>
+      <p class="form-msg" role="alert"></p>
+      <button class="btn btn-primary" type="submit">Add this finding</button>
+    </form>
+    <h2>Your findings (<span data-count>${findings.length}</span>)</h2>
+    <ol class="study-findings" data-findings>${findings.map((f) => `<li><strong>${esc(alternatives[f.alternative] || f.alternative)} · ${esc(heuristics[f.heuristic - 1])} · severity ${f.severity}</strong><span>${esc(f.problem)}${f.where ? ` (${esc(f.where)})` : ''}</span></li>`).join('')}</ol>`);
+}
+
 function notFound() {
   return `${head('Page not found | AfyaSlot', 'This page does not exist.')}
 <body class="simple-page"><main class="wrap simple"><h1>This page does not exist</h1><p>The link may be old or mistyped.</p><p><a class="btn btn-primary" href="/">Go to the home page</a></p></main></body></html>`;
 }
 
-module.exports = { home, signin, projects, notFound, esc, BUILD };
+module.exports = { home, signin, projects, studySus, studyReview, notFound, esc, BUILD };

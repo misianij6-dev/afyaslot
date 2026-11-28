@@ -671,3 +671,20 @@ body[data-layout="staff"] .select-opt { min-height: 34px; padding: 6px 10px; }
 .chan-url { display: block; margin-top: 2px; font-family: var(--mono); font-size: var(--fs-xs); color: var(--c-text-2); overflow-wrap: anywhere; }
 .chan-log li { padding: 8px 0; border-top: 1px solid var(--c-line); }
 .chan-detail { margin-top: 4px; font-family: var(--mono); font-size: var(--fs-xs); color: var(--c-text-2); overflow-wrap: anywhere; }
+
+/* research and evaluation */
+.rs-lead { margin-top: 12px; }
+.rs-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.rs-add .field { flex: 1 1 220px; }
+.rs-add .check-row { flex: 1 1 260px; }
+.rs-panel { margin-top: 16px; box-shadow: 0 0 0 1.5px var(--c-brand), var(--shadow-2); }
+.rs-sus { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-md); background: var(--c-bg); }
+.rs-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.rs-task { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--c-line); border-radius: var(--r-lg); }
+.rs-task-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.rs-task-fields { display: grid; grid-template-columns: auto auto 1fr; gap: 10px; align-items: center; }
+.rs-inline { display: flex; align-items: center; gap: 8px; }
+.rs-task .btn-primary { justify-self: start; }
+@media (max-width: 800px) { .rs-task-fields { grid-template-columns: 1fr; } }
+.rs-body { display: grid; gap: 16px; margin-top: 16px; }
+.rs-body > .rp-tiles, .rs-body > .admin-grid, .rs-body > .rs-panel { margin-top: 0; }

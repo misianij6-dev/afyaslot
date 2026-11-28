@@ -96,6 +96,7 @@
       session: null,
       accounts: [],
       messages: [],
+      research: { participants: [], evaluators: [] },
       users: {},
       people: [],
       appts: [],
