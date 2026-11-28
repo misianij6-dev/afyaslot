@@ -663,3 +663,11 @@ body[data-layout="staff"] .select-opt { min-height: 34px; padding: 6px 10px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* testing tools: other channels */
+.chan-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--c-line); }
+.chan-row:first-child { border-top: 0; }
+.chan-row strong { display: block; font-size: var(--fs-md); }
+.chan-url { display: block; margin-top: 2px; font-family: var(--mono); font-size: var(--fs-xs); color: var(--c-text-2); overflow-wrap: anywhere; }
+.chan-log li { padding: 8px 0; border-top: 1px solid var(--c-line); }
+.chan-detail { margin-top: 4px; font-family: var(--mono); font-size: var(--fs-xs); color: var(--c-text-2); overflow-wrap: anywhere; }

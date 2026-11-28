@@ -45,7 +45,8 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false,
 }));
 app.use(compression({ filter: (req, res) => req.path !== '/api/events' && compression.filter(req, res) }));
-app.use(express.json({ limit: '50kb' }));
+// rawBody is kept for checking WhatsApp's webhook signature
+app.use(express.json({ limit: '50kb', verify: (req, res, buf) => { req.rawBody = buf; } }));
 auth.init(SECRET);
 app.use((req, res, next) => { AS.seedToday(); next(); }); // refill the demo queue once a day
 
@@ -178,6 +179,14 @@ app.post('/api/contact', async (req, res) => {
   AS.save();
   try { await db.flush(); } catch (e) { return res.status(503).json({ error: { code: 'db', message: 'Your message could not be saved. Please try again.' } }); }
   res.json({ ok: true });
+});
+
+/* ---------- other channels: USSD and SMS (Africa's Talking), WhatsApp (Meta) ---------- */
+const channels = require('./channels')(app, { AS, db, limited: auth.limited });
+app.get('/api/channels', auth.requireAuth, (req, res) => {
+  if (req.ctx.role !== 'admin') return res.status(403).json({ error: { code: 'forbidden', message: 'Administrators only.' } });
+  res.set('Cache-Control', 'no-store');
+  res.json(channels.status());
 });
 
 app.use('/api', (req, res) => res.status(404).json({ error: { code: 'not_found', message: 'Not found.' } }));

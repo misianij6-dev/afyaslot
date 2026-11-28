@@ -11,6 +11,7 @@ A BIT 2305 Human-Computer Interaction group project. The clinic (Mwangaza Health
 - **Preview panel**: reports (Word, PowerPoint, PDF) and links on the website open in a side panel inside AfyaSlot instead of in Word, PowerPoint or another website. Word and PowerPoint files are drawn in the browser; other sites show live when they allow it, otherwise as a summary (title, picture, description and opening paragraphs) fetched by our server.
 - **Sign-in** (`/signin`): one form for everyone. Patients use their phone number and password; clinic staff use their work email and password. New patients can create an account.
 - **The app** (`/app/`): what you see depends on your role.
+- **USSD menu, SMS and WhatsApp assistant** (design alternatives B and C): book, list, cancel and follow the queue by dialling a code, texting, or chatting, on the same clinic data. Free test set-up for Africa's Talking and Meta: [docs/channels-setup.md](docs/channels-setup.md).
 
 | Role | Can use |
 |---|---|

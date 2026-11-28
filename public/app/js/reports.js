@@ -68,6 +68,8 @@
     if (a.kind === 'walkin') return 'Walked in';
     if (a.bookedBy === 'chp') return 'Community health promoter';
     if (a.bookedBy === 'reception') return 'Front desk';
+    if (a.channel === 'ussd') return 'USSD menu';
+    if (a.channel === 'whatsapp') return 'WhatsApp';
     return 'Booked online';
   };
 
@@ -200,7 +202,7 @@
       .filter((r) => r.value > 0 || svcFilter === 'all').sort((a, b) => b.value - a.value);
     const waitByService = AS.services().map((s) => ({ label: svcName(s.id), value: mean(list.filter((a) => a.serviceId === s.id).map(waitOf).filter((w) => w != null)) }))
       .filter((r) => r.value != null).sort((a, b) => b.value - a.value);
-    const howNames = ['Booked online', 'Front desk', 'Community health promoter', 'Walked in'];
+    const howNames = ['Booked online', 'USSD menu', 'WhatsApp', 'Front desk', 'Community health promoter', 'Walked in'];
     const how = howNames.map((label) => ({ label, value: live.filter((a) => HOW(a) === label).length }));
     const outNames = ['Seen', 'With clinician', 'Waiting', 'Not arrived yet', 'Missed', 'Cancelled'];
     const outcomes = outNames.map((label) => ({ label, value: list.filter((a) => OUTCOME(a) === label).length }));
