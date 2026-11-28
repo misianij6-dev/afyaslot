@@ -61,8 +61,9 @@ To start fresh between usability-test participants, sign in as the administrator
 
 ## Design
 
-- **Colour, 60-30-10:** ashy white for surfaces and cards (60%), navy blue for structure such as the sidebar, dark bands, selected days and times and the queue ticket (30%), and emerald for actions and "you", such as main buttons, the page you are on and your place in the queue (10%). Red and amber appear only where they mean danger or a warning. All text meets WCAG 2.2 AA contrast.
-- **Type:** Source Sans 3, a humanist sans in the tradition of hospital signage, self-hosted (29 KB).
+- **A sibling of [Afya Outlook](https://afya-outlook.onrender.com):** the same paper grounds, serif headings, square corners, hairline borders, double-rule bars and tile logo, with navy as AfyaSlot's own colour.
+- **Colour, 60-30-10:** warm paper for grounds and panels (60%), navy blue for structure such as the sidebar, dark bands, selected days and times and the queue ticket (30%), and emerald for actions and "you", such as main buttons, the page you are on and your place in the queue (10%). Red and amber appear only where they mean danger or a warning. All text meets WCAG 2.2 AA contrast.
+- **Type:** Public Sans for reading and controls, Source Serif 4 for headings, as in Afya Outlook. Both self-hosted under the SIL Open Font Licence.
 - **Motion:** short and quiet (Emil Kowalski's approach): small press feedback, gentle entrances for dialogs and messages, nothing on actions staff repeat all day, and no motion at all when the device asks for reduced motion.
 - **Navigation:** every signed-in screen has the same navy sidebar (pages for your role, who you are, sign out). On phones it opens as a drawer from the Menu button; patients also keep the bottom tab bar. The waiting-room TV has no sidebar.
 - **Home page:** an enterprise product page. The hero shows the product itself (the front desk queue and a patient's queue ticket, drawn in HTML), then the problem, the booking-to-report flow, a tab per role, accessibility, milestones, team and contact.
@@ -70,7 +71,7 @@ To start fresh between usability-test participants, sign in as the administrator
 - **Dropdowns:** one styled field and chevron everywhere. With a mouse, a custom list opens (arrow keys, Home, End, type to jump, Enter, Esc); touch screens keep the phone's own picker.
 - **Dashboard:** light cards like the rest of the app, a live "Right now" band first, then totals and charts. Chart colours checked for lightness, chroma and contrast against their surface; every chart has a hover tooltip and a table view.
 - **Colour tokens:** every colour in the app and the website comes from `public/shared/tokens.css`. The app stylesheet has no raw colour values; the website keeps only navy-tinted shadows and the photo overlay on the sign-in page.
-- **Logo:** a queue ticket holding a clock whose hands form a tick (your time slot, confirmed). All versions are in [public/assets/brand](public/assets/brand): colour and white, horizontal and stacked, app icons and PNGs for documents and posters. Rebuild them with `python tools/make_logo.py public/assets/fonts/source-sans-3-latin.woff2 public/assets/brand` (needs `pip install fonttools brotli`).
+- **Logo:** a navy tile holding an "A" whose crossbar is an emerald time slot, beside "Afya *Slot*" (roman and italic serif) and the line "Clinic appointments", matching Afya Outlook's logo. All versions are in [public/assets/brand](public/assets/brand): colour and white, horizontal and stacked, app icons and PNGs for documents and posters. Rebuild the SVGs with `python tools/make_logo.py public/assets/fonts public/assets/brand` (needs `pip install fonttools brotli`), then the PNGs with `node tools/render_logo.mjs` (needs a Chromium browser started with `--remote-debugging-port=9334`).
 - Tokens for all of this are in [public/shared/tokens.css](public/shared/tokens.css), shared by the website and the app.
 
 ## Database

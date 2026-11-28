@@ -34,7 +34,8 @@ function head(title, description) {
   <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/brand/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
-  <link rel="preload" href="/assets/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="${v('/shared/tokens.css')}">
   <link rel="stylesheet" href="${v('/assets/css/site.css')}">
 </head>`;
@@ -63,9 +64,9 @@ const ICONS = {
 };
 const ico = (name, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
 
-const logo = `<a class="logo" href="/" aria-label="AfyaSlot home"><img src="/assets/img/logo.svg" alt="" width="34" height="34"><span>AfyaSlot</span></a>`;
+const logo = `<a class="logo" href="/" aria-label="AfyaSlot home"><img src="/assets/img/logo.svg" alt="" width="34" height="34"><span class="logo-text"><span class="logo-name">Afya <i>Slot</i></span><span class="logo-sub">Clinic appointments</span></span></a>`;
 // White version for dark backgrounds (footer, sign-in photo)
-const logoReversed = `<a class="logo" href="/" aria-label="AfyaSlot home"><img src="/assets/brand/afyaslot-mark-reversed.svg" alt="" width="34" height="34"><span>AfyaSlot</span></a>`;
+const logoReversed = `<a class="logo" href="/" aria-label="AfyaSlot home"><img src="/assets/brand/afyaslot-mark-reversed.svg" alt="" width="34" height="34"><span class="logo-text"><span class="logo-name">Afya <i>Slot</i></span><span class="logo-sub">Clinic appointments</span></span></a>`;
 
 /* Links open in the preview panel (assets/js/viewer.js) instead of leaving AfyaSlot:
    our own reports and slides render in the page, other sites show live or as a summary. */
@@ -117,7 +118,7 @@ function siteHeader(page, signedIn) {
       <div class="head-actions">
         <a class="head-projects" href="/projects"${page === 'projects' ? ' aria-current="page"' : ''}>Projects</a>
         ${signedIn ? '' : '<a class="head-signin" href="/signin">Sign in</a>'}
-        ${signedIn ? `<a class="btn btn-sm btn-primary" href="/app/">Open app</a>` : `<a class="btn btn-sm btn-primary" href="/signin" data-book>Book<span class="head-long"> an appointment</span></a>`}
+        ${signedIn ? `<a class="btn btn-sm btn-primary" href="/app/">Open app</a>` : `<a class="btn btn-sm btn-primary" href="/signin" data-book><span>Book<span class="head-long"> an appointment</span></span></a>`}
       </div>
     </div>
   </header>`;
@@ -173,7 +174,7 @@ function teamMarkup(team) {
       <li class="member">
         ${m.photo ? `<img class="member-photo" src="${esc(m.photo)}" alt="Portrait of ${esc(m.name)}" loading="lazy">` : `<span class="member-photo member-initials" aria-hidden="true">${initials(m.name)}</span>`}
         <h3>${esc(m.name)}</h3>
-        <p class="member-role">${esc(m.role)}</p>
+        ${m.role ? `<p class="member-role">${esc(m.role)}</p>` : ''}
         ${m.bio ? `<p class="member-bio">${linkify(m.bio)}</p>` : ''}
         <p class="member-links">${[
           m.email ? `<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : '',

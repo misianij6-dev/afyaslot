@@ -1,4 +1,9 @@
 {
   "intro": "Students in BIT 2305 Human-Computer Interaction.",
-  "members": []
+  "members": [
+    { "name": "Joshua Ogote", "links": [{ "label": "Projects", "href": "/projects#joshua-ogote" }] },
+    { "name": "Johnson Ontweka", "links": [{ "label": "Projects", "href": "/projects#johnson-ontweka" }] },
+    { "name": "Ian Kiprop", "links": [{ "label": "Projects", "href": "/projects#ian-kiprop" }] },
+    { "name": "Geradine Ndunge", "links": [{ "label": "Projects", "href": "/projects#geradine-ndunge" }] }
+  ]
 }

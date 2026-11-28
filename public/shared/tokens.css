@@ -1,47 +1,62 @@
 /* AfyaSlot design tokens, shared by the website and the app.
 
-   Colour follows the 60-30-10 rule:
-   60%  ashy white   neutral canvas and cards, navy-black text
-   30%  navy blue    structure: top bars, dark bands, headings accents, selected days and times, the queue ticket
-   10%  emerald      action and "you": primary buttons, the current tab, today, your place in the queue, success
+   A sibling of Afya Outlook: the same paper grounds, serif headings, square corners and hairline
+   borders, with AfyaSlot's own navy as the main colour.
+   60%  paper        warm grounds and panels, navy-black text
+   30%  navy blue    structure: the sidebar, dark bands, selected days and times, the queue ticket
+   10%  emerald      action and "you": primary buttons, the current page, today, your place in the queue
    Red (danger) and amber (warning) appear only where they carry meaning.
 
-   Contrast (WCAG 2.2 AA, measured): white on navy #153462 12.4:1; white on emerald #047857 5.5:1;
-   navy-black text on ashy white 15.4:1; secondary text 6.8:1; muted text 4.8:1; input borders 3.8:1.
-   Bright emerald #10B981 is only used on navy, with navy text on it (6.5:1), never with white text.
+   Contrast (WCAG 2.2 AA, measured on the paper grounds #F3EDE0 / #FBF8F1 / #EBE3D1):
+   text 13.7:1 and up; secondary text 6.0:1 and up; muted text 5.0:1 and up; input borders 3.3:1 and up;
+   white on navy 12.4:1; white on emerald 5.5:1. Bright emerald #10B981 only sits on navy.
 
-   Type: Source Sans 3, a humanist sans in the clinical tradition of hospital signage (Frutiger, Myriad):
-   calm, very legible at small sizes, good Kiswahili support. One self-hosted variable file, 29 KB.
-   Motion: Emil Kowalski lens. One strong ease-out curve, short durations, nothing on repeated actions. */
+   Type: Public Sans for reading and controls, Source Serif 4 for headings (both as in Afya Outlook,
+   self-hosted, SIL Open Font Licence). Motion: one strong ease-out curve, short durations. */
 
 @font-face {
-  font-family: 'Source Sans 3';
+  font-family: 'Public Sans';
   font-style: normal;
-  font-weight: 400 800;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('/assets/fonts/source-sans-3-latin.woff2') format('woff2');
+  src: url('/assets/fonts/public-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('/assets/fonts/source-serif-4-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: italic;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('/assets/fonts/source-serif-4-latin-italic.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 :root {
-  /* 60: ashy white neutrals */
-  --c-bg: #F0F1ED;
-  --c-surface: #FCFCFA;
-  --c-surface-2: #E6E8E3;
-  --c-line: #D9DCD5;
-  --c-line-strong: #7C8278;   /* 3.9:1 on cards, for input borders */
+  /* 60: paper */
+  --c-bg: #F3EDE0;            /* ground */
+  --c-surface: #FBF8F1;       /* paper: panels and cards */
+  --c-surface-2: #EBE3D1;     /* deep ground: tracks, wells */
+  --c-line: #DDD3BF;
+  --c-line-strong: #857A63;   /* 3.3:1 and up, for input borders */
   --c-text: #0E1A2B;
   --c-text-2: #475467;
-  --c-text-3: #5F6B7A;
+  --c-text-3: #56606C;
 
   /* 30: navy blue */
   --c-brand: #153462;
   --c-brand-hover: #102A50;
   --c-brand-press: #0C2140;
   --c-brand-ink: #0B1F3A;
-  --c-brand-tint: #E8EDF5;
-  --c-brand-tint-2: #C9D5E8;
-
+  --c-brand-tint: #E4E8EE;
+  --c-brand-tint-2: #C7D0DD;
   /* 10: emerald */
   --c-accent: #047857;
   --c-accent-hover: #065F46;
@@ -77,28 +92,29 @@
   --c-danger-tint: #FCEDED;
   --c-danger-ink: #8E1B1B;
 
-  --font: 'Source Sans 3', 'Segoe UI', 'Noto Sans', Roboto, system-ui, -apple-system, sans-serif;
+  --font: 'Public Sans', 'Segoe UI', 'Noto Sans', Roboto, system-ui, -apple-system, sans-serif;
+  --font-display: 'Source Serif 4', Georgia, 'Times New Roman', serif;
   --mono: 'Roboto Mono', 'Cascadia Mono', ui-monospace, Consolas, monospace;
 
-  /* type scale for Source Sans (smaller x-height than most sans, so one step larger) */
-  --fs-xs: .875rem;
-  --fs-sm: .9375rem;
-  --fs-md: 1.0625rem;
-  --fs-body: 1.125rem;
-  --fs-lg: 1.25rem;
-  --fs-xl: 1.5rem;
-  --fs-2xl: 1.875rem;
+  /* type scale (Public Sans)*/
+  --fs-xs: .8125rem;
+  --fs-sm: .875rem;
+  --fs-md: 1rem;
+  --fs-body: 1.0625rem;
+  --fs-lg: 1.1875rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.75rem;
 
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
-  --r-xl: 24px;
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 6px;
+  --r-xl: 8px;
   --r-pill: 999px;
 
-  /* layered shadows instead of heavy borders, tinted navy */
-  --shadow-1: 0 0 0 1px rgba(14, 26, 43, .07), 0 1px 2px rgba(14, 26, 43, .06);
-  --shadow-2: 0 0 0 1px rgba(14, 26, 43, .07), 0 1px 2px rgba(14, 26, 43, .05), 0 8px 20px -8px rgba(14, 26, 43, .18);
-  --shadow-3: 0 0 0 1px rgba(14, 26, 43, .06), 0 16px 40px -12px rgba(14, 26, 43, .32);
+    /* flat panels with hairline borders; only floating things (menus, dialogs) cast a shadow */
+  --shadow-1: 0 0 0 1px var(--c-line), 0 1px 0 rgba(14, 26, 43, .04);
+  --shadow-2: 0 0 0 1px var(--c-line), 0 1px 0 rgba(14, 26, 43, .05), 0 8px 20px -14px rgba(14, 26, 43, .25);
+  --shadow-3: 0 0 0 1px var(--c-line), 0 14px 36px -14px rgba(14, 26, 43, .32), 0 2px 6px -2px rgba(14, 26, 43, .12);
 
   /* one z-index scale; dialogs use the browser's top layer and need none */
   --z-sticky: 10;
