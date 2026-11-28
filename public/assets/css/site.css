@@ -218,6 +218,8 @@ a:hover { color: var(--c-brand-ink); }
 .ms p { color: var(--text-2); margin-top: 2px; font-size: .9375rem; }
 .ms-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; }
 .ms-links a { font-weight: 650; }
+.ms-links .ms-evidence { padding: 2px 10px; border-radius: 4px; background: var(--c-brand-tint); color: var(--c-brand-ink); text-decoration: none; }
+@media (hover: hover) { .ms-links .ms-evidence:hover { background: var(--c-brand-tint-2); } }
 .ms-status { margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: var(--c-bg); color: var(--text-2); font-weight: 650; font-size: .8125rem; white-space: nowrap; }
 .ms-current .ms-status { background: var(--c-accent-tint); color: var(--c-accent-ink); }
 .ms-done .ms-status { background: var(--c-brand-tint); color: var(--c-brand-ink); }

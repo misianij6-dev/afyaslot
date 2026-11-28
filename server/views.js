@@ -154,7 +154,9 @@ function siteFooter(page, signedIn) {
 
 function milestone(m, i) {
   const status = { done: 'Done', current: 'In progress', next: 'Coming up' }[m.status] || 'Coming up';
-  const links = (m.links || []).map((l) => previewLink(l.href, l.label)).join(' ');
+  // the evidence document comes first, named for where the milestone stands
+  const proof = m.evidence ? previewLink(m.evidence, { done: 'How this milestone was met', current: 'Progress so far', next: 'What is planned' }[m.status] || 'What is planned', 'ms-evidence') : '';
+  const links = [proof, ...(m.links || []).map((l) => previewLink(l.href, l.label))].filter(Boolean).join(' ');
   return `<li class="ms ms-${esc(m.status || 'next')}">
       <span class="ms-n" aria-hidden="true">${i + 1}</span>
       <div><h3>${esc(m.title)}</h3><p>${esc(m.summary)}</p>${links ? `<p class="ms-links">${links}</p>` : ''}</div>

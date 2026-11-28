@@ -114,6 +114,7 @@ def table(d, head, rows, widths=None):
         for i, v in enumerate(r):
             cells[i].text = str(v)
     if widths:
+        t.autofit = False  # keep the column widths below instead of auto-fitting
         for row in t.rows:
             for i, w in enumerate(widths):
                 row.cells[i].width = Cm(w)
@@ -184,7 +185,7 @@ d.add_paragraph('Both working alternatives book into the same fair queue. Bookin
 table(d, ['Alternative', 'How to try it', 'What it does'], [
     ['A. Guided web app', f'{SITE} (any browser). Demo patient 0722 000 111, password afyaslot-demo.',
      'Book for yourself or family, see service days, costs and SHA cover, choose a free time, review, confirm; follow the queue; reschedule or cancel with undo.'],
-    ['B. USSD and SMS', 'Africa\'s Talking simulator (developers.africastalking.com/simulator): dial the team\'s sandbox code. Set-up: docs/channels-setup.md in the repository.',
+    ['B. USSD and SMS', 'In the Africa\'s Talking sandbox, a free test environment: open developers.africastalking.com/simulator and dial *384*0086#. It works in the simulator, not from a real phone. Guide: "How to use the USSD menu (sandbox)" on milestone 3.',
      'Menu by number: book (new callers give name and year of birth, consent before confirming), my appointments and cancel, place in the queue, English or Kiswahili, 0 back. SMS confirmation and an evening reminder; text QUEUE, NEXT or CANCEL <ref>.'],
 ], widths=[3.5, 5.5, 8])
 
@@ -237,6 +238,122 @@ table(d, ['#', 'Statement', '1', '2', '3', '4', '5'], [[str(i + 1), s, '☐', '�
 d.add_paragraph('Scoring: for odd-numbered statements subtract 1 from the answer; for even-numbered statements subtract the answer from 5. Add the ten results and multiply by 2.5 to get a score from 0 to 100. Our target is 70 or more (UR-05). Report the mean and the range across participants.')
 callout(d, 'To complete in Part 5', 'Results per task (success rate, mean time, errors), SUS scores, the problems found with severity and quotes, and the changes made, with before-and-after screens.')
 d.save(os.path.join(OUT, 'part-4-prototype-and-evaluation-plan.docx'))
+
+# ======================================================================================
+# How to use the USSD menu (Africa's Talking sandbox)
+# ======================================================================================
+USSD_CODE = '*384*0086#'
+d = base()
+cover(d, 'USSD guide', 'How to use the USSD menu',
+      'Design alternative B lets anyone book, check and cancel appointments by dialling a code, with SMS confirmations. It runs on the same clinic data as the web app.')
+callout(d, 'This runs in the Africa\'s Talking sandbox', [
+    'The sandbox is Africa\'s Talking\'s free test environment. The code works in their phone simulator in a web browser, not from the dialler of a real phone, and SMS arrive in the simulator\'s inbox, not on a real phone.',
+    'Everything behind it is real: the menus come from our live server and bookings join the clinic\'s real queue. Running the code on real SIM cards would need a paid USSD service code from Africa\'s Talking.'], fill='E4E8EE')
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Try it in five steps')
+for i, step in enumerate([
+        'Open the simulator: https://developers.africastalking.com/simulator',
+        'Type a Kenyan phone number, for example +254712345678, and press Launch.',
+        'Choose USSD and dial ' + USSD_CODE + ' (the AfyaSlot sandbox channel).',
+        'Press 1 to book. New callers type their name and year of birth, then choose a service, a day and a time, and press 1 to confirm.',
+        'Open SMS in the simulator to see the confirmation. Text QUEUE, NEXT or CANCEL and the reference to get replies.'], 1):
+    d.add_paragraph(f'{i}.  {step}', style=sty(d, 'List Paragraph'))
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('The menu')
+table(d, ['Key', 'What it does'], [
+    ['1', 'Book an appointment: who it is for, service, day (with how many free times), time, then a consent and confirm screen. An SMS confirmation follows.'],
+    ['2', 'My appointments: the next three, each with a Cancel option (changes close 2 hours before).'],
+    ['3', 'My place in the queue: your number and the expected wait on the day, or a reminder to check in.'],
+    ['4', 'Kiswahili or English for the rest of the session.'],
+    ['0 / 00', '0 goes back one screen; 00 returns to the start.'],
+], widths=[2.5, 14.5])
+d.add_paragraph('The first screen also says "Emergency? Call 999." so that nobody uses booking for an emergency (requirement CR-04). The evening before an appointment, booked patients get an SMS reminder.')
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Where bookings appear')
+d.add_paragraph('USSD bookings appear at the front desk (sign in as reception@afyaslot.demo, password afyaslot-demo) under "Arriving soon" with a "Booked by USSD" tag, and in the dashboard\'s "How patients came" chart. The administrator\'s Testing tools page shows each USSD session and SMS as it happens.')
+d.save(os.path.join(OUT, 'ussd-how-to-sandbox.docx'))
+
+
+# ======================================================================================
+# How each milestone was met (one short evidence document per milestone)
+# ======================================================================================
+STATUS = {'done': 'Done', 'current': 'In progress', 'next': 'Coming up'}
+
+
+def evidence(n, title, status, intro, delivered, links, todo):
+    d = base()
+    cover(d, f'Milestone {n}', title, intro)
+    callout(d, f'Status: {STATUS[status]}', {'done': 'Everything this milestone needs is in place; the evidence is listed below.',
+                                            'current': 'The parts listed under "Done so far" exist and can be checked. The parts under "Still to do" need the team\'s own work with real people.',
+                                            'next': 'This milestone has not started. The section below says what it will contain and what is already prepared for it.'}[status],
+            fill={'done': 'E3F5EE', 'current': 'FDF3DC', 'next': 'E4E8EE'}[status])
+    d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Done so far' if status != 'done' else 'What was delivered')
+    if delivered:
+        bullets(d, delivered)
+    else:
+        d.add_paragraph('Nothing yet.')
+    if links:
+        d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Where to check it')
+        table(d, ['Evidence', 'Where'], links, widths=[6, 11])
+    if todo:
+        d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Still to do')
+        bullets(d, todo)
+    d.save(os.path.join(OUT, f'milestone-{n}-evidence.docx'))
+
+
+evidence(1, 'Website and group identity', 'done',
+         'The project website, the group\'s identity, the team and a summary of the problem (Part 1).',
+         ['A live website with the product, the problem, how it works, accessibility, milestones, team, projects and a contact form.',
+          'A group identity: the AfyaSlot logo, one colour palette and type system shared by the website and the prototype (WR-08).',
+          'The team section with all four members, and a Projects page listing each member\'s projects.',
+          'Every milestone document opens inside the site in a preview panel, with a download button (WR-04).',
+          'Accessible and responsive: colour contrast checked against WCAG 2.2 AA, keyboard navigation, headings, and layouts for phones (WR-06, WR-07).'],
+         [['Website', SITE], ['Team and projects', SITE + '/#team and ' + SITE + '/projects'], ['Problem summary', SITE + '/#product']],
+         ['Add each member\'s role and email address, and optionally a photo, to the team section (WR-02 asks for them).'])
+
+evidence(2, 'Problem domain investigation', 'current',
+         'Users, tasks, domain, technology review and requirements (Part 2).',
+         ['A report draft covering the problem space, user analysis, task analysis, domain analysis, technology review and 50 classified and prioritised requirements, with a problem-to-requirement traceability table.',
+          'A research plan with the people to recruit, a consent script, an interview guide and an observation checklist, ready to use.'],
+         [['Report draft and research plan', 'Milestone 2 → "Report draft and research plan"']],
+         ['Interview 6–8 people who match the personas, and observe a clinic waiting area (with permission).',
+          'Fill in the shaded "To complete after the fieldwork" boxes: participants, what was confirmed or changed, rewritten personas and changed requirements.'])
+
+evidence(3, 'Three design alternatives', 'current',
+         'Three genuinely different designs compared against design principles, and Poster session 1 (Part 3).',
+         ['Three designs with different interaction styles: A, a guided web app (direct manipulation); B, a USSD and SMS menu (menu selection); C, a WhatsApp assistant (conversation).',
+          'A scored comparison against eight design principles: A 35, B 27 and C 25 out of 40, with A selected and B kept as a supporting channel.',
+          'A and B are built and working on the same clinic data. B runs in the Africa\'s Talking sandbox (dial ' + USSD_CODE + ' in their simulator). C was designed and scored but not built, because Meta\'s WhatsApp API could not be set up for the project.',
+          'A poster for Poster session 1, and a heuristic evaluation form for evaluators from other groups.'],
+         [['Design alternatives report', 'Milestone 3 → "Design alternatives report"'], ['Poster', 'Milestone 3 → "Poster session 1"'],
+          ['USSD menu (sandbox)', 'Milestone 3 → "How to use the USSD menu (sandbox)"'], ['Web app', SITE + '/signin']],
+         ['Run the heuristic evaluation with 3–5 evaluators from other groups and merge their findings by severity.',
+          'Present the poster at Poster session 1.'])
+
+evidence(4, 'Prototype and evaluation plan', 'done',
+         'A working prototype of the selected design and the plan for testing it with real users (Part 4).',
+         ['A working prototype of Alternative A, well beyond the five required screens: booking for yourself or family, service information, day and time choice, review and confirmation, queue status, rescheduling, cancelling with undo, and help with a call-back request.',
+          'The required paths: the main success path, two error and recovery paths (a time that was just taken, a wrong entry), a change path and an escalation path.',
+          'Visible feedback throughout: named booking steps, a summary bar, loading indicators, confirmation and error messages.',
+          'Staff screens for the front desk, clinicians, community health promoters and administrators, with a live dashboard.',
+          'An evaluation plan with aims, methods, participants, six test tasks with success criteria, and a test kit: consent form, facilitator script, observation sheet and the SUS questionnaire with scoring.',
+          'Testing tools for facilitators: reset the demo data between participants and trigger the "time just taken" error on demand.'],
+         [['Prototype', SITE + '/signin (demo patient 0722 000 111, password afyaslot-demo)'], ['Evaluation plan and test kit', 'Milestone 4 → "Evaluation plan and test kit"']],
+         [])
+
+evidence(5, 'Evaluation and redesign', 'next',
+         'Heuristic evaluation, think-aloud usability tests and SUS scores, and what was changed as a result (Part 5).',
+         ['The test kit from milestone 4 is ready: consent form, facilitator script, six task cards, observation sheet and the SUS questionnaire.',
+          'The Testing tools page can reset the data between participants and trigger the recovery task.'],
+         [['Test kit', 'Milestone 4 → "Evaluation plan and test kit"']],
+         ['Run think-aloud tests with 6–8 participants who match the personas.',
+          'Score SUS for each participant (target 70 or more) and record task success, time and errors.',
+          'List every problem with its severity, fix all severity 3–4 problems, and show before-and-after screens for the top five changes.',
+          'Re-test the changed screens with at least 2 new participants.'])
+
+evidence(6, 'Final prototype and presentation', 'next',
+         'The improved prototype with before-and-after evidence, the final presentation and Poster session 2 (Part 6).',
+         [],
+         [],
+         ['Apply the changes from milestone 5 to the prototype.',
+          'Prepare the final presentation and Poster session 2 with before-and-after evidence.'])
 
 # ======================================================================================
 # Poster session 1 (A1 portrait)

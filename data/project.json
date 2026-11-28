@@ -5,7 +5,8 @@
       "title": "Website and group identity",
       "summary": "This site, our team and a summary of the problem.",
       "status": "done",
-      "links": []
+      "links": [],
+      "evidence": "/docs/milestone-1-evidence.docx"
     },
     {
       "title": "Problem domain investigation",
@@ -16,11 +17,12 @@
           "label": "Report draft and research plan",
           "href": "/docs/part-2-problem-domain-investigation.docx"
         }
-      ]
+      ],
+      "evidence": "/docs/milestone-2-evidence.docx"
     },
     {
       "title": "Three design alternatives",
-      "summary": "A guided web app and a USSD and SMS menu, both working on the same clinic data, compared against design principles with a third design, a WhatsApp assistant. Poster session 1.",
+      "summary": "A guided web app and a USSD and SMS menu, both working on the same clinic data, compared against design principles with a third design, a WhatsApp assistant. The USSD menu runs in the Africa's Talking sandbox: dial *384*0086# in their web simulator. Poster session 1.",
       "status": "current",
       "links": [
         {
@@ -30,8 +32,13 @@
         {
           "label": "Poster session 1",
           "href": "/docs/poster-session-1.pptx"
+        },
+        {
+          "label": "How to use the USSD menu (sandbox)",
+          "href": "/docs/ussd-how-to-sandbox.docx"
         }
-      ]
+      ],
+      "evidence": "/docs/milestone-3-evidence.docx"
     },
     {
       "title": "Prototype and evaluation plan",
@@ -46,19 +53,22 @@
           "label": "Evaluation plan and test kit",
           "href": "/docs/part-4-prototype-and-evaluation-plan.docx"
         }
-      ]
+      ],
+      "evidence": "/docs/milestone-4-evidence.docx"
     },
     {
       "title": "Evaluation and redesign",
       "summary": "Heuristic evaluation, think-aloud usability tests and SUS scores, and what we changed as a result.",
       "status": "next",
-      "links": []
+      "links": [],
+      "evidence": "/docs/milestone-5-evidence.docx"
     },
     {
       "title": "Final prototype and presentation",
       "summary": "The improved prototype with before-and-after evidence. Poster session 2.",
       "status": "next",
-      "links": []
+      "links": [],
+      "evidence": "/docs/milestone-6-evidence.docx"
     }
   ]
 }
