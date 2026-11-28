@@ -11,14 +11,6 @@ const img = (name, alt, sizes, cls, eager) => `<img class="${cls || ''}" src="/a
   srcset="/assets/img/${name}-800.webp 800w, /assets/img/${name}-1600.webp 1600w" sizes="${sizes}"
   alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 
-const CREDITS = [
-  ['Children\'s ward and newborn nursery', 'Speak Media Uganda', 'Pexels', 'https://www.pexels.com/photo/nurse-caring-for-child-in-hospital-setting-34185202/'],
-  ['Nurses', 'Abdulkadir Muhammad Sani', 'Pexels', 'https://www.pexels.com/photo/group-of-african-nurses-in-uniform-and-hijab-34605560/'],
-  ['Woman with a smartphone', 'Vitaly Gariev', 'Unsplash', 'https://unsplash.com/photos/q3FhJGKvRqM'],
-  ['Nairobi', 'Michael Njoroge', 'Unsplash', 'https://unsplash.com/photos/H1Z6DxyVYbE'],
-  ['Clinician with a patient', 'National Cancer Institute', 'Unsplash', 'https://unsplash.com/photos/bM4MXYPY61U'],
-];
-
 function head(title, description) {
   return `<!doctype html>
 <html lang="en">
@@ -31,9 +23,9 @@ function head(title, description) {
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:image" content="/assets/img/ward-1600.webp">
-  <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
-  <link rel="icon" href="/assets/brand/favicon-32.png" type="image/png" sizes="32x32">
-  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+  <link rel="icon" href="${v('/assets/brand/afyaslot-icon.svg')}" type="image/svg+xml">
+  <link rel="icon" href="${v('/assets/brand/favicon-32.png')}" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="${v('/assets/brand/apple-touch-icon.png')}">
   <link rel="preload" href="/assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="${v('/shared/tokens.css')}">
@@ -64,9 +56,9 @@ const ICONS = {
 };
 const ico = (name, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
 
-const logo = `<a class="logo" href="/" aria-label="AfyaSlot home"><img src="/assets/img/logo.svg" alt="" width="34" height="34"><span class="logo-text"><span class="logo-name">Afya <i>Slot</i></span><span class="logo-sub">Clinic appointments</span></span></a>`;
-// White version for dark backgrounds (footer, sign-in photo)
-const logoReversed = `<a class="logo" href="/" aria-label="AfyaSlot home"><img src="/assets/brand/afyaslot-mark-reversed.svg" alt="" width="34" height="34"><span class="logo-text"><span class="logo-name">Afya <i>Slot</i></span><span class="logo-sub">Clinic appointments</span></span></a>`;
+// The team's logo (public/assets/brand, built by tools/make_logo.py). Versioned URLs, so a new logo is never hidden by a cached old one.
+const logo = `<a class="logo" href="/" aria-label="AfyaSlot home"><img src="${v('/assets/brand/afyaslot-lockup.svg')}" alt="" width="148" height="40"></a>`;
+const logoReversed = `<a class="logo" href="/" aria-label="AfyaSlot home"><img src="${v('/assets/brand/afyaslot-lockup-reversed.svg')}" alt="" width="148" height="40"></a>`;
 
 /* Links open in the preview panel (assets/js/viewer.js) instead of leaving AfyaSlot:
    our own reports and slides render in the page, other sites show live or as a summary. */
@@ -134,20 +126,27 @@ function liveLine(st) {
 
 function siteFooter(page, signedIn) {
   const base = page === 'home' ? '' : '/';
+  const col = (title, links) => `<div class="foot-col"><p class="foot-h">${title}</p><ul>${links.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join('')}</ul></div>`;
   return `<footer class="site-foot">
-    <div class="wrap foot-grid">
-      <div>
-        ${logoReversed}
-        <p>Clinic appointments from any phone. A BIT 2305 Human-Computer Interaction group project, 2026.</p>
-        <p class="small">Mwangaza Health Centre and its phone number are fictional.</p>
+    <div class="wrap">
+      <div class="foot-top">
+        <div class="foot-brand">
+          ${logoReversed}
+          <p>Clinic appointment booking and one fair queue for outpatient clinics, in English and Kiswahili.</p>
+          <div class="foot-cta">
+            ${signedIn ? '<a class="btn btn-sm btn-primary" href="/app/">Open the app</a>' : '<a class="btn btn-sm btn-primary" href="/signin" data-book>Book an appointment</a>'}
+            <a class="btn btn-sm btn-ondark" href="/signin#staff">Staff sign in</a>
+          </div>
+        </div>
+        <nav class="foot-cols" aria-label="Footer">
+          ${col('Product', [[base + '#product', 'How it works'], [base + '#roles', 'Roles'], [base + '#inclusion', 'Accessibility']])}
+          ${col('Project', [[base + '#project', 'Milestones'], [base + '#team', 'Team'], ['/projects', 'Projects']])}
+          ${col('Get started', [['/signin', 'Sign in'], ['/signin#register', 'Create an account'], [base + '#contact', 'Contact us']])}
+        </nav>
       </div>
-      <div>
-        <p class="foot-h">Explore</p>
-        <ul class="foot-links"><li><a href="${base}#product">Product</a></li><li><a href="${base}#how">How it works</a></li><li><a href="${base}#clinics">For clinics</a></li><li><a href="${base}#project">Milestones</a></li><li><a href="/projects">Projects</a></li><li><a href="${base}#contact">Contact</a></li><li>${signedIn ? '<a href="/app/">Open the app</a>' : '<a href="/signin">Sign in</a>'}</li></ul>
-      </div>
-      <div>
-        <p class="foot-h">Photographs</p>
-        <ul class="foot-links credits">${CREDITS.map(([what, who, site, href]) => `<li>${previewLink(href, what)}: ${esc(who)}, ${site}</li>`).join('')}</ul>
+      <div class="foot-bottom">
+        <p>© 2026 AfyaSlot. A BIT 2305 Human-Computer Interaction group project.</p>
+        <p>Mwangaza Health Centre and its phone number are fictional. In an emergency, call 999 or 112.</p>
       </div>
     </div>
   </footer>`;
@@ -191,7 +190,7 @@ function heroProduct() {
   const row = (ticket, name, meta, pill, cls) => `<li class="q-row"><span class="q-ticket">${ticket}</span><span class="q-who"><b>${name}</b><span>${meta}</span></span><span class="q-pill ${cls}">${pill}</span></li>`;
   return `<figure class="hero-product">
           <div class="ui-window">
-            <div class="ui-bar"><span class="ui-brand"><img src="/assets/brand/afyaslot-mark-reversed.svg" alt="" width="18" height="18"> Front desk</span><span class="ui-clock">Tue 3 Dec, 10:24</span></div>
+            <div class="ui-bar"><span class="ui-brand"><img src="${v('/assets/brand/afyaslot-icon.svg')}" alt="" width="20" height="20"> Front desk</span><span class="ui-clock">Tue 3 Dec, 10:24</span></div>
             <div class="ui-body">
               <div class="ui-side" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span></div>
               <div class="ui-cols">
@@ -549,4 +548,4 @@ function notFound() {
 <body class="simple-page"><main class="wrap simple"><h1>This page does not exist</h1><p>The link may be old or mistyped.</p><p><a class="btn btn-primary" href="/">Go to the home page</a></p></main></body></html>`;
 }
 
-module.exports = { home, signin, projects, notFound, esc, BUILD, CREDITS };
+module.exports = { home, signin, projects, notFound, esc, BUILD };

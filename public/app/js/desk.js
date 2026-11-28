@@ -329,7 +329,7 @@
     const next = AS.waiting().slice(0, 6);
     return h('div', { class: 'tv' },
       h('header', { class: 'tv-head' },
-        h('span', { class: 'tv-brand' }, h('img', { src: '/app/icon.svg', alt: '', width: 40, height: 40 }), AS.CLINIC.name),
+        h('span', { class: 'tv-brand' }, h('img', { src: AS.asset('/assets/brand/afyaslot-icon.svg'), alt: '', width: 48, height: 48 }), AS.CLINIC.name),
         h('span', { class: 'tv-clock' }, AS.fmtClock(new Date()))),
       h('main', { class: 'tv-main' },
         h('section', { class: 'tv-now', 'aria-labelledby': 'tv-now-h' },

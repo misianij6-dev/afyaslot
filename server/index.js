@@ -85,7 +85,7 @@ app.get('/signin', (req, res) => {
 // The app shell, with every script and stylesheet URL tagged with this build's version, so a new deploy
 // can never mix with code a browser cached from an older one (that caused a sign-in loop once).
 const APP_SHELL = fs.readFileSync(path.join(PUBLIC, 'app', 'index.html'), 'utf8')
-  .replace(/(src|href)="(\/[^"?]+\.(?:js|css|webmanifest))"/g, `$1="$2?v=${views.BUILD}"`);
+  .replace(/(src|href)="(\/[^"?]+\.(?:js|css|webmanifest|svg|png))"/g, `$1="$2?v=${views.BUILD}"`);
 const appShell = (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.type('html').send(APP_SHELL);
@@ -125,7 +125,7 @@ app.get('/api/stats', (req, res) => { res.set('Cache-Control', 'no-store'); res.
 app.get('/api/link-preview', async (req, res) => {
   if (auth.limited('preview:' + req.ip, 60, 5 * 60000)) return res.status(429).json({ error: { code: 'too_many', message: 'Too many previews. Wait a minute, then try again.' } });
   const data = await linkPreview.preview(String(req.query.url || ''), {
-    team: readJson('team.json', { members: [] }), project: readJson('project.json', { milestones: [] }), credits: views.CREDITS,
+    team: readJson('team.json', { members: [] }), project: readJson('project.json', { milestones: [] }),
   }).catch(() => undefined);
   if (data === null) return res.status(404).json({ error: { code: 'not_listed', message: 'Only links shown on AfyaSlot can be previewed.' } });
   if (!data) return res.status(502).json({ error: { code: 'unreachable', message: 'This page could not be reached right now.' } });

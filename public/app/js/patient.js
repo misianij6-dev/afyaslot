@@ -28,8 +28,7 @@
   }
 
   AS.brand = () => h('span', { class: 'brand' },
-    h('img', { src: 'icon.svg', alt: '', width: 28, height: 28 }),
-    h('span', { class: 'brand-name' }, 'Afya ', h('i', null, 'Slot')));
+    h('img', { src: AS.asset('/assets/brand/afyaslot-lockup.svg'), alt: 'AfyaSlot', width: 117, height: 32 }));
 
   /** Named steps, so people see what is done and what comes next (feedforward), not just "2 of 4". */
   function progress(step) {

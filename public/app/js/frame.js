@@ -39,8 +39,8 @@
     return [
       h('div', { class: 'sb-head' },
         h('a', { class: 'sb-brand', href: '#/' + s.home, onclick: done },
-          h('img', { src: '/assets/brand/afyaslot-mark-reversed.svg', alt: '', width: 32, height: 32 }),
-          h('span', { class: 'sb-brand-text' }, h('strong', null, 'Afya ', h('i', null, 'Slot')), h('span', null, AS.CLINIC.name))),
+          h('img', { class: 'sb-lockup', src: AS.asset('/assets/brand/afyaslot-lockup-reversed.svg'), alt: 'AfyaSlot', width: 132, height: 36 }),
+          h('span', { class: 'sb-clinic' }, AS.CLINIC.name)),
         close ? h('button', { class: 'sb-close', type: 'button', 'aria-label': AS.t('close_menu'), onclick: close }, I('x')) : null),
       h('nav', { class: 'sb-nav', 'aria-label': isPatient() ? AS.t('menu') : 'Your services' },
         h('ul', null, items().map((it) => h('li', null, h('a', {
@@ -88,7 +88,7 @@
     // Patient screens have their own top bar with the Menu button; staff and wide pages get a slim navy one.
     const bar = layout === 'app' ? null : h('div', { class: 'mbar' },
       h('a', { class: 'mbar-brand', href: '#/' + AS.session.home },
-        h('img', { src: '/assets/brand/afyaslot-mark-reversed.svg', alt: '', width: 28, height: 28 }), h('span', null, 'Afya ', h('i', null, 'Slot'))),
+        h('img', { src: AS.asset('/assets/brand/afyaslot-lockup-reversed.svg'), alt: 'AfyaSlot', width: 117, height: 32 })),
       AS.menuButton());
     return h('div', { class: 'frame frame-' + layout },
       h('div', { class: 'sidebar' }, panel(null)),

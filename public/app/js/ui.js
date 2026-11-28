@@ -86,6 +86,10 @@
     return s;
   };
 
+  // the build version the server stamped on this script's URL, so app images are never stale
+  const VER = (document.currentScript && document.currentScript.src.split('?')[1]) || '';
+  AS.asset = (url) => (VER ? url + '?' + VER : url);
+
   AS.vh = (text) => h('span', { class: 'vh' }, text); // visually hidden
 
   /* ---------- dropdowns ----------
