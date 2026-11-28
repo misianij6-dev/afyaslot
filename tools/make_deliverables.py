@@ -501,11 +501,11 @@ evidence(1, 'Website and group identity', 'done',
          'The project website, the group\'s identity, the team and a summary of the problem (Part 1).',
          ['A live website with the product, the problem, how it works, accessibility, milestones, team, projects and a contact form.',
           'A group identity: the AfyaSlot logo, one colour palette and type system shared by the website and the prototype (WR-08).',
-          'The team section with all four members, each with a full profile from their CV (email, education, certifications, skills) that opens in the page. A Projects page lists each member\'s projects.',
+          'The team section with all four members and their roles (project and design lead, technical lead, research and requirements lead, evaluation and data lead), each with a full profile from their CV (email, education, certifications, skills) that opens in the page. A Projects page lists each member\'s projects (WR-02, WR-03).',
           'Every milestone document opens inside the site in a preview panel, with a download button (WR-04).',
           'Accessible and responsive: colour contrast checked against WCAG 2.2 AA, keyboard navigation, headings, and layouts for phones (WR-06, WR-07).'],
          [['Website', SITE], ['Team and projects', SITE + '/#team and ' + SITE + '/projects'], ['Problem summary', SITE + '/#product']],
-         ['Add each member\'s project role (WR-02).'])
+         [])
 
 evidence(2, 'Problem domain investigation', 'done',
          'Users, tasks, domain, technology review and requirements (Part 2).',
@@ -580,6 +580,13 @@ callout(d, 'The problem we solve', [
     'Phone lines are busy at opening time, nobody sends reminders, and changing an appointment means another trip.',
     'Existing booking sites are slow, English-only and hard to read, which leaves out older patients and people with low vision.',
     'Front-desk staff juggle paper registers, walk-ins and calls at once.'], fill='E4E8EE')
+H2('The team and roles')
+table(d, ['Member', 'Role', 'Owns', 'Presents'], [
+    ['Joshua Ogote', 'Project lead and design lead', 'The plan and milestones, the two design alternatives, the prototype\'s screens, the website and the final presentation', 'The designs and the live demo'],
+    ['Johnson Ontweka', 'Technical lead, systems and integration', 'The server and its APIs, hosting on Render and Aiven, the Africa\'s Talking USSD and SMS integration', 'How it is built, and the USSD menu'],
+    ['Geradine Ndunge', 'Research and requirements lead', 'User research and personas, the 50 requirements, privacy and ethics; coordinates the peer heuristic evaluation', 'The problem and the users'],
+    ['Ian Kiprop', 'Evaluation and data lead', 'Usability tests, SUS analysis, the Research page, the MySQL data model and the dashboard', 'The evaluation and the changes'],
+], widths=[3, 3.6, 6.8, 3.6])
 
 H1('2. Who uses it')
 table(d, ['User', 'What they do in AfyaSlot'], [
@@ -657,11 +664,11 @@ bullets(d, [
 H1('7. How to pitch it to the lecturer')
 H2('A five-minute structure')
 table(d, ['Time', 'What to say or show'], [
-    ['0:00–0:45', 'The problem, in one story: a mother arrives at 6 a.m. with a sick child and waits until noon without knowing when she will be seen.'],
-    ['0:45–1:30', 'Who we designed for: patients and caregivers, older adults, people on basic phones, and the clinic team. Say how the research was planned, and that the study is simulated because participants could not be recruited.'],
-    ['1:30–2:15', 'The two design alternatives and why we chose the web app (35 against 27 of 40), keeping USSD and SMS for people without data.'],
-    ['2:15–4:15', 'Live demo: a patient books on the phone screen; the booking appears on the receptionist\'s screen; check in; the queue position updates; then dial the USSD code in the simulator.'],
-    ['4:15–5:00', 'Evaluation and redesign: the method (think-aloud tests, SUS, peer heuristic evaluation), what the simulated study pointed to, and the three real changes with before-and-after screens. Close with next steps.'],
+    ['0:00–0:45', 'Geradine. The problem, in one story: a mother arrives at 6 a.m. with a sick child and waits until noon without knowing when she will be seen.'],
+    ['0:45–1:30', 'Geradine. Who we designed for: patients and caregivers, older adults, people on basic phones, and the clinic team. Say how the research was planned, and that the study is simulated because participants could not be recruited.'],
+    ['1:30–2:15', 'Joshua. The two design alternatives and why we chose the web app (35 against 27 of 40), keeping USSD and SMS for people without data.'],
+    ['2:15–4:15', 'Joshua, then Johnson for USSD. Live demo: a patient books on the phone screen; the booking appears on the receptionist\'s screen; check in; the queue position updates; then dial the USSD code in the simulator.'],
+    ['4:15–5:00', 'Ian. Evaluation and redesign: the method (think-aloud tests, SUS, peer heuristic evaluation), what the simulated study pointed to, and the three real changes with before-and-after screens. Close with next steps.'],
 ], widths=[2.5, 14.5])
 H2('Likely questions, and honest answers')
 table(d, ['Question', 'Answer'], [
@@ -676,13 +683,12 @@ H2('Tips')
 bullets(d, ['Lead with the user\'s problem, not the technology.',
             'Show one complete journey live rather than many screens.',
             'Be open that the study is simulated, before anyone asks; it is stated in every document.',
-            'Divide the talk: one person on the problem and users, one on the designs, one on the demo, one on HCI quality and next steps.'])
+            'Each presenter covers the part they own (see "The team and roles"), so every question goes to the person who knows the answer.'])
 
 H1('8. Limitations and next steps')
 bullets(d, ['The interviews, peer heuristic evaluation and usability tests are simulated; the next step is to run them with real people using the Research page, and replace the simulated data.',
             'Kiswahili text is a draft to be checked with native speakers.',
             'USSD runs in the sandbox only; SMS go to the simulator.',
-            "Each member's project role is still to be added to the website.",
             'Logged usability problems not yet fixed: a Text size hint for older adults, Change appointment next to Book, later times and moving appointments in USSD.'])
 
 os.makedirs(os.path.join(ROOT, 'docs'), exist_ok=True)

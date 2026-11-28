@@ -3,6 +3,7 @@
   "members": [
     {
       "name": "Joshua Ogote",
+      "role": "Project lead and design lead",
       "links": [
         {
           "label": "Projects",
@@ -12,6 +13,10 @@
       "bio": "Information Technology student at Jomo Kenyatta University of Agriculture and Technology (JKUAT), expected to graduate in late 2027. Grounded in networking, programming, databases and project management, with a strong drive to use technology to solve real problems. Looking for an attachment or entry-level role in IT support, software development or engineering, systems analysis, database administration or network architecture.",
       "email": "ogotej@gmail.com",
       "details": [
+        {
+          "label": "In AfyaSlot",
+          "text": "Leads the plan and milestones, the two design alternatives, the prototype's screens, the website and the final presentation."
+        },
         {
           "label": "Education",
           "text": "BSc Information Technology, JKUAT, Juja (expected late 2027). Coursework: programming, advanced and application programming, database systems, computer networks, web development, operating systems."
@@ -36,6 +41,7 @@
     },
     {
       "name": "Johnson Ontweka",
+      "role": "Technical lead, systems and integration",
       "links": [
         {
           "label": "Projects",
@@ -45,6 +51,10 @@
       "bio": "Aspiring cloud engineer and Bachelor of Science in Information Technology student at Jomo Kenyatta University of Agriculture and Technology (JKUAT), expected to graduate in 2027. Grounded in computer networking, Linux administration, cybersecurity, software development and database management, with hands-on experience configuring network services and building backend applications. Currently building expertise in Amazon Web Services and seeking an AWS cloud engineering internship.",
       "email": "ontwekajohnson502@gmail.com",
       "details": [
+        {
+          "label": "In AfyaSlot",
+          "text": "Owns the server and its APIs, hosting on Render and Aiven, and the Africa's Talking USSD and SMS integration (design alternative B)."
+        },
         {
           "label": "Focus",
           "text": "Cloud computing, IT infrastructure, networking and cybersecurity. Learning AWS: EC2, S3, IAM, VPC and Lambda."
@@ -69,6 +79,7 @@
     },
     {
       "name": "Ian Kiprop",
+      "role": "Evaluation and data lead",
       "links": [
         {
           "label": "Projects",
@@ -78,6 +89,10 @@
       "bio": "Junior data engineer and Bachelor of Information Technology student at Jomo Kenyatta University of Agriculture and Technology (JKUAT), 2023 to 2027. During a data engineering internship at Bandabet he built and debugged production ETL pipelines that deliver automated reports across five African markets, and helped stabilise a self-hosted data lakehouse. Skilled in Python, SQL and pipeline orchestration, with a strong foundation in Linux administration, networking and cybersecurity.",
       "email": "iankipsang77@gmail.com",
       "details": [
+        {
+          "label": "In AfyaSlot",
+          "text": "Owns the usability tests, SUS scoring and analysis, the Research page, the MySQL data model and the administrator's dashboard."
+        },
         {
           "label": "Experience",
           "text": "Data Engineering Intern, Bandabet (June to September 2026): Python pipelines orchestrated with Prefect, reporting to Slack and Excel for Kenya, Uganda, Malawi, Zambia and Nigeria; fixed silent failures in report delivery and parameterised SQL; replaced a manual daily reporting workflow with an automated PostgreSQL pipeline."
@@ -102,6 +117,7 @@
     },
     {
       "name": "Geradine Ndunge",
+      "role": "Research and requirements lead",
       "links": [
         {
           "label": "Projects",
@@ -111,6 +127,10 @@
       "bio": "Third-year Bachelor of Science in Information Technology student at Jomo Kenyatta University of Agriculture and Technology (JKUAT), expected to graduate in 2027, specialising in networking and cybersecurity. HCIA Datacom certified, with cybersecurity training from Cisco and ALX. Passionate about securing network infrastructure, analysing threats and supporting enterprise IT systems, and seeking an industrial attachment in telecommunications and information security operations.",
       "email": "ndungegeradine7@gmail.com",
       "details": [
+        {
+          "label": "In AfyaSlot",
+          "text": "Owns the user research (interviews, observation, personas), the requirements, and the privacy and ethics requirements; coordinates the peer heuristic evaluation."
+        },
         {
           "label": "Focus",
           "text": "Networking and cybersecurity; telecommunications infrastructure security."
