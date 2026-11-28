@@ -27,6 +27,16 @@
             "Hibernate",
             "MySQL"
           ]
+        },
+        {
+          "title": "TenApp",
+          "description": "Apartment management for Kenyan apartment blocks: one secure record of rooms, tenancies, rent and repairs in place of notebooks, WhatsApp threads and M-Pesa messages. Owners see occupancy, collections and arrears; caretakers handle maintenance; tenants pay rent by M-Pesa STK Push, download receipts and report issues, with role-based access and an audit trail.",
+          "url": "https://tenapp.alwaysdata.net/",
+          "tags": [
+            "Property management",
+            "M-Pesa",
+            "Web app"
+          ]
         }
       ]
     },
