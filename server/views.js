@@ -53,9 +53,83 @@ function statsMarkup(st) {
     <p class="live-note">Live from ${esc(st.clinicName)}, our demo clinic.</p>`;
 }
 
+/* Links open in the preview panel (assets/js/viewer.js) instead of leaving AfyaSlot:
+   our own reports and slides render in the page, other sites show live or as a summary. */
+const DOC = /\.(docx|pptx|pdf)$/i;
+const docType = (href) => (href.match(DOC) || [])[1].toLowerCase();
+const DOC_LABEL = { docx: 'Word', pptx: 'PowerPoint', pdf: 'PDF' };
+
+function previewLink(href, label, cls) {
+  const c = cls ? ` class="${cls}"` : '';
+  if (DOC.test(href) && href.startsWith('/')) {
+    const t = docType(href);
+    return `<a${c} href="${esc(href)}" data-preview="doc" data-title="${esc(label)}">${esc(label)} <span class="doc-tag doc-${t}">${DOC_LABEL[t]}</span></a>`;
+  }
+  if (/^https?:\/\//i.test(href)) return `<a${c} href="${esc(href)}" data-preview="link" data-title="${esc(label)}">${esc(label)}</a>`;
+  return `<a${c} href="${esc(href)}">${esc(label)}</a>`;
+}
+
+/** Escapes text and turns any web address in it into a preview link (for bios). */
+function linkify(text) {
+  const URL_RE = /https?:\/\/[^\s<>"')]+[^\s<>"').,;:!?]/g;
+  let out = '';
+  let last = 0;
+  for (const m of String(text).matchAll(URL_RE)) {
+    out += esc(text.slice(last, m.index)) + previewLink(m[0], m[0].replace(/^https?:\/\/(www\.)?/, ''));
+    last = m.index + m[0].length;
+  }
+  return out + esc(String(text).slice(last));
+}
+
+const initials = (name) => esc((name || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase());
+
+/** One header for every public page. On the home page the section links are in-page anchors. */
+function siteHeader(page, signedIn) {
+  const base = page === 'home' ? '' : '/';
+  const item = (href, label, current) => `<li><a href="${href}"${current ? ' aria-current="page"' : ''}>${label}</a></li>`;
+  return `<header class="site-head" data-head>
+    <div class="wrap head-row">
+      ${logo}
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          ${item(base + '#product', 'Product')}
+          ${item(base + '#how', 'How it works')}
+          ${item(base + '#project', 'Milestones')}
+          ${item(base + '#team', 'Team')}
+          ${item('/projects', 'Projects', page === 'projects')}
+          ${item(base + '#contact', 'Contact')}
+        </ul>
+      </nav>
+      <a class="head-projects" href="/projects"${page === 'projects' ? ' aria-current="page"' : ''}>Projects</a>
+      ${signedIn ? `<a class="btn btn-sm btn-primary" href="/app/">Open app</a>` : `<a class="btn btn-sm btn-primary" href="/signin">Sign in</a>`}
+    </div>
+  </header>`;
+}
+
+function siteFooter(page, signedIn) {
+  const base = page === 'home' ? '' : '/';
+  return `<footer class="site-foot">
+    <div class="wrap foot-grid">
+      <div>
+        ${logoReversed}
+        <p>Clinic appointments from any phone. A BIT 2305 Human-Computer Interaction group project, 2026.</p>
+        <p class="small">Mwangaza Health Centre and its phone number are fictional.</p>
+      </div>
+      <div>
+        <p class="foot-h">Explore</p>
+        <ul class="foot-links"><li><a href="${base}#product">Product</a></li><li><a href="${base}#how">How it works</a></li><li><a href="${base}#clinics">For clinics</a></li><li><a href="${base}#project">Milestones</a></li><li><a href="/projects">Projects</a></li><li><a href="${base}#contact">Contact</a></li><li>${signedIn ? '<a href="/app/">Open the app</a>' : '<a href="/signin">Sign in</a>'}</li></ul>
+      </div>
+      <div>
+        <p class="foot-h">Photographs</p>
+        <ul class="foot-links credits">${CREDITS.map(([what, who, site, href]) => `<li>${previewLink(href, what)}: ${esc(who)}, ${site}</li>`).join('')}</ul>
+      </div>
+    </div>
+  </footer>`;
+}
+
 function milestone(m, i) {
   const status = { done: 'Done', current: 'In progress', next: 'Coming up' }[m.status] || 'Coming up';
-  const links = (m.links || []).map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join(' ');
+  const links = (m.links || []).map((l) => previewLink(l.href, l.label)).join(' ');
   return `<li class="ms ms-${esc(m.status || 'next')}">
       <span class="ms-n" aria-hidden="true">${i + 1}</span>
       <div><h3>${esc(m.title)}</h3><p>${esc(m.summary)}</p>${links ? `<p class="ms-links">${links}</p>` : ''}</div>
@@ -72,11 +146,15 @@ function teamMarkup(team) {
   }
   return `<ul class="team-grid">${team.members.map((m) => `
       <li class="member" data-reveal>
-        ${m.photo ? `<img class="member-photo" src="${esc(m.photo)}" alt="Portrait of ${esc(m.name)}" loading="lazy">` : `<span class="member-photo member-initials" aria-hidden="true">${esc((m.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join(''))}</span>`}
+        ${m.photo ? `<img class="member-photo" src="${esc(m.photo)}" alt="Portrait of ${esc(m.name)}" loading="lazy">` : `<span class="member-photo member-initials" aria-hidden="true">${initials(m.name)}</span>`}
         <h3>${esc(m.name)}</h3>
         <p class="member-role">${esc(m.role)}</p>
-        ${m.bio ? `<p class="member-bio">${esc(m.bio)}</p>` : ''}
-        <p class="member-links">${m.email ? `<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : ''}${m.profileUrl ? ` <a href="${esc(m.profileUrl)}" rel="noopener">Profile</a>` : ''}</p>
+        ${m.bio ? `<p class="member-bio">${linkify(m.bio)}</p>` : ''}
+        <p class="member-links">${[
+          m.email ? `<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : '',
+          m.profileUrl ? previewLink(m.profileUrl, 'Profile') : '',
+          ...(m.links || []).map((l) => previewLink(l.href, l.label)),
+        ].filter(Boolean).join(' ')}</p>
       </li>`).join('')}
     </ul>`;
 }
@@ -87,22 +165,7 @@ function home({ stats, project, team, me }) {
   return `${head('AfyaSlot: book your clinic appointment online', 'Book a clinic appointment on your smartphone or computer, in English or Kiswahili, and follow your place in the queue on the day.')}
 <body class="home">
   <a class="skip" href="#main">Skip to content</a>
-  <header class="site-head" data-head>
-    <div class="wrap head-row">
-      ${logo}
-      <nav class="site-nav" aria-label="Main">
-        <ul>
-          <li><a href="#product">Product</a></li>
-          <li><a href="#how">How it works</a></li>
-          <li><a href="#clinics">For clinics</a></li>
-          <li><a href="#project">Project</a></li>
-          <li><a href="#team">Team</a></li>
-          <li><a href="#contact">Contact</a></li>
-        </ul>
-      </nav>
-      ${signedIn ? `<a class="btn btn-sm btn-primary" href="/app/">Open app</a>` : `<a class="btn btn-sm btn-primary" href="/signin">Sign in</a>`}
-    </div>
-  </header>
+  ${siteHeader('home', signedIn)}
 
   <main id="main">
     <section class="hero">
@@ -269,24 +332,9 @@ function home({ stats, project, team, me }) {
     </section>
   </main>
 
-  <footer class="site-foot">
-    <div class="wrap foot-grid">
-      <div>
-        ${logoReversed}
-        <p>Clinic appointments from any phone. A BIT 2305 Human-Computer Interaction group project, 2026.</p>
-        <p class="small">Mwangaza Health Centre and its phone number are fictional.</p>
-      </div>
-      <div>
-        <p class="foot-h">Explore</p>
-        <ul class="foot-links"><li><a href="#product">Product</a></li><li><a href="#how">How it works</a></li><li><a href="#clinics">For clinics</a></li><li><a href="#project">Project</a></li><li>${signedIn ? '<a href="/app/">Open the app</a>' : '<a href="/signin">Sign in</a>'}</li></ul>
-      </div>
-      <div>
-        <p class="foot-h">Photographs</p>
-        <ul class="foot-links credits">${CREDITS.map(([what, who, site, href]) => `<li><a href="${href}" rel="noopener">${esc(what)}</a>: ${esc(who)}, ${site}</li>`).join('')}</ul>
-      </div>
-    </div>
-  </footer>
+  ${siteFooter('home', signedIn)}
   <script src="${v('/assets/js/home.js')}" defer></script>
+  <script src="${v('/assets/js/viewer.js')}" defer></script>
 </body>
 </html>`;
 }
@@ -378,9 +426,76 @@ function signin({ accounts, password, patients, demoMode, minPassword }) {
 </html>`;
 }
 
+const EXT_ICON = '<svg class="ext-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'member';
+
+/** A project's own site: the one place where we do send visitors elsewhere, in a new tab, said out loud. */
+function outLink(href, label, cls) {
+  let host;
+  try { host = /^https?:\/\//i.test(href || '') && new URL(href).hostname.replace(/^www\./, ''); } catch (e) { host = null; } // a typo in projects.json must not break the page
+  return host ? `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ${EXT_ICON}<span class="vh"> (opens ${esc(host)} in a new tab)</span></a>` : '';
+}
+
+function projectCard(p) {
+  return `<li class="proj" data-reveal>
+          <div class="proj-top"><h3>${esc(p.title)}</h3>${p.year ? `<span class="proj-year">${esc(p.year)}</span>` : ''}</div>
+          ${p.description ? `<p class="proj-desc">${esc(p.description)}</p>` : ''}
+          ${(p.tags || []).length ? `<ul class="proj-tags" aria-label="Built with">${p.tags.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+          <p class="proj-links">${outLink(p.url, 'Visit site', 'btn btn-sm btn-primary')}${outLink(p.repo, 'Source code', 'btn btn-sm btn-secondary')}</p>
+        </li>`;
+}
+
+function projects({ projects: data, team }) {
+  const people = (data && data.members) || [];
+  const fromTeam = (name) => ((team && team.members) || []).find((t) => t.name === name) || {};
+  const total = people.reduce((n, m) => n + (m.projects || []).length, 0);
+  const body = people.length ? `
+        <nav class="pm-jump" aria-label="Team members">
+          <ul>${people.map((m) => `<li><a href="#${slug(m.name)}">${esc(m.name)} <span>${(m.projects || []).length}</span></a></li>`).join('')}</ul>
+        </nav>
+        ${people.map((m) => {
+          const t = fromTeam(m.name);
+          const photo = m.photo || t.photo;
+          const list = m.projects || [];
+          return `<section class="pm" id="${slug(m.name)}" aria-labelledby="${slug(m.name)}-h">
+        <div class="pm-head" data-reveal>
+          ${photo ? `<img class="pm-photo" src="${esc(photo)}" alt="" loading="lazy">` : `<span class="pm-photo" aria-hidden="true">${initials(m.name)}</span>`}
+          <div><h2 id="${slug(m.name)}-h">${esc(m.name)}</h2><p>${esc(m.role || t.role || '')}${m.role || t.role ? ' · ' : ''}${list.length} ${list.length === 1 ? 'project' : 'projects'}</p></div>
+        </div>
+        ${list.length ? `<ul class="proj-grid">${list.map(projectCard).join('')}</ul>` : '<p class="pm-none">No projects listed yet.</p>'}
+      </section>`;
+        }).join('')}` : `
+        <div class="team-empty" data-reveal>
+          <p class="h3">Projects are on their way</p>
+          <p>Each member of the AfyaSlot team will list the projects they have built, with a short description and a link to each one.</p>
+        </div>`;
+
+  return `${head('Projects | AfyaSlot', 'Projects built by the students behind AfyaSlot, with descriptions and links.')}
+<body class="projects-page">
+  <a class="skip" href="#main">Skip to content</a>
+  ${siteHeader('projects', false)}
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <p class="eyebrow">The team's work</p>
+        <h1>Projects</h1>
+        <p class="lede">${esc((data && data.intro) || 'Projects each member of the AfyaSlot team has built, in this course and beyond.')}</p>
+        ${total ? `<p class="small">${total} ${total === 1 ? 'project' : 'projects'} by ${people.length} ${people.length === 1 ? 'person' : 'people'}. Links open each project's own site in a new tab.</p>` : ''}
+      </div>
+    </section>
+    <div class="wrap pm-wrap">${body}
+    </div>
+  </main>
+  ${siteFooter('projects', false)}
+  <script src="${v('/assets/js/home.js')}" defer></script>
+  <script src="${v('/assets/js/viewer.js')}" defer></script>
+</body>
+</html>`;
+}
+
 function notFound() {
   return `${head('Page not found | AfyaSlot', 'This page does not exist.')}
 <body class="simple-page"><main class="wrap simple"><h1>This page does not exist</h1><p>The link may be old or mistyped.</p><p><a class="btn btn-primary" href="/">Go to the home page</a></p></main></body></html>`;
 }
 
-module.exports = { home, signin, notFound, esc, BUILD };
+module.exports = { home, signin, projects, notFound, esc, BUILD, CREDITS };

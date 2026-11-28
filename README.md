@@ -6,7 +6,9 @@ A BIT 2305 Human-Computer Interaction group project. The clinic (Mwangaza Health
 
 ## What's inside
 
-- **Public website** (`/`): the product, the problem, how it works, accessibility and privacy, project milestones, team and a contact form. Rendered on the server with live numbers from the demo clinic.
+- **Public website** (`/`): the product, the problem, how it works, accessibility and privacy, project milestones with their reports, team and a contact form. Rendered on the server with live numbers from the demo clinic.
+- **Projects** (`/projects`): the projects each team member has built, with descriptions and links to them.
+- **Preview panel**: reports (Word, PowerPoint, PDF) and links on the website open in a side panel inside AfyaSlot instead of in Word, PowerPoint or another website. Word and PowerPoint files are drawn in the browser; other sites show live when they allow it, otherwise as a summary (title, picture, description and opening paragraphs) fetched by our server.
 - **Sign-in** (`/signin`): one form for everyone. Patients use their phone number and password; clinic staff use their work email and password. New patients can create an account.
 - **The app** (`/app/`): what you see depends on your role.
 
@@ -16,7 +18,7 @@ A BIT 2305 Human-Computer Interaction group project. The clinic (Mwangaza Health
 | Receptionist | Front desk (check-in, walk-ins, fair queue, booking on a patient's behalf), waiting-room display |
 | Clinician | Their own schedule and next patient, call patients in, block time for emergencies |
 | Community Health Promoter | Book for community members with their consent; see only their own bookings |
-| Clinic administrator | A glass dashboard of reports (visits, waits, missed appointments, how patients came; CSV and PDF export), plus everything above, settings, staff accounts, website messages and testing tools |
+| Clinic administrator | A dashboard: what is happening right now, then visits, waits, missed appointments and how patients came, each compared with the previous period (CSV and PDF export), plus everything above, settings, staff accounts, website messages and testing tools |
 
 The server checks the role on every page and every change; each role only receives the data it needs (a patient never receives other patients' names or phone numbers).
 
@@ -59,10 +61,12 @@ To start fresh between usability-test participants, sign in as the administrator
 
 ## Design
 
-- **Colour, 60-30-10:** ashy white for surfaces and cards (60%), navy blue for structure such as top bars, dark bands, selected days and times and the queue ticket (30%), and emerald for actions and "you", such as main buttons, the current tab and your place in the queue (10%). Red and amber appear only where they mean danger or a warning. All text meets WCAG 2.2 AA contrast.
+- **Colour, 60-30-10:** ashy white for surfaces and cards (60%), navy blue for structure such as the sidebar, dark bands, selected days and times and the queue ticket (30%), and emerald for actions and "you", such as main buttons, the page you are on and your place in the queue (10%). Red and amber appear only where they mean danger or a warning. All text meets WCAG 2.2 AA contrast.
 - **Type:** Source Sans 3, a humanist sans in the tradition of hospital signage, self-hosted (29 KB).
 - **Motion:** short and quiet (Emil Kowalski's approach): small press feedback, gentle entrances for dialogs and messages, nothing on actions staff repeat all day, and no motion at all when the device asks for reduced motion.
-- **Dashboard:** frosted-glass panels on a deep navy backdrop; chart colours checked for lightness, chroma and contrast against their surface; every chart has a hover tooltip and a table view.
+- **Navigation:** every signed-in screen has the same navy sidebar (pages for your role, who you are, sign out). On phones it opens as a drawer from the Menu button; patients also keep the bottom tab bar. The waiting-room TV has no sidebar.
+- **Dashboard:** light cards like the rest of the app, a live "Right now" band first, then totals and charts. Chart colours checked for lightness, chroma and contrast against their surface; every chart has a hover tooltip and a table view.
+- **Colour tokens:** every colour in the app and the website comes from `public/shared/tokens.css`. The app stylesheet has no raw colour values; the website keeps only navy-tinted shadows and the photo overlay on the sign-in page.
 - **Logo:** a queue ticket holding a clock whose hands form a tick (your time slot, confirmed). All versions are in [public/assets/brand](public/assets/brand): colour and white, horizontal and stacked, app icons and PNGs for documents and posters. Rebuild them with `python tools/make_logo.py public/assets/fonts/source-sans-3-latin.woff2 public/assets/brand` (needs `pip install fonttools brotli`).
 - Tokens for all of this are in [public/shared/tokens.css](public/shared/tokens.css), shared by the website and the app.
 
@@ -80,13 +84,31 @@ Render does not host MySQL, so the live site uses a free hosted MySQL from Aiven
 2. **Create the web service.** Open <https://render.com/deploy?repo=https://github.com/misianij6-dev/afyaslot> (or in Render choose **New > Blueprint** and pick this repository). Render reads [render.yaml](render.yaml).
 3. **Fill in the settings Render asks for:** `DATABASE_URL` = the Service URI. `DB_CA_CERT` = the contents of the CA certificate file (optional; without it the connection is still encrypted, but the certificate is not checked).
 4. **Deploy.** The first start creates the tables and the demo clinic. Open the `onrender.com` address Render gives you.
-5. **Automatic deploys:** the repository is connected to Render, so every push to `main` deploys by itself. To redeploy without a change, use **Manual Deploy > Deploy latest commit** in the Render dashboard.
+5. **Deploying changes:** pushing to `main` does not deploy by itself. After each push, open the service in the Render dashboard and choose **Manual Deploy > Deploy latest commit**.
 
 Render's free plan sleeps after 15 minutes without visitors, so the first visit after a quiet spell takes about a minute to wake up. The data stays in Aiven.
 
-## Add the team
+## Add the team, reports and projects
 
-Edit [data/team.json](data/team.json) with each member's name, role, bio, email and photo path (put photos in `public/assets/img/team/`). The home page shows them in the Team section; until then it says the profiles are on their way. Project milestones and their status are in [data/project.json](data/project.json).
+**Team** ([data/team.json](data/team.json)): each member's `name`, `role`, `bio`, `email` and `photo` path (put photos in `public/assets/img/team/`). Add `profileUrl`, and any other links as `"links": [{ "label": "GitHub", "href": "https://github.com/..." }]`. Web addresses typed in a bio become links too. All of them open in the preview panel. Until members are added, the Team section says the profiles are on their way.
+
+**Reports and slides**: put the file in `public/docs/` (for example `public/docs/milestone-2-report.docx`) and link it from its milestone in [data/project.json](data/project.json):
+
+```json
+"links": [{ "label": "Problem domain report", "href": "/docs/milestone-2-report.docx" }]
+```
+
+`.docx`, `.pptx` and `.pdf` files open in the preview panel with a Download button. Use file names without spaces. Old `.doc` and `.ppt` files cannot be previewed: save them as `.docx` or `.pptx` first.
+
+**Projects** ([data/projects.json](data/projects.json)): one entry per member, each with their projects. Only `title` is required. Project links leave AfyaSlot on purpose, in a new tab.
+
+```json
+{ "name": "Jane Wanjiru", "role": "UX research", "projects": [
+  { "title": "Shamba Market", "description": "A price board for smallholder farmers.", "url": "https://example.com", "repo": "https://github.com/...", "tags": ["React", "Firebase"], "year": 2025 }
+] }
+```
+
+A member's photo and role come from team.json when the names match. After editing, commit and push, then deploy on Render.
 
 ## Photographs
 
@@ -99,6 +121,7 @@ server/           Express server: auth, roles, actions, MySQL, page templates
   schema.sql      database tables
 public/shared/    booking rules and Kiswahili/English text, used by both server and browser
 public/app/       the signed-in app (patient, front desk, clinician, CHP, admin)
-public/assets/    website styles, scripts and photographs
-data/             team and project milestones shown on the home page
+public/assets/    website styles, scripts, photographs and the preview panel (vendor/: Word and PowerPoint viewers)
+public/docs/      reports and slides linked from the milestones
+data/             team, project milestones and the projects page
 ```

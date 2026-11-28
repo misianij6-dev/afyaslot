@@ -15,6 +15,7 @@ const { runAction, ActionError } = require('./actions');
 const { snapshot, publicStats } = require('./snapshot');
 const { ROLES } = require('./roles');
 const views = require('./views');
+const linkPreview = require('./linkpreview');
 
 const PROD = process.env.NODE_ENV === 'production';
 const PORT = Number(process.env.PORT) || 3000;
@@ -34,7 +35,9 @@ app.use(helmet({
     useDefaults: false,
     directives: {
       defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", 'data:', 'blob:'], connectSrc: ["'self'"], fontSrc: ["'self'"], objectSrc: ["'none'"],
+      imgSrc: ["'self'", 'data:', 'blob:'], connectSrc: ["'self'"], fontSrc: ["'self'", 'data:', 'blob:'], objectSrc: ["'none'"],
+      // The preview panel shows our own PDFs, and team links live when their site allows being framed.
+      frameSrc: ["'self'", 'https:'],
       baseUri: ["'self'"], formAction: ["'self'"], frameAncestors: ["'none'"], manifestSrc: ["'self'"], workerSrc: ["'self'"],
       ...(PROD ? { upgradeInsecureRequests: [] } : {}),
     },
@@ -59,6 +62,14 @@ app.get('/', (req, res) => {
   res.send(views.home({
     stats: publicStats(), me: null,
     project: readJson('project.json', { intro: '', milestones: [] }),
+    team: readJson('team.json', { members: [] }),
+  }));
+});
+
+app.get('/projects', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.send(views.projects({
+    projects: readJson('projects.json', { intro: '', members: [] }),
     team: readJson('team.json', { members: [] }),
   }));
 });
@@ -97,6 +108,9 @@ app.get('/app/sw.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.
 app.use('/app', express.static(path.join(PUBLIC, 'app'), staticOpts({ index: false })));
 app.use('/shared', express.static(path.join(PUBLIC, 'shared'), staticOpts()));
 app.use('/assets', express.static(path.join(PUBLIC, 'assets'), staticOpts()));
+// Project reports and slides (.docx, .pptx, .pdf). Our own pages may frame them (PDFs show in the preview panel).
+app.use('/docs', (req, res, next) => { res.set('Content-Security-Policy', "frame-ancestors 'self'"); next(); },
+  express.static(path.join(PUBLIC, 'docs'), staticOpts({ index: false })));
 app.get('/favicon.ico', (req, res) => res.redirect(301, '/assets/brand/favicon-32.png'));
 app.get('/healthz', async (req, res) => {
   try { await db.ping(); res.json({ ok: true, database: 'up' }); } catch (e) { res.status(503).json({ ok: false, database: 'down' }); }
@@ -106,6 +120,18 @@ app.get('/healthz', async (req, res) => {
 auth.routes(app, db.flush);
 
 app.get('/api/stats', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(publicStats()); });
+
+// Preview of a link shown on our pages (see linkpreview.js: only our own links are ever fetched).
+app.get('/api/link-preview', async (req, res) => {
+  if (auth.limited('preview:' + req.ip, 60, 5 * 60000)) return res.status(429).json({ error: { code: 'too_many', message: 'Too many previews. Wait a minute, then try again.' } });
+  const data = await linkPreview.preview(String(req.query.url || ''), {
+    team: readJson('team.json', { members: [] }), project: readJson('project.json', { milestones: [] }), credits: views.CREDITS,
+  }).catch(() => undefined);
+  if (data === null) return res.status(404).json({ error: { code: 'not_listed', message: 'Only links shown on AfyaSlot can be previewed.' } });
+  if (!data) return res.status(502).json({ error: { code: 'unreachable', message: 'This page could not be reached right now.' } });
+  res.set('Cache-Control', 'public, max-age=600');
+  res.json(data);
+});
 
 app.get('/api/state', auth.requireAuth, (req, res) => {
   res.set('Cache-Control', 'no-store');
