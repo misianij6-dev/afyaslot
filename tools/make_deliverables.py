@@ -501,11 +501,11 @@ evidence(1, 'Website and group identity', 'done',
          'The project website, the group\'s identity, the team and a summary of the problem (Part 1).',
          ['A live website with the product, the problem, how it works, accessibility, milestones, team, projects and a contact form.',
           'A group identity: the AfyaSlot logo, one colour palette and type system shared by the website and the prototype (WR-08).',
-          'The team section with all four members. Joshua, Johnson and Geradine have full profiles from their CVs (email, education, certifications, skills) that open in the page. A Projects page lists each member\'s projects.',
+          'The team section with all four members, each with a full profile from their CV (email, education, certifications, skills) that opens in the page. A Projects page lists each member\'s projects.',
           'Every milestone document opens inside the site in a preview panel, with a download button (WR-04).',
           'Accessible and responsive: colour contrast checked against WCAG 2.2 AA, keyboard navigation, headings, and layouts for phones (WR-06, WR-07).'],
          [['Website', SITE], ['Team and projects', SITE + '/#team and ' + SITE + '/projects'], ['Problem summary', SITE + '/#product']],
-         ['Add each member\'s project role, and Ian Kiprop\'s profile and email (WR-02).'])
+         ['Add each member\'s project role (WR-02).'])
 
 evidence(2, 'Problem domain investigation', 'done',
          'Users, tasks, domain, technology review and requirements (Part 2).',
@@ -682,7 +682,7 @@ H1('8. Limitations and next steps')
 bullets(d, ['The interviews, peer heuristic evaluation and usability tests are simulated; the next step is to run them with real people using the Research page, and replace the simulated data.',
             'Kiswahili text is a draft to be checked with native speakers.',
             'USSD runs in the sandbox only; SMS go to the simulator.',
-            "Ian Kiprop's profile and email, and each member's project role, are still to be added to the website.",
+            "Each member's project role is still to be added to the website.",
             'Logged usability problems not yet fixed: a Text size hint for older adults, Change appointment next to Book, later times and moving appointments in USSD.'])
 
 os.makedirs(os.path.join(ROOT, 'docs'), exist_ok=True)

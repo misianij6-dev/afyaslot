@@ -101,7 +101,8 @@ app.get('/app/index.html', appShell);
    Photos and fonts never change under the same name, so they can be cached for a week. */
 const staticOpts = (extra) => Object.assign({
   setHeaders(res, file) {
-    if (/\.(js|css|html|webmanifest|json)$/.test(file)) res.set('Cache-Control', 'no-cache');
+    // documents are replaced in place at the same URL, so browsers re-check them (a cheap 304 when unchanged)
+    if (/\.(js|css|html|webmanifest|json|docx|pptx|pdf)$/.test(file)) res.set('Cache-Control', 'no-cache');
     else res.set('Cache-Control', PROD ? 'public, max-age=604800' : 'no-cache');
   },
 }, extra);

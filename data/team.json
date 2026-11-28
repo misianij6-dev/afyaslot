@@ -5,10 +5,6 @@
       "name": "Joshua Ogote",
       "links": [
         {
-          "label": "LinkedIn",
-          "href": "https://www.linkedin.com/in/joshua-misiani-b5b20a334/"
-        },
-        {
           "label": "Projects",
           "href": "/projects#joshua-ogote"
         }
@@ -41,10 +37,6 @@
     {
       "name": "Johnson Ontweka",
       "links": [
-        {
-          "label": "GitHub",
-          "href": "https://github.com/Jowekbeltan"
-        },
         {
           "label": "Projects",
           "href": "/projects#johnson-ontweka"
@@ -81,6 +73,30 @@
         {
           "label": "Projects",
           "href": "/projects#ian-kiprop"
+        }
+      ],
+      "bio": "Junior data engineer and Bachelor of Information Technology student at Jomo Kenyatta University of Agriculture and Technology (JKUAT), 2023 to 2027. During a data engineering internship at Bandabet he built and debugged production ETL pipelines that deliver automated reports across five African markets, and helped stabilise a self-hosted data lakehouse. Skilled in Python, SQL and pipeline orchestration, with a strong foundation in Linux administration, networking and cybersecurity.",
+      "email": "iankipsang77@gmail.com",
+      "details": [
+        {
+          "label": "Experience",
+          "text": "Data Engineering Intern, Bandabet (June to September 2026): Python pipelines orchestrated with Prefect, reporting to Slack and Excel for Kenya, Uganda, Malawi, Zambia and Nigeria; fixed silent failures in report delivery and parameterised SQL; replaced a manual daily reporting workflow with an automated PostgreSQL pipeline."
+        },
+        {
+          "label": "Education",
+          "text": "Bachelor of Information Technology, JKUAT (2023 to 2027). Coursework: databases, data structures, networking, cybersecurity, operating systems, cloud foundations, Java, digital logic."
+        },
+        {
+          "label": "Certifications",
+          "text": "Huawei HCIA Datacom (valid through September 2028); Cisco Networking Academy Cybersecurity Analyst path (2026)."
+        },
+        {
+          "label": "Skills",
+          "text": "Python, SQL and Java; ETL and ELT pipelines with Prefect, pandas and SQLAlchemy; PostgreSQL, MySQL, Apache Iceberg, Trino, Spark and MinIO; Apache Superset; Docker, Linux and Git; TCP/IP, OSPF, VLANs, DNS, DHCP and VPNs; Wireshark."
+        },
+        {
+          "label": "Strengths",
+          "text": "Debugging and root-cause analysis, data validation, technical documentation and communication."
         }
       ]
     },

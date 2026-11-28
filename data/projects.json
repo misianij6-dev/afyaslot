@@ -92,6 +92,45 @@
             "BIT 2305 group project"
           ],
           "year": 2026
+        },
+        {
+          "title": "Automated multi-market reporting pipelines",
+          "description": "Python pipelines, scheduled with Prefect, that extract data from PostgreSQL and the Apache Superset API and deliver daily reports to Slack and Excel for five African markets (internship at Bandabet).",
+          "tags": [
+            "Python",
+            "Prefect",
+            "PostgreSQL",
+            "Superset"
+          ],
+          "year": 2026
+        },
+        {
+          "title": "Self-hosted data lakehouse",
+          "description": "Helped deploy and stabilise an on-premises lakehouse (PostgreSQL, Apache Iceberg, Trino, Spark, MinIO and Prefect on Docker Compose), including recovery from production outages (internship at Bandabet).",
+          "tags": [
+            "Iceberg",
+            "Trino",
+            "Spark",
+            "Docker"
+          ],
+          "year": 2026
+        },
+        {
+          "title": "Virtual network labs",
+          "description": "Designed and configured virtual networks with Linux and VirtualBox, practising DNS, DHCP, VPN and VLAN set-ups, and routing and switching on Huawei VRP (OSPF, STP, PPP, SNMP, IPv6).",
+          "tags": [
+            "Networking",
+            "Huawei VRP",
+            "Linux"
+          ]
+        },
+        {
+          "title": "Cyber-attack simulations and packet analysis",
+          "description": "Controlled attack simulations to study system vulnerabilities, with Wireshark packet inspection to analyse traffic and detect anomalies.",
+          "tags": [
+            "Cybersecurity",
+            "Wireshark"
+          ]
         }
       ]
     },
