@@ -11,15 +11,16 @@ const SERVICES = {
   admin: { route: 'admin', label: 'Settings', icon: 'sliders', blurb: 'Services, opening days, slot lengths, walk-in reserve and accounts.' },
   reports: { route: 'reports', label: 'Dashboard', icon: 'chart', blurb: 'Visits, waits, missed appointments and how patients came, with CSV and PDF export.' },
   testing: { route: 'facilitator', label: 'Testing tools', icon: 'sliders', blurb: 'Trigger error paths and reset demo data between test participants.' },
+  history: { route: 'history', label: 'Past appointments', icon: 'clock', blurb: 'Appointments before today: close the ones still open by marking them finished or cancelling them.' },
   research: { route: 'research', label: 'Research', icon: 'users', blurb: 'Participants, interviews, task results, SUS and heuristic evaluation for milestones 2, 3 and 5.' },
 };
 
 const ROLES = {
   patient: { label: 'Patient', services: ['book'] },
-  receptionist: { label: 'Receptionist', services: ['desk', 'display'] },
-  clinician: { label: 'Clinician', services: ['clinician', 'display'] },
+  receptionist: { label: 'Receptionist', services: ['desk', 'history', 'display'] },
+  clinician: { label: 'Clinician', services: ['clinician', 'history', 'display'] },
   chp: { label: 'Community Health Promoter', services: ['chp'] },
-  admin: { label: 'Clinic administrator', services: ['reports', 'admin', 'desk', 'clinician', 'chp', 'display', 'testing', 'research'] },
+  admin: { label: 'Clinic administrator', services: ['reports', 'admin', 'desk', 'history', 'clinician', 'chp', 'display', 'testing', 'research'] },
 };
 
 function servicesFor(role) {

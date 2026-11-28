@@ -19,6 +19,7 @@
     chp: { svc: 'chp', layout: 'staff', live: true }, admin: { svc: 'admin', layout: 'staff', live: true },
     reports: { svc: 'reports', layout: 'staff', live: true },
     research: { svc: 'research', layout: 'staff' },
+    history: { svc: 'history', layout: 'staff', live: true },
     display: { svc: 'display', layout: 'tv', live: true },
   };
 

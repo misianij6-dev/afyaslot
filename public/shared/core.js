@@ -579,6 +579,35 @@
     AS.save();
   };
 
+  /** A few appointments from the past week that nobody closed, so "Past appointments" has something
+      to close in the demo. Fixed references, so they are added once and survive restarts. */
+  AS.seedPastDemo = function () {
+    const today = AS.todayISO();
+    const rows = [
+      ['AFQ2A', 'Baraka', DEMO_PATIENT, 'child', -3, '08:30', 'booked'],
+      ['AFQ2B', 'Joseph Otieno', '0722000111', 'ncd', -6, '09:15', 'checked-in'],
+      ['AFQ2C', 'Mary Wambui', null, 'gop', -2, '10:45', 'booked'],
+      ['AFQ2D', 'Kiprotich Langat', null, 'dental', -5, '11:00', 'no-show'],
+    ];
+    let added = 0;
+    for (const [ref, name, demoOwner, svc, days, time, status] of rows) {
+      if (AS.apptByRef(ref)) continue;
+      const owner = demoOwner && AS.user(demoOwner) ? demoOwner : null; // the demo patient may have deleted their account
+      const date = AS.addDays(today, days);
+      const at = AS.slotDate(date, time).getTime();
+      const person = owner ? (AS.personsFor(owner).find((p) => p.name === name || (p.id === 'self' && AS.user(owner) && AS.user(owner).name === name)) || null) : null;
+      AS.state.appts.push({
+        id: uid(), ref, kind: 'booked', ownerPhone: owner, phone: owner, personId: person ? person.id : 'self', personName: name,
+        serviceId: svc, date, time, reason: '', bookedBy: owner ? 'self' : 'reception', channel: owner ? 'web' : 'desk', lang: 'en',
+        consentAt: at - 2 * 86400e3, status, history: [{ status: 'booked', at: at - 2 * 86400e3 }].concat(status === 'booked' ? [] : [{ status, at }]),
+        checkedInAt: status === 'checked-in' ? at : null, createdAt: at - 2 * 86400e3,
+      });
+      added++;
+    }
+    if (added) AS.save();
+    return added;
+  };
+
   /* ---------- anonymised reports (DR-04) ---------- */
   AS.report = function () {
     return AS.state.services.map((s) => {

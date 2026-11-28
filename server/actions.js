@@ -23,6 +23,13 @@ function ownAppt(ctx, id) {
   if (ctx.role === 'chp' && a.bookedByAccount !== ctx.accountId) deny();
   return a;
 }
+const CLOSED = ['cancelled', 'completed'];
+/** Clinicians may close appointments only for the services they provide. */
+function clinicianScope(ctx, a) {
+  if (ctx.role !== 'clinician') return;
+  const c = AS.clinician(ctx.clinicianId);
+  if (!c || !c.services.includes(a.serviceId)) deny('This appointment is for a service you do not provide.');
+}
 function slotArgs(a) {
   need(ISO.test(a.date || ''), 'Choose a day.');
   need(HHMM.test(a.time || ''), 'Choose a time.');
@@ -82,17 +89,19 @@ const A = {
     },
   },
   cancel: {
-    roles: ['patient', 'chp', 'receptionist', 'admin'],
+    roles: ['patient', 'chp', 'receptionist', 'admin', 'clinician'],
     run(ctx, a) {
       const appt = ownAppt(ctx, a.id);
       if (ctx.role === 'patient' || ctx.role === 'chp') need(AS.canChange(appt), 'Changes close 2 hours before. Call the clinic instead.', 'closed');
+      clinicianScope(ctx, appt);
+      need(!CLOSED.includes(appt.status), 'This appointment is already closed.', 'closed');
       AS.cancel(appt.id, ctx.role === 'patient' ? 'self' : ctx.role);
       return { id: appt.id };
     },
   },
   undoCancel: {
-    roles: ['patient', 'chp', 'receptionist', 'admin'],
-    run(ctx, a) { const appt = ownAppt(ctx, a.id); AS.undoCancel(appt.id); return { id: appt.id }; },
+    roles: ['patient', 'chp', 'receptionist', 'admin', 'clinician'],
+    run(ctx, a) { const appt = ownAppt(ctx, a.id); clinicianScope(ctx, appt); AS.undoCancel(appt.id); return { id: appt.id }; },
   },
   markLate: {
     roles: ['patient'],
@@ -168,7 +177,10 @@ const A = {
     roles: ['receptionist', 'admin', 'clinician'],
     run(ctx, a) {
       const x = apptOf(a.id);
-      if (ctx.role === 'clinician' && x.room !== AS.clinician(ctx.clinicianId).room) deny('This patient is in another room.');
+      need(!CLOSED.includes(x.status), 'This appointment is already closed.', 'closed');
+      // a patient being seen now belongs to the room; an older open appointment belongs to the service
+      if (ctx.role === 'clinician' && x.status === 'in-consultation') { if (x.room !== AS.clinician(ctx.clinicianId).room) deny('This patient is in another room.'); }
+      else clinicianScope(ctx, x);
       AS.complete(x.id);
       return { id: x.id };
     },

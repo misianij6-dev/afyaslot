@@ -50,6 +50,7 @@ function freshDemo() {
   AS.state = AS.fresh();
   if (research) AS.state.research = research;
   AS.seedDemoPatients();
+  AS.seedPastDemo();
   seedPasswords();
   AS.seedToday();
   AS.save();
@@ -70,6 +71,8 @@ async function load() {
       console.log(`Added demo accounts: ${missing.map((d) => d.email).join(', ')}`);
     }
     console.log(`Loaded ${state.appts.length} appointments and ${Object.keys(state.users).length} patients from MySQL`);
+    const past = AS.seedPastDemo(); // older databases get the demo's open past appointments too
+    if (past) console.log(`Added ${past} past demo appointments to close`);
     AS.seedToday();
   } else {
     console.log('Empty database: creating the demo clinic');
