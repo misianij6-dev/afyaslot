@@ -1,5 +1,6 @@
 /* AfyaSlot: the administrator's dashboard and reports (DR-04: counts only, never names or phone numbers).
-   Glass panels on a deep navy backdrop; charts use #5B9BF0, validated against the glass surface.
+   Same light cards as every other screen. Reading order: what is happening right now, then the
+   range's headline numbers (each compared with the period before), then the charts.
    Charts are plain HTML: one series each in the navy chart colour (validated: lightness, chroma and
    contrast pass), thin bars with a rounded data-end, a hover/focus tooltip, and a table view. */
 (function () {
@@ -19,12 +20,40 @@
   const waitOf = (a) => (a.checkedInAt && a.calledAt ? (a.calledAt - a.checkedInAt) / 60000 : null);
   const mean = (xs) => (xs.length ? Math.round(xs.reduce((x, y) => x + y, 0) / xs.length) : null);
 
+  const inRange = (from, to) => AS.state.appts.filter((a) => a.date >= from && a.date <= to && (svcFilter === 'all' || a.serviceId === svcFilter));
+
   function dataset() {
     const today = AS.todayISO();
     const days = Number(range);
     const from = AS.addDays(today, -(days - 1));
-    const list = AS.state.appts.filter((a) => a.date >= from && a.date <= today && (svcFilter === 'all' || a.serviceId === svcFilter));
-    return { today, days, from, list };
+    // the same number of days just before, for "vs previous 7 days" (not for Today: half a day vs a full one misleads)
+    const prev = days > 1 ? inRange(AS.addDays(from, -days), AS.addDays(from, -1)) : null;
+    return { today, days, from, list: inRange(from, today), prev };
+  }
+
+  /** Headline numbers for one period. */
+  function headline(list) {
+    const booked = list.filter((a) => a.kind === 'booked');
+    const live = list.filter((a) => a.status !== 'cancelled');
+    const cancelled = list.filter((a) => a.status === 'cancelled');
+    return {
+      booked: booked.length - cancelled.length, cancelled: cancelled.length, live: live.length,
+      seen: list.filter((a) => ['completed', 'in-consultation'].includes(a.status)).length,
+      missed: list.filter((a) => a.status === 'no-show').length,
+      walkins: list.filter((a) => a.kind === 'walkin').length,
+      wait: mean(list.map(waitOf).filter((w) => w != null)),
+    };
+  }
+
+  /** "12% more than the previous 7 days", in words and a neutral colour: more is not always better. */
+  function delta(now, before, days, unit) {
+    if (before == null || now == null || !before) return null;
+    const diff = unit === 'min' ? now - before : Math.round(((now - before) / before) * 100);
+    const period = `the previous ${days} days`;
+    if (diff === 0) return h('p', { class: 'rp-tile-delta' }, `Same as ${period}`);
+    const amount = unit === 'min' ? `${Math.abs(diff)} min` : `${Math.abs(diff)}%`;
+    const word = unit === 'min' ? (diff > 0 ? 'longer' : 'shorter') : (diff > 0 ? 'more' : 'fewer');
+    return h('p', { class: 'rp-tile-delta' }, I(diff > 0 ? 'up' : 'down'), `${amount} ${word} than ${period}`);
   }
 
   const OUTCOME = (a) => {
@@ -134,21 +163,24 @@
   /* ---------- the screen ---------- */
   S.reports = () => {
     AS.onLeave(hideTip);
-    const { today, days, from, list } = dataset();
-    const booked = list.filter((a) => a.kind === 'booked');
+    const { today, days, from, list, prev } = dataset();
     const live = list.filter((a) => a.status !== 'cancelled');
-    const seen = list.filter((a) => ['completed', 'in-consultation'].includes(a.status));
-    const missed = list.filter((a) => a.status === 'no-show');
-    const cancelled = list.filter((a) => a.status === 'cancelled');
-    const walkins = list.filter((a) => a.kind === 'walkin');
-    const waits = list.map(waitOf).filter((w) => w != null);
+    const n = headline(list);
+    const p = prev ? headline(prev) : {};
 
     const tiles = [
-      ['Appointments booked', fmtNum(booked.length - cancelled.length), `${fmtNum(cancelled.length)} cancelled`],
-      ['Patients seen', fmtNum(seen.length), `${pct(seen.length, live.length)}% of visits`],
-      ['Missed appointments', fmtNum(missed.length), `${pct(missed.length, booked.length - cancelled.length)}% of booked`],
-      ['Walk-in patients', fmtNum(walkins.length), `${pct(walkins.length, live.length)}% of visits`],
-      ['Average wait', mean(waits) == null ? '–' : `${mean(waits)} min`, 'from check-in to being called'],
+      ['Appointments booked', fmtNum(n.booked), `${fmtNum(n.cancelled)} cancelled`, delta(n.booked, p.booked, days)],
+      ['Patients seen', fmtNum(n.seen), `${pct(n.seen, n.live)}% of visits`, delta(n.seen, p.seen, days)],
+      ['Missed appointments', fmtNum(n.missed), `${pct(n.missed, n.booked)}% of booked`, delta(n.missed, p.missed, days)],
+      ['Walk-in patients', fmtNum(n.walkins), `${pct(n.walkins, n.live)}% of visits`, delta(n.walkins, p.walkins, days)],
+      ['Average wait', n.wait == null ? '–' : `${n.wait} min`, 'from check-in to being called', delta(n.wait, p.wait, days, 'min')],
+    ];
+
+    // live, whole clinic, whatever the range: the operator's first question is "how is today going?"
+    const now = [
+      ['Waiting now', fmtNum(AS.waiting().length), 'checked in'],
+      ['With a clinician', fmtNum(AS.withClinician().length), `of ${AS.CLINIC.rooms} rooms in use`],
+      ['Still to arrive', fmtNum(AS.arriving().length), 'booked for today'],
     ];
 
     // visits over time: per day, or per hour for "Today"
@@ -176,6 +208,10 @@
     const rangeLabel = days === 1 ? AS.fmtDate(today, 'en') : `${AS.fmtDate(from, 'en')} to ${AS.fmtDate(today, 'en')}`;
     return h('div', { class: 'staff dash' },
       AS.staffHeader('Dashboard'),
+      h('div', null, h('section', { class: 'rp-now', 'aria-labelledby': 'rp-now-h' },
+        h('h2', { class: 'rp-now-title', id: 'rp-now-h' }, h('span', { class: 'rp-live', 'aria-hidden': 'true' }), 'Right now', h('span', { class: 'rp-now-scope' }, 'Whole clinic, updates live')),
+        h('dl', { class: 'rp-now-list' }, now.map(([label, value, sub]) => h('div', { class: 'rp-now-item' },
+          h('dt', null, label), h('dd', null, h('span', { class: 'rp-now-value' }, value), h('span', { class: 'rp-now-sub' }, sub))))))),
       h('div', { class: 'rp-toolbar' },
         h('div', { class: 'segmented rp-range', role: 'group', 'aria-label': 'Date range' },
           RANGES.map(([v, label]) => h('button', { type: 'button', 'aria-pressed': String(range === v), 'data-fk': 'rr-' + v, onclick: () => { range = v; AS.render(); } }, label))),
@@ -188,8 +224,9 @@
           h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => downloadCsv(list) }, I('download'), 'Download CSV'),
           h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => window.print() }, I('printer'), 'Print or save as PDF'))),
       h('p', { class: 'rp-range-label' }, `${rangeLabel}${svcFilter === 'all' ? ', all services' : ', ' + svcName(svcFilter)}. Counts only: reports never show names or phone numbers.`),
-      h('div', { class: 'rp-tiles' }, tiles.map(([label, value, sub]) => h('div', { class: 'rp-tile' },
-        h('p', { class: 'rp-tile-label' }, label), h('p', { class: 'rp-tile-value' }, value), h('p', { class: 'rp-tile-sub' }, sub)))),
+      h('h2', { class: 'vh' }, 'Totals for this range'),
+      h('div', { class: 'rp-tiles' }, tiles.map(([label, value, sub, change]) => h('div', { class: 'rp-tile' },
+        h('p', { class: 'rp-tile-label' }, label), h('p', { class: 'rp-tile-value' }, value), h('p', { class: 'rp-tile-sub' }, sub), change))),
       h('div', { class: 'rp-grid-cards' },
         chartCard('time', days === 1 ? 'Visits by hour, today' : 'Visits per day', 'Booked and walk-in patients, cancellations left out',
           list.length ? columns(points, 'visits') : h('p', { class: 'rp-empty' }, 'No visits in this range yet.'),

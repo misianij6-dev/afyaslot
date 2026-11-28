@@ -11,26 +11,11 @@
   let query = '';
   let seen = null; // ids already in the waiting column, for the "new arrival" flash
 
-  /** One slim navy bar (logo, tabs, user), then the page title on the light canvas. */
+  /** Page title, clinic and clock. Navigation, the user and sign-out live in the sidebar (frame.js). */
   function staffHeader(title, extra) {
     const now = new Date();
-    const initials = (AS.session.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
     return h('div', { class: 'staff-top' },
-      h('header', { class: 'staff-head' },
-        h('div', { class: 'staff-bar' },
-          h('a', { class: 'staff-brand', href: '#/' + AS.session.home, 'aria-label': 'AfyaSlot, your home screen' },
-            h('img', { src: '/assets/brand/afyaslot-mark-reversed.svg', alt: '', width: 30, height: 30 }), h('span', null, 'AfyaSlot')),
-          h('nav', { class: 'staff-nav', 'aria-label': 'Your services' },
-            AS.session.services.map((sv) => h('a', {
-              href: '#/' + sv.route, 'aria-current': AS.route === sv.route ? 'page' : null,
-              // The TV display opens in its own tab and keeps this tab's sign-in.
-              onclick: sv.route === 'display' ? (e) => { e.preventDefault(); AS.openTab('display'); } : null,
-            }, I(sv.icon), sv.label, sv.route === 'display' ? AS.vh(' (opens in a new tab)') : null))),
-          h('div', { class: 'staff-user' },
-            h('span', { class: 'staff-avatar', 'aria-hidden': 'true' }, initials),
-            h('span', { class: 'staff-who' }, h('strong', null, AS.session.name), h('span', null, AS.session.roleLabel)),
-            h('button', { class: 'staff-signout', type: 'button', onclick: () => AS.signOut() }, I('logout'), h('span', null, 'Sign out')))),
-        AS.isOffline() ? h('p', { class: 'staff-offline', role: 'status' }, I('wifiOff'), 'Offline: you can see the last saved data, but changes need a connection') : null),
+      AS.isOffline() ? h('p', { class: 'staff-offline', role: 'status' }, I('wifiOff'), 'Offline: you can see the last saved data, but changes need a connection') : null,
       h('div', { class: 'staff-page-head' },
         h('div', null, h('h1', { class: 'staff-title' }, title), h('p', { class: 'staff-sub' }, AS.CLINIC.name)),
         h('p', { class: 'staff-clock' }, `${AS.fmtDate(AS.todayISO(), 'en')}, ${AS.fmtClock(now)}`)),

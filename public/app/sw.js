@@ -1,9 +1,9 @@
 /* AfyaSlot service worker: caches the app shell so saved appointments open without a connection (DR-05, 9.6).
    API responses are never cached here; the app keeps its own copy of the patient's data. */
-const CACHE = 'afyaslot-v6';
+const CACHE = 'afyaslot-v7';
 const SHELL = ['/app/', '/shared/tokens.css', '/assets/fonts/source-sans-3-latin.woff2', '/app/css/app.css', '/app/icon.svg', '/app/manifest.webmanifest',
-  '/shared/i18n.js', '/shared/core.js', '/app/js/api.js', '/app/js/ui.js', '/app/js/patient.js', '/app/js/testing.js',
-  '/app/js/desk.js', '/app/js/clinician.js', '/app/js/chp.js', '/app/js/reports.js', '/app/js/main.js'];
+  '/shared/i18n.js', '/shared/core.js', '/app/js/api.js', '/app/js/ui.js', '/app/js/frame.js', '/app/js/patient.js', '/app/js/testing.js',
+  '/app/js/desk.js', '/app/js/clinician.js', '/app/js/chp.js', '/app/js/reports.js', '/app/js/main.js', '/assets/brand/afyaslot-mark-reversed.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
@@ -15,7 +15,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
-  if (!/^\/(app|shared|assets\/fonts)\//.test(url.pathname)) return;
+  if (!/^\/(app|shared|assets\/fonts|assets\/brand)\//.test(url.pathname)) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {

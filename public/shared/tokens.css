@@ -52,6 +52,17 @@
   --c-cta: var(--c-accent);
   --c-cta-hover: var(--c-accent-hover);
 
+  /* on navy (sidebar, dark bands, footer): white and three steps of navy-tinted grey.
+     Measured on #0B1F3A: on-dark-1 12.8:1, on-dark-2 9.2:1, on-dark-3 6.9:1 (on #153462: 9.6, 6.9, 5.1). */
+  --c-on-color: #FFFFFF;       /* text and icons on navy, emerald or red fills */
+  --c-on-dark-1: #DCE3EE;
+  --c-on-dark-2: #B6C2D4;
+  --c-on-dark-3: #9AA8BD;
+  --c-on-dark-line: rgba(255, 255, 255, .12);
+  --c-on-dark-hover: rgba(255, 255, 255, .08);
+  --c-on-dark-active: rgba(255, 255, 255, .12);
+  --c-scrim: rgba(11, 31, 58, .5);
+
   /* charts: one series in a mid navy (validated: lightness, chroma, 3:1 contrast on cards) */
   --c-chart: #2C5AA0;
 
@@ -60,6 +71,7 @@
   --c-success-tint: #E3F5EE;
   --c-success-ink: #065F46;
   --c-warn-tint: #FDF3DC;
+  --c-warn-stripe: #F8E7C2;    /* second stripe of blocked clinician time */
   --c-warn-ink: #7A4B00;
   --c-danger: #C62828;
   --c-danger-tint: #FCEDED;
@@ -87,6 +99,14 @@
   --shadow-1: 0 0 0 1px rgba(14, 26, 43, .07), 0 1px 2px rgba(14, 26, 43, .06);
   --shadow-2: 0 0 0 1px rgba(14, 26, 43, .07), 0 1px 2px rgba(14, 26, 43, .05), 0 8px 20px -8px rgba(14, 26, 43, .18);
   --shadow-3: 0 0 0 1px rgba(14, 26, 43, .06), 0 16px 40px -12px rgba(14, 26, 43, .32);
+
+  /* one z-index scale; dialogs use the browser's top layer and need none */
+  --z-sticky: 10;
+  --z-sidebar: 20;
+  --z-toast: 50;
+  --z-tooltip: 70;
+
+  --sidebar-w: 240px;
 
   --ease-out: cubic-bezier(.23, 1, .32, 1);
   --dur-press: 120ms;

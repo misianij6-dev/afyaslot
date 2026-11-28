@@ -70,7 +70,9 @@
         o.back ? h('a', { class: 'back-btn', href: '#/' + o.back }, I('back'), t('back')) : AS.brand(),
         h('div', { class: 'top-actions' },
           langBtn(),
-          o.hideHelp ? null : h('a', { class: 'chip-btn', href: '#/help' }, I('help'), t('help')))),
+          // top-level screens: Help is already a tab, so the phone gets the Menu (the sidebar) here instead
+          o.nav ? AS.menuButton('chip-btn menu-chip')
+            : o.hideHelp ? null : h('a', { class: 'chip-btn', href: '#/help' }, I('help'), t('help')))),
       o.title ? h('h1', { class: 'title' }, o.title) : null,
       o.lead ? h('p', { class: 'lead' }, o.lead) : null);
     return h('div', { class: 'screen' + (o.tone ? ' tone-' + o.tone : '') },

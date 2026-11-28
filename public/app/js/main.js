@@ -69,7 +69,7 @@
     }
     if (!node) return; // the screen redirected
 
-    app.replaceChildren(node);
+    app.replaceChildren(AS.frame(node, document.body.dataset.layout));
     const h1 = app.querySelector('h1');
     if (isNav) {
       window.scrollTo(0, 0);
