@@ -1,11 +1,64 @@
 {
   "intro": "AfyaSlot is our group project for BIT 2305 Human-Computer Interaction. We are following a user-centred process from research to a tested prototype, in six milestones.",
   "milestones": [
-    { "title": "Website and group identity", "summary": "This site, our team and a summary of the problem.", "status": "current", "links": [] },
-    { "title": "Problem domain investigation", "summary": "Interviews, personas, task and domain analysis, technology review and requirements.", "status": "next", "links": [] },
-    { "title": "Three design alternatives", "summary": "A guided web app, a USSD and SMS menu and a WhatsApp assistant, compared against design principles. Poster session 1.", "status": "next", "links": [] },
-    { "title": "Prototype and evaluation plan", "summary": "A working prototype of the selected design and the plan for testing it with real users.", "status": "current", "links": [{ "label": "Try the prototype", "href": "/signin" }] },
-    { "title": "Evaluation and redesign", "summary": "Heuristic evaluation, think-aloud usability tests and SUS scores, and what we changed as a result.", "status": "next", "links": [] },
-    { "title": "Final prototype and presentation", "summary": "The improved prototype with before-and-after evidence. Poster session 2.", "status": "next", "links": [] }
+    {
+      "title": "Website and group identity",
+      "summary": "This site, our team and a summary of the problem.",
+      "status": "done",
+      "links": []
+    },
+    {
+      "title": "Problem domain investigation",
+      "summary": "Interviews, personas, task and domain analysis, technology review and requirements.",
+      "status": "current",
+      "links": [
+        {
+          "label": "Report draft and research plan",
+          "href": "/docs/part-2-problem-domain-investigation.docx"
+        }
+      ]
+    },
+    {
+      "title": "Three design alternatives",
+      "summary": "A guided web app, a USSD and SMS menu and a WhatsApp assistant, all three working on the same clinic data and compared against design principles. Poster session 1.",
+      "status": "current",
+      "links": [
+        {
+          "label": "Design alternatives report",
+          "href": "/docs/part-3-design-alternatives.docx"
+        },
+        {
+          "label": "Poster session 1",
+          "href": "/docs/poster-session-1.pptx"
+        }
+      ]
+    },
+    {
+      "title": "Prototype and evaluation plan",
+      "summary": "A working prototype of the selected design and the plan for testing it with real users.",
+      "status": "done",
+      "links": [
+        {
+          "label": "Try the prototype",
+          "href": "/signin"
+        },
+        {
+          "label": "Evaluation plan and test kit",
+          "href": "/docs/part-4-prototype-and-evaluation-plan.docx"
+        }
+      ]
+    },
+    {
+      "title": "Evaluation and redesign",
+      "summary": "Heuristic evaluation, think-aloud usability tests and SUS scores, and what we changed as a result.",
+      "status": "next",
+      "links": []
+    },
+    {
+      "title": "Final prototype and presentation",
+      "summary": "The improved prototype with before-and-after evidence. Poster session 2.",
+      "status": "next",
+      "links": []
+    }
   ]
 }

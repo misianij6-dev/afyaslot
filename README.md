@@ -103,6 +103,8 @@ Render's free plan sleeps after 15 minutes without visitors, so the first visit 
 "links": [{ "label": "Problem domain report", "href": "/docs/milestone-2-report.docx" }]
 ```
 
+The Part 2, 3 and 4 documents and the Poster session 1 file are built from the team's specification by `python tools/make_deliverables.py <specification.docx> public/docs` (needs `pip install python-docx python-pptx`); shaded boxes in them mark what the team completes from its own interviews and tests.
+
 `.docx`, `.pptx` and `.pdf` files open in the preview panel with a Download button. Use file names without spaces. Old `.doc` and `.ppt` files cannot be previewed: save them as `.docx` or `.pptx` first.
 
 **Projects** ([data/projects.json](data/projects.json)): one entry per member, each with their projects. Only `title` is required. Project links leave AfyaSlot on purpose, in a new tab.

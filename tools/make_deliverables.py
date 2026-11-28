@@ -1,0 +1,314 @@
+# Builds the milestone documents in public/docs from the team's specification, so every deliverable
+# shares its wording, tables and styles. Places that need the team's own fieldwork are marked
+# "To complete after ..." and are never filled with invented findings.
+# Usage: pip install python-docx python-pptx
+#        python tools/make_deliverables.py <specification.docx> public/docs
+import copy, os, sys, datetime
+import docx
+from docx.shared import Pt, RGBColor, Cm
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml.ns import qn
+from docx.oxml import OxmlElement
+
+SPEC, OUT = sys.argv[1], sys.argv[2]
+os.makedirs(OUT, exist_ok=True)
+TEAM = 'Joshua Ogote, Johnson Ontweka, Ian Kiprop, Geradine Ndunge'
+COURSE = 'BIT 2305 Human-Computer Interaction'
+SITE = 'https://afyaslot.onrender.com'
+NAVY = RGBColor(0x15, 0x34, 0x62)
+TODAY = datetime.date.today().strftime('%d %B %Y').lstrip('0')
+
+
+def sty(d, name):
+    for st in d.styles:
+        if st.name == name:
+            return st
+    raise KeyError(name)
+
+
+def borders(t):
+    tblPr = t._tbl.tblPr
+    b = OxmlElement('w:tblBorders')
+    for edge in ('top', 'left', 'bottom', 'right', 'insideH', 'insideV'):
+        e = OxmlElement('w:' + edge); e.set(qn('w:val'), 'single'); e.set(qn('w:sz'), '4'); e.set(qn('w:color'), 'C3B597'); b.append(e)
+    tblPr.append(b)
+
+
+def base():
+    """A document with the specification's styles and an empty body."""
+    d = docx.Document(SPEC)
+    body = d.element.body
+    for el in list(body):
+        if el.tag != qn('w:sectPr'):
+            body.remove(el)
+    return d
+
+
+SRC = docx.Document(SPEC)
+BLOCKS = list(SRC.element.body)
+
+
+def heading_index(prefix):
+    for i, el in enumerate(BLOCKS):
+        if el.tag == qn('w:p'):
+            text = ''.join(t.text or '' for t in el.iter(qn('w:t'))).strip()
+            if text.startswith(prefix):
+                return i
+    raise KeyError(prefix)
+
+
+def copy_section(d, start, end):
+    """Copies the specification's paragraphs and tables from heading `start` up to heading `end`."""
+    a = heading_index(start)
+    b = heading_index(end) if end else len(BLOCKS) - 1
+    sect = d.element.body[-1]
+    for el in BLOCKS[a:b]:
+        if el.tag in (qn('w:p'), qn('w:tbl')):
+            sect.addprevious(copy.deepcopy(el))
+
+
+def cover(d, part, title, lead):
+    # the page header names this deliverable, not the specification it was built from
+    for sec in d.sections:
+        for hp in sec.header.paragraphs:
+            if hp.text.strip() and hp.runs:
+                hp.runs[0].text = f'AfyaSlot · {part}: {title}'
+                for r in hp.runs[1:]:
+                    r.text = ''
+    p = d.add_paragraph(style=sty(d, 'Title')); p.add_run(f'AfyaSlot · {part}')
+    p = d.add_paragraph(style=sty(d, 'Heading 1')); p.add_run(title)
+    d.add_paragraph(lead)
+    meta = d.add_paragraph()
+    meta.add_run(f'Team: {TEAM}\n').bold = True
+    meta.add_run(f'{COURSE} · {TODAY} · Prototype: {SITE}')
+
+
+def shade(cell, hex_fill):
+    tcPr = cell._tc.get_or_add_tcPr()
+    shd = OxmlElement('w:shd'); shd.set(qn('w:val'), 'clear'); shd.set(qn('w:color'), 'auto'); shd.set(qn('w:fill'), hex_fill)
+    tcPr.append(shd)
+
+
+def callout(d, title, text, fill='FDF3DC'):
+    """A shaded box. Used for anything the team must complete from real research."""
+    t = d.add_table(rows=1, cols=1)
+    borders(t)
+    c = t.rows[0].cells[0]
+    shade(c, fill)
+    c.paragraphs[0].add_run(title).bold = True
+    for line in text if isinstance(text, list) else [text]:
+        c.add_paragraph(line)
+    d.add_paragraph()
+
+
+def table(d, head, rows, widths=None):
+    t = d.add_table(rows=1, cols=len(head))
+    borders(t)
+    for i, h in enumerate(head):
+        cell = t.rows[0].cells[i]
+        cell.text = ''
+        cell.paragraphs[0].add_run(h).bold = True
+        shade(cell, 'E4E8EE')
+    for r in rows:
+        cells = t.add_row().cells
+        for i, v in enumerate(r):
+            cells[i].text = str(v)
+    if widths:
+        for row in t.rows:
+            for i, w in enumerate(widths):
+                row.cells[i].width = Cm(w)
+    d.add_paragraph()
+    return t
+
+
+def bullets(d, items):
+    for it in items:
+        d.add_paragraph('•  ' + it, style=sty(d, 'List Paragraph'))
+
+
+FIELDWORK = 'To complete after the fieldwork'
+
+# ======================================================================================
+# Part 2: Problem domain investigation
+# ======================================================================================
+d = base()
+cover(d, 'Part 2', 'Problem domain investigation',
+      'Users, tasks, domain, technology review and requirements for AfyaSlot, an inclusive clinic appointment booking system.')
+callout(d, 'How to read this draft', [
+    'Sections 2 to 7 are the team\'s working analysis. Every problem, persona and figure in them is a hypothesis.',
+    'The research plan and instruments at the end are ready to use. Each shaded box marks where the team adds what it actually learns from interviews and observation, and what it changes as a result.'])
+copy_section(d, '2. Problem Space', '8. Design Alternatives')
+copy_section(d, 'Appendix A', 'Appendix B')
+
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Research plan and instruments')
+d.add_paragraph('Who to talk to (from the evaluation plan): at least 2 students, 2 parents or caregivers, 1–2 adults over 60, 1 receptionist or clinic staff member, and if possible 1 person with a visual impairment. Aim for 6–8 people.')
+d.add_paragraph(style=sty(d, 'Heading 2')).add_run('Consent script (read aloud, record the answer)')
+d.add_paragraph('"We are students from BIT 2305 studying how people book clinic appointments. We would like to ask you some questions for about 20 minutes. There are no right or wrong answers. We will not record your name, and we will only keep notes, not recordings, unless you agree. You can stop at any time. Do you agree to take part?"')
+d.add_paragraph(style=sty(d, 'Heading 2')).add_run('Interview guide')
+bullets(d, [
+    'Tell me about the last time you or someone you care for needed to see a clinician. How did you arrange it?',
+    'What time did you arrive, and how long did you wait? How did you know when it was your turn?',
+    'What was the hardest part? What did you do about it?',
+    'Have you ever booked anything on a phone (M-Pesa, bus tickets, government services)? What was it like?',
+    'Which phone do you use, and how do you pay for data? Do you share the phone?',
+    'Which language would you prefer for health messages? Do you prefer SMS, WhatsApp, a USSD menu or an app? Why?',
+    'Who else helps you with appointments (family, community health promoters, reception)?',
+    'What would make you trust a booking system with your details?',
+    'For staff: walk me through a busy morning at the front desk. Where do things go wrong?'])
+d.add_paragraph(style=sty(d, 'Heading 2')).add_run('Observation checklist (clinic waiting area, with permission)')
+bullets(d, [
+    'Arrival times compared with when people are seen; peaks in the morning.',
+    'How the queue is managed (paper, numbers, calling names) and how patients learn their turn.',
+    'Walk-ins compared with booked patients; how urgent cases are handled.',
+    'Phone calls at reception; tasks interrupted.',
+    'Signage, language and accessibility for older or visually impaired patients.'])
+
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Findings')
+callout(d, f'{FIELDWORK}: participants', 'Table of participants: code (P1…), group (student, caregiver, older adult, staff…), phone type, preferred language, date. No names.')
+callout(d, f'{FIELDWORK}: what we learned', 'For each problem P1–P5 in section 2.4: confirmed, changed or dropped, with the evidence (quotes, counts, observations).')
+callout(d, f'{FIELDWORK}: personas', 'Rewrite each persona in section 3 from the interviews. Keep only what the research supports.')
+callout(d, f'{FIELDWORK}: changes to the requirements', 'Requirements added, changed or reprioritised because of the research, with the reason.')
+d.save(os.path.join(OUT, 'part-2-problem-domain-investigation.docx'))
+
+# ======================================================================================
+# Part 3: Design alternatives
+# ======================================================================================
+d = base()
+cover(d, 'Part 3', 'Three design alternatives and their evaluation',
+      'A guided web app, a USSD and SMS menu, and a WhatsApp assistant, compared against design principles. All three now run on the same clinic data, so each can be tried and evaluated for real.')
+copy_section(d, '8. Design Alternatives', '9.3 Visual design specification')
+
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Working versions of each alternative')
+d.add_paragraph('Each alternative books into the same fair queue. Bookings from B and C appear at the front desk with a "Booked by USSD" or "Booked on WhatsApp" tag and in the dashboard\'s "How patients came" chart.')
+table(d, ['Alternative', 'How to try it', 'What it does'], [
+    ['A. Guided web app', f'{SITE} (any browser). Demo patient 0722 000 111, password afyaslot-demo.',
+     'Book for yourself or family, see service days, costs and SHA cover, choose a free time, review, confirm; follow the queue; reschedule or cancel with undo.'],
+    ['B. USSD and SMS', 'Africa\'s Talking simulator (developers.africastalking.com/simulator): dial the team\'s sandbox code. Set-up: docs/channels-setup.md in the repository.',
+     'Menu by number: book (new callers give name and year of birth, consent before confirming), my appointments and cancel, place in the queue, English or Kiswahili, 0 back. SMS confirmation and an evening reminder; text QUEUE, NEXT or CANCEL <ref>.'],
+    ['C. WhatsApp assistant', 'Send "Hi" to the team\'s WhatsApp test number from a registered phone (up to 5). Set-up: docs/channels-setup.md.',
+     'Menu list; services, days and times as lists; a consent and confirm step; my appointments with cancel; place in the queue; English or Kiswahili.'],
+], widths=[3.5, 5.5, 8])
+
+d.add_paragraph(style=sty(d, 'Heading 2')).add_run('Example USSD session')
+for line in ['CON AfyaSlot, Mwangaza Health Centre / 1. Book an appointment / 2. My appointments / 3. My place in the queue / 4. Kiswahili',
+             '→ 1 → CON Choose a service / 1. See a doctor / 2. Child clinic / … / 0. Back',
+             '→ 2 → CON Choose a day / 1. Mon 30 Nov (23 free) / …',
+             '→ 1 → CON Choose a time / 1. 8:15 a.m. / …',
+             '→ 1 → CON Child clinic / Mon 30 Nov, 8:15 a.m. / The clinic keeps your name and phone number to manage this appointment. / 1. Confirm / 2. Cancel',
+             '→ 1 → END Booked: Child clinic, Mon 30 Nov, 8:15 a.m. Ref AF7K2. An SMS confirmation is on its way.']:
+    d.add_paragraph(line, style=sty(d, 'List Paragraph'))
+
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Heuristic evaluation by other groups')
+d.add_paragraph('3–5 evaluators from other groups each review all three alternatives against Nielsen\'s ten heuristics (section 9.2), working alone, then the findings are merged. Severity: 0 not a problem, 1 cosmetic, 2 minor, 3 major, 4 catastrophe.')
+table(d, ['Evaluator', 'Alternative', 'Heuristic', 'Problem and where', 'Severity 0–4'], [['', '', '', '', ''] for _ in range(8)], widths=[2.4, 2.4, 3.2, 7, 2.2])
+callout(d, f'{FIELDWORK}: merged findings', 'The merged list ranked by severity, how many evaluators found each problem, and which problems changed the choice or the design.')
+d.save(os.path.join(OUT, 'part-3-design-alternatives.docx'))
+
+# ======================================================================================
+# Part 4: Prototype and evaluation plan (with the test kit)
+# ======================================================================================
+d = base()
+cover(d, 'Part 4', 'Prototype and evaluation plan',
+      f'The selected design, Alternative A, is built as a working web app at {SITE}, with B and C running alongside. This plan says how we will test it with real users.')
+copy_section(d, '10. Prototype Specification', '11.5 How findings improve the design')
+
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Test kit')
+d.add_paragraph(style=sty(d, 'Heading 2')).add_run('Informed consent form')
+d.add_paragraph('I agree to take part in a usability test of AfyaSlot, a student prototype for booking clinic appointments. I understand that the team is testing the design, not me; that I can stop at any time; that I will be observed and timed; that notes will not include my name; and that my face will not be recorded unless I agree below.')
+table(d, ['Participant code', 'Date', 'May we record the screen?', 'May we record audio?', 'Signature'], [['', '', 'Yes / No', 'Yes / No', '']], widths=[3, 2.5, 3.5, 3.5, 4.5])
+d.add_paragraph(style=sty(d, 'Heading 2')).add_run('Facilitator script')
+bullets(d, [
+    'Welcome the participant, read the consent form together, and answer questions.',
+    'Explain thinking aloud: "Please say what you are looking at, what you are trying to do and what you expect to happen."',
+    'Reset the demo data on the Testing tools page between participants.',
+    'Read each task card exactly as written. Do not help; if the participant is stuck for 2 minutes, note it and move on.',
+    'Use "Next time is just taken" on the Testing tools page before the recovery task.',
+    'After the tasks, give the SUS questionnaire, then ask the short interview questions.'])
+d.add_paragraph(style=sty(d, 'Heading 2')).add_run('Observation sheet (one per participant)')
+table(d, ['Task', 'Completed unaided? (Y / with help / N)', 'Time', 'Errors', 'Notes and quotes'],
+      [[f'{i}', '', '', '', ''] for i in range(1, 7)], widths=[1.5, 4.2, 2, 2, 7.3])
+d.add_paragraph(style=sty(d, 'Heading 2')).add_run('System Usability Scale (SUS)')
+d.add_paragraph('Tick one box per statement: 1 = strongly disagree, 5 = strongly agree.')
+SUS = ['I think that I would like to use this system frequently.', 'I found the system unnecessarily complex.',
+       'I thought the system was easy to use.', 'I think that I would need the support of a technical person to be able to use this system.',
+       'I found the various functions in this system were well integrated.', 'I thought there was too much inconsistency in this system.',
+       'I would imagine that most people would learn to use this system very quickly.', 'I found the system very cumbersome to use.',
+       'I felt very confident using the system.', 'I needed to learn a lot of things before I could get going with this system.']
+table(d, ['#', 'Statement', '1', '2', '3', '4', '5'], [[str(i + 1), s, '☐', '☐', '☐', '☐', '☐'] for i, s in enumerate(SUS)], widths=[0.8, 10.2, 1, 1, 1, 1, 1])
+d.add_paragraph('Scoring: for odd-numbered statements subtract 1 from the answer; for even-numbered statements subtract the answer from 5. Add the ten results and multiply by 2.5 to get a score from 0 to 100. Our target is 70 or more (UR-05). Report the mean and the range across participants.')
+callout(d, 'To complete in Part 5', 'Results per task (success rate, mean time, errors), SUS scores, the problems found with severity and quotes, and the changes made, with before-and-after screens.')
+d.save(os.path.join(OUT, 'part-4-prototype-and-evaluation-plan.docx'))
+
+# ======================================================================================
+# Poster session 1 (A1 portrait)
+# ======================================================================================
+from pptx import Presentation
+from pptx.util import Mm, Pt as PPt
+from pptx.dml.color import RGBColor as PRGB
+from pptx.enum.shapes import MSO_SHAPE
+
+p = Presentation()
+p.slide_width, p.slide_height = Mm(594), Mm(841)
+s = p.slides.add_slide(p.slide_layouts[6])
+INK, NAVYP, TEAL, PAPER, TEXT2 = PRGB(0x0B, 0x1F, 0x3A), PRGB(0x15, 0x34, 0x62), PRGB(0x00, 0x97, 0x8A), PRGB(0xFB, 0xF8, 0xF1), PRGB(0x47, 0x54, 0x67)
+
+
+def box(x, y, w, h, fill=None, line=None):
+    sh = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Mm(x), Mm(y), Mm(w), Mm(h))
+    if fill is None: sh.fill.background()
+    else: sh.fill.solid(); sh.fill.fore_color.rgb = fill
+    if line is None: sh.line.fill.background()
+    else: sh.line.color.rgb = line; sh.line.width = PPt(1.5)
+    sh.shadow.inherit = False
+    return sh
+
+
+def text(x, y, w, h, runs, size=28, color=INK, bold=False, align=None):
+    tb = s.shapes.add_textbox(Mm(x), Mm(y), Mm(w), Mm(h))
+    tf = tb.text_frame; tf.word_wrap = True
+    first = True
+    for para in runs if isinstance(runs, list) else [runs]:
+        par = tf.paragraphs[0] if first else tf.add_paragraph()
+        first = False
+        r = par.add_run(); r.text = para
+        r.font.size = PPt(size); r.font.color.rgb = color; r.font.bold = bold; r.font.name = 'Public Sans'
+        par.space_after = PPt(size * 0.4)
+        if align: par.alignment = align
+    return tb
+
+
+box(0, 0, 594, 841, PAPER)
+box(0, 0, 594, 120, INK)
+logo = os.path.join(os.path.dirname(OUT.rstrip('/\\')), 'assets', 'brand', 'afyaslot-logo-reversed.png')
+if os.path.exists(logo):
+    s.shapes.add_picture(logo, Mm(30), Mm(22), height=Mm(52))
+text(330, 26, 240, 70, ['Three ways to book a clinic appointment', f'{COURSE} · Poster session 1'], size=30, color=PRGB(0xFF, 0xFF, 0xFF), bold=True)
+text(30, 140, 534, 70, 'Patients at outpatient clinics queue for hours with no idea when they will be seen. We designed three genuinely different ways to book and follow the queue, built all three on the same clinic data, and compared them.', size=32, color=TEXT2)
+
+cols = [
+    ('A. Guided web app', 'Direct manipulation', ['Tap service, day and time; review; confirm.', 'All options visible; rich service info; live queue.', 'Needs a smartphone and data.'], SITE.replace('https://', '')),
+    ('B. USSD and SMS', 'Menu selection by number', ['Dial a code; 1 Book → service → day → time → confirm; SMS.', 'Works on every phone, no data; familiar from M-Pesa.', 'Time-outs; no visual calendar; must remember options.'], 'Africa\'s Talking sandbox'),
+    ('C. WhatsApp assistant', 'Conversation with buttons', ['"Hi" → service list → day → time → confirm.', 'Very familiar app; low learning curve.', 'Needs data; Meta holds the chat; free text is ambiguous.'], 'WhatsApp Cloud API test number'),
+]
+for i, (title, style, points, how) in enumerate(cols):
+    x = 30 + i * 183
+    box(x, 225, 168, 330, PRGB(0xFF, 0xFF, 0xFF), PRGB(0xDD, 0xD3, 0xBF))
+    box(x, 225, 168, 8, TEAL)
+    text(x + 10, 240, 150, 30, title, size=36, color=NAVYP, bold=True)
+    text(x + 10, 282, 150, 20, style, size=26, color=TEAL, bold=True)
+    text(x + 10, 305, 150, 200, [('Flow: ' if j == 0 else 'Strength: ' if j == 1 else 'Weakness: ') + pt for j, pt in enumerate(points)], size=28, color=INK)
+    text(x + 10, 505, 150, 40, 'Runs on: ' + how, size=22, color=TEXT2)
+
+text(30, 575, 534, 30, 'Scored against design principles (out of 40)', size=30, color=NAVYP, bold=True)
+scores = [('A. Web app', 35), ('B. USSD', 27), ('C. WhatsApp', 25)]
+for i, (label, v) in enumerate(scores):
+    y = 620 + i * 34
+    text(30, y, 120, 26, label, size=22, color=INK, bold=True)
+    box(150, y + 4, 380 * v / 40, 20, NAVYP if i == 0 else PRGB(0x7B, 0xD0, 0xC5))
+    text(150 + 380 * v / 40 + 6, y, 60, 26, str(v), size=22, color=INK, bold=True)
+text(30, 730, 534, 80, ['Selected: A, the guided web app. It scores highest on visibility, feedback and error prevention. B stays as a supporting channel for phones without data (SMS confirmations and reminders, USSD booking), so the design includes people the web app alone would leave out.'], size=26, color=INK)
+text(30, 808, 534, 20, f'Team: {TEAM} · {SITE}', size=16, color=TEXT2)
+p.save(os.path.join(OUT, 'poster-session-1.pptx'))
+
+for f in sorted(os.listdir(OUT)):
+    print(f'{f:45s} {os.path.getsize(os.path.join(OUT, f)):8d} bytes')
