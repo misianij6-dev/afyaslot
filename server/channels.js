@@ -1,8 +1,7 @@
 'use strict';
-/* Design alternatives B and C as working channels on the same clinic data as the web app:
-     B. USSD menu (Africa's Talking) and SMS confirmations, reminders and replies
-     C. WhatsApp assistant (Meta WhatsApp Cloud API)
-   A booking made here joins the same fair queue the front desk sees, with channel 'ussd' or 'whatsapp'.
+/* Design alternative B as a working channel on the same clinic data as the web app:
+   a USSD menu (Africa's Talking) with SMS confirmations, reminders and replies.
+   A booking made here joins the same fair queue the front desk sees, with channel 'ussd'.
 
    Settings (all optional; see docs/channels-setup.md):
      CHANNEL_KEY        shared secret; when set, USSD and SMS callbacks must carry ?key=CHANNEL_KEY
@@ -10,13 +9,8 @@
      AT_API_KEY         Africa's Talking API key (sends SMS; without it SMS are only logged)
      AT_SENDER_ID       optional registered sender name or short code
      SMS_FOR_WEB        '1' to also text confirmations for bookings made in the web app
-     WA_TOKEN           WhatsApp Cloud API access token (without it replies are only logged)
-     WA_PHONE_NUMBER_ID the WhatsApp test or business number's ID
-     WA_VERIFY_TOKEN    any string you also type into Meta's webhook settings
-     WA_APP_SECRET      the Meta app secret, to check that webhook calls really come from Meta
-     WA_GRAPH_VERSION   Graph API version, default v23.0 */
+*/
 
-const crypto = require('crypto');
 const express = require('express');
 
 module.exports = function channels(app, { AS, db, limited }) {
@@ -53,7 +47,7 @@ module.exports = function channels(app, { AS, db, limited }) {
       reminder: 'Reminder: {svc} tomorrow, {when}, at Mwangaza Health Centre. Ref {ref}. Reply CANCEL {ref} if you cannot come.',
       help: 'AfyaSlot: reply QUEUE for your place in the queue, NEXT for your next appointment, or CANCEL and your reference. Book on the web or by USSD.',
       next: 'Your next appointment: {svc}, {when}, ref {ref}.',
-      emergency: 'In an emergency, call 999 or go to the nearest hospital now.',
+      emergency: 'Emergency? Call 999.',
     },
     // Kiswahili is a draft, to be checked with native speakers before testing.
     sw: {
@@ -73,7 +67,7 @@ module.exports = function channels(app, { AS, db, limited }) {
       reminder: 'Kumbusho: {svc} kesho, {when}, Kituo cha Afya Mwangaza. Nambari {ref}. Jibu CANCEL {ref} kama hutaweza kuja.',
       help: 'AfyaSlot: jibu QUEUE kwa nafasi yako foleni, NEXT kwa miadi ijayo, au CANCEL na nambari yako.',
       next: 'Miadi yako ijayo: {svc}, {when}, nambari {ref}.',
-      emergency: 'Dharura? Piga 999 au nenda hospitali iliyo karibu sasa.',
+      emergency: 'Dharura? Piga 999.',
     },
   };
   const t = (lang, key, vars) => (T[lang][key] || T.en[key]).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : m));
@@ -202,7 +196,7 @@ module.exports = function channels(app, { AS, db, limited }) {
     const head = error ? t(lang, 'invalid') + '\n' : '';
     const back = `\n0. ${t(lang, 'back')}`;
     switch (state.screen) {
-      case 'root': return `CON ${head}${t(lang, 'welcome')}\n${list([t(lang, 'book'), t(lang, 'mine'), t(lang, 'queue'), t(lang, 'other')])}`;
+      case 'root': return `CON ${head}${t(lang, 'welcome')}\n${list([t(lang, 'book'), t(lang, 'mine'), t(lang, 'queue'), t(lang, 'other')])}\n${t(lang, 'emergency')}`;
       case 'name': return `CON ${head}${t(lang, 'name')}`;
       case 'yob': return `CON ${head}${t(lang, 'yob')}`;
       case 'who': return `CON ${head}${t(lang, 'who')}\n${list(AS.personsFor(phone).map((p) => (p.id === 'self' ? t(lang, 'me') : p.name)))}${back}`;
@@ -286,145 +280,12 @@ module.exports = function channels(app, { AS, db, limited }) {
     return sendSms(phone, t(lang, 'help'));
   });
 
-  /* ---------- C. WhatsApp assistant (Cloud API webhooks) ---------- */
-  const chats = new Map(); // phone -> { step, data, at }
-  const chatOf = (phone) => { const c = chats.get(phone); if (c && Date.now() - c.at < 30 * 60000) return c; const n = { step: null, data: {}, at: Date.now() }; chats.set(phone, n); return n; };
-  const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
-
-  async function waSend(to, payload) {
-    const body = Object.assign({ messaging_product: 'whatsapp', recipient_type: 'individual', to }, payload);
-    if (!env.WA_TOKEN || !env.WA_PHONE_NUMBER_ID) { note('whatsapp (not sent: no token)', `${to}: ${JSON.stringify(payload).slice(0, 1100)}`); return; }
-    try {
-      const res = await fetch(`https://graph.facebook.com/${env.WA_GRAPH_VERSION || 'v23.0'}/${env.WA_PHONE_NUMBER_ID}/messages`, {
-        method: 'POST', headers: { Authorization: 'Bearer ' + env.WA_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(10000),
-      });
-      if (!res.ok) note('whatsapp error', `${res.status} ${(await res.text()).slice(0, 200)}`);
-    } catch (e) { note('whatsapp error', e.message); }
-  }
-  const waText = (to, text) => waSend(to, { type: 'text', text: { body: text } });
-  const waList = (to, text, button, rows) => waSend(to, { type: 'interactive', interactive: { type: 'list', body: { text }, action: { button: cut(button, 20), sections: [{ title: cut(button, 24), rows: rows.slice(0, 10) }] } } });
-  const waButtons = (to, text, buttons) => waSend(to, { type: 'interactive', interactive: { type: 'button', body: { text }, action: { buttons: buttons.slice(0, 3).map(([id, title]) => ({ type: 'reply', reply: { id, title: cut(title, 20) } })) } } });
-
-  function waMenu(to, phone, lang) {
-    return waList(to, `${t(lang, 'welcome')}\n${t(lang, 'emergency')}`, lang === 'sw' ? 'Menyu' : 'Menu', [
-      { id: 'menu:book', title: cut(t(lang, 'book'), 24) },
-      { id: 'menu:mine', title: cut(t(lang, 'mine'), 24) },
-      { id: 'menu:queue', title: cut(t(lang, 'queue'), 24) },
-      { id: 'menu:lang', title: t(lang, 'other') },
-    ]);
-  }
-  const waServices = (to, lang) => waList(to, t(lang, 'svc'), t(lang, 'svc'), AS.services().map((s) => ({
-    id: 'svc:' + s.id, title: cut(svcName(s, lang), 24), description: cut(svcName(s, lang) + ' · ' + s.days.map((x) => AS.dayShort(x, lang)).join(', '), 72),
-  })));
-
-  async function waHandle(waId, input) {
-    const phone = local(waId);
-    if (!phone) return;
-    const lang = langOf(phone);
-    const chat = chatOf(phone);
-    chat.at = Date.now();
-    const [kind, value] = String(input.id || '').split(':');
-    const text = String(input.text || '').trim();
-    note('whatsapp in', `${phone}: ${input.id || text}`);
-
-    if (!input.id && chat.step === 'name') {
-      if (text.length < 2) return waText(waId, t(lang, 'name'));
-      chat.data.name = text.slice(0, 60); chat.step = 'yob';
-      return waText(waId, t(lang, 'yob'));
-    }
-    if (!input.id && chat.step === 'yob') {
-      const y = Number(text);
-      if (!(y >= 1900 && y <= new Date().getFullYear())) return waText(waId, `${t(lang, 'invalid')} ${t(lang, 'yob')}`);
-      chat.data.yob = y; chat.step = null;
-      return waServices(waId, lang);
-    }
-    if (kind === 'menu' && value === 'lang') { langs.set(phone, lang === 'en' ? 'sw' : 'en'); return waMenu(waId, phone, langOf(phone)); }
-    if (kind === 'menu' && value === 'queue') return waText(waId, queueText(phone, lang));
-    if (kind === 'menu' && value === 'book') {
-      chat.data = {};
-      if (!AS.user(phone)) { chat.step = 'name'; return waText(waId, t(lang, 'name')); }
-      return waServices(waId, lang);
-    }
-    if (kind === 'svc') {
-      const svc = AS.service(value);
-      if (!svc) return waMenu(waId, phone, lang);
-      chat.data.serviceId = svc.id;
-      const days = freeDays(svc);
-      if (!days.length) return waText(waId, t(lang, 'none'));
-      return waList(waId, `${svcName(svc, lang)}\n${t(lang, 'dayQ')}`, t(lang, 'dayQ'), days.map((x) => ({ id: 'day:' + x.date, title: cut(day(x.date, lang), 24), description: t(lang, 'free', { n: x.free }) })));
-    }
-    if (kind === 'day' && chat.data.serviceId) {
-      chat.data.date = value;
-      const times = freeTimes(AS.service(chat.data.serviceId), value);
-      if (!times.length) return waText(waId, t(lang, 'taken'));
-      return waList(waId, `${day(value, lang)}\n${t(lang, 'timeQ')}`, t(lang, 'timeQ'), times.map((x) => ({ id: 'time:' + x, title: time(x, lang) })));
-    }
-    if (kind === 'time' && chat.data.date) {
-      chat.data.slot = input.id.slice(5);
-      const svc = AS.service(chat.data.serviceId);
-      const who = chat.data.name || (AS.user(phone) || {}).name;
-      return waButtons(waId, `${svcName(svc, lang)}\n${AS.fmtWhen(chat.data.date, chat.data.slot, lang)}\n${who}\n\n${t(lang, 'consent')}`, [['book:yes', t(lang, 'confirm')], ['book:no', t(lang, 'cancelWord')]]);
-    }
-    if (kind === 'book' && value === 'no') { chat.data = {}; return waText(waId, t(lang, 'ended')); }
-    if (kind === 'book' && value === 'yes' && chat.data.slot) {
-      const d = chat.data;
-      try {
-        const a = await book({ phone, name: d.name, yob: d.yob, serviceId: d.serviceId, date: d.date, slot: d.slot, lang, channel: 'whatsapp' });
-        chat.data = {};
-        return waText(waId, bookedText(a, lang));
-      } catch (e) {
-        if (e.code === 'taken') return waText(waId, t(lang, 'taken'));
-        throw e;
-      }
-    }
-    if (kind === 'menu' && value === 'mine') {
-      const appts = AS.upcoming(phone).slice(0, 10);
-      if (!appts.length) return waText(waId, t(lang, 'noAppts'));
-      return waList(waId, t(lang, 'mine'), t(lang, 'mine'), appts.map((a) => ({ id: 'appt:' + a.id, title: cut(`${day(a.date, lang)} ${time(a.time, lang)}`, 24), description: cut(`${svcName(AS.service(a.serviceId), lang)} · ${a.ref}`, 72) })));
-    }
-    if (kind === 'appt') {
-      const a = AS.appt(value);
-      if (!a || a.ownerPhone !== phone) return waMenu(waId, phone, lang);
-      return waButtons(waId, `${svcName(AS.service(a.serviceId), lang)}\n${AS.fmtWhen(a.date, a.time, lang)} (${a.ref})\n${t(lang, 'cancelQ')}`, [['cancel:' + a.id, t(lang, 'cancelWord')], ['menu:home', t(lang, 'back')]]);
-    }
-    if (kind === 'cancel') {
-      const a = AS.appt(value);
-      if (!a || a.ownerPhone !== phone) return waMenu(waId, phone, lang);
-      if (!AS.canChange(a)) return waText(waId, t(lang, 'closed'));
-      AS.cancel(a.id, 'self'); await db.flush();
-      return waText(waId, t(lang, 'cancelled', { ref: a.ref }));
-    }
-    return waMenu(waId, phone, lang);
-  }
-
-  app.get('/webhooks/whatsapp', (req, res) => {
-    if (req.query['hub.mode'] === 'subscribe' && env.WA_VERIFY_TOKEN && req.query['hub.verify_token'] === env.WA_VERIFY_TOKEN) return res.type('text/plain').send(String(req.query['hub.challenge'] || ''));
-    res.sendStatus(403);
-  });
-
-  app.post('/webhooks/whatsapp', (req, res) => {
-    if (env.WA_APP_SECRET) {
-      const sig = req.get('X-Hub-Signature-256') || '';
-      const want = 'sha256=' + crypto.createHmac('sha256', env.WA_APP_SECRET).update(req.rawBody || '').digest('hex');
-      if (sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return res.sendStatus(401);
-    }
-    res.sendStatus(200); // answer Meta at once; replies go out as separate API calls
-    for (const entry of (req.body && req.body.entry) || []) {
-      for (const change of entry.changes || []) {
-        for (const m of (change.value && change.value.messages) || []) {
-          const reply = m.interactive && (m.interactive.list_reply || m.interactive.button_reply);
-          waHandle(m.from, reply ? { id: reply.id } : { text: m.text && m.text.body }).catch((e) => console.error('WhatsApp', e));
-        }
-      }
-    }
-  });
-
   /* ---------- status for the Testing tools page ---------- */
   return {
     status: () => ({
-      ussd: { url: '/ussd', protected: !!env.CHANNEL_KEY },
-      sms: { inbound: '/sms/inbound', sending: !!(env.AT_API_KEY && env.AT_USERNAME), username: env.AT_USERNAME || null, webConfirmations: env.SMS_FOR_WEB === '1' },
-      whatsapp: { webhook: '/webhooks/whatsapp', sending: !!(env.WA_TOKEN && env.WA_PHONE_NUMBER_ID), verifyTokenSet: !!env.WA_VERIFY_TOKEN, signatureChecked: !!env.WA_APP_SECRET },
+      // full callback addresses (with the private key) for the admin to paste into Africa's Talking
+      ussd: { url: '/ussd' + (env.CHANNEL_KEY ? '?key=' + encodeURIComponent(env.CHANNEL_KEY) : ''), protected: !!env.CHANNEL_KEY },
+      sms: { inbound: '/sms/inbound' + (env.CHANNEL_KEY ? '?key=' + encodeURIComponent(env.CHANNEL_KEY) : ''), sending: !!(env.AT_API_KEY && env.AT_USERNAME), username: env.AT_USERNAME || null, webConfirmations: env.SMS_FOR_WEB === '1' },
       log: log.slice(0, 30),
     }),
   };

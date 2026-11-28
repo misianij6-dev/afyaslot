@@ -37,7 +37,6 @@
     out.push(h('span', { class: 'tag' }, a.kind === 'walkin' ? [I('walk'), 'Walk-in'] : [I('calendar'), 'Booked']));
     if (a.bookedBy === 'chp') out.push(h('span', { class: 'tag' }, I('users'), 'Booked by CHP'));
     if (a.channel === 'ussd') out.push(h('span', { class: 'tag' }, I('phone'), 'Booked by USSD'));
-    if (a.channel === 'whatsapp') out.push(h('span', { class: 'tag' }, I('msg'), 'Booked on WhatsApp'));
     if (a.bookedBy === 'reception' && a.kind === 'booked') out.push(h('span', { class: 'tag' }, I('monitor'), 'Assisted'));
     if (a.kind === 'booked' && (a.needsMove || AS.isAffected(a))) out.push(h('span', { class: 'tag tag-late' }, I('alert'), a.needsMove ? 'Asked to choose a new time' : 'Needs a new time: clinician unavailable'));
     if (a.lateBy) out.push(h('span', { class: 'tag tag-late' }, I('clock'), `Running ${a.lateBy} min late`));

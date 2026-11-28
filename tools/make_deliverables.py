@@ -175,18 +175,17 @@ d.save(os.path.join(OUT, 'part-2-problem-domain-investigation.docx'))
 # ======================================================================================
 d = base()
 cover(d, 'Part 3', 'Three design alternatives and their evaluation',
-      'A guided web app, a USSD and SMS menu, and a WhatsApp assistant, compared against design principles. All three now run on the same clinic data, so each can be tried and evaluated for real.')
+      'A guided web app, a USSD and SMS menu, and a WhatsApp assistant, compared against design principles. The first two run on the same clinic data, so they can be tried and evaluated for real; the WhatsApp assistant was designed and scored but not built.')
 copy_section(d, '8. Design Alternatives', '9.3 Visual design specification')
 
-d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Working versions of each alternative')
-d.add_paragraph('Each alternative books into the same fair queue. Bookings from B and C appear at the front desk with a "Booked by USSD" or "Booked on WhatsApp" tag and in the dashboard\'s "How patients came" chart.')
+callout(d, 'Why alternative C was not built', 'The WhatsApp assistant is designed and scored above. Building it needs access to Meta\'s WhatsApp Business Platform, which the team could not set up during the project. The working comparison therefore uses A and B, and C stays in the design-principles comparison.', fill='E4E8EE')
+d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Working versions of the alternatives')
+d.add_paragraph('Both working alternatives book into the same fair queue. Bookings from B appear at the front desk with a "Booked by USSD" tag and in the dashboard\'s "How patients came" chart.')
 table(d, ['Alternative', 'How to try it', 'What it does'], [
     ['A. Guided web app', f'{SITE} (any browser). Demo patient 0722 000 111, password afyaslot-demo.',
      'Book for yourself or family, see service days, costs and SHA cover, choose a free time, review, confirm; follow the queue; reschedule or cancel with undo.'],
     ['B. USSD and SMS', 'Africa\'s Talking simulator (developers.africastalking.com/simulator): dial the team\'s sandbox code. Set-up: docs/channels-setup.md in the repository.',
      'Menu by number: book (new callers give name and year of birth, consent before confirming), my appointments and cancel, place in the queue, English or Kiswahili, 0 back. SMS confirmation and an evening reminder; text QUEUE, NEXT or CANCEL <ref>.'],
-    ['C. WhatsApp assistant', 'Send "Hi" to the team\'s WhatsApp test number from a registered phone (up to 5). Set-up: docs/channels-setup.md.',
-     'Menu list; services, days and times as lists; a consent and confirm step; my appointments with cancel; place in the queue; English or Kiswahili.'],
 ], widths=[3.5, 5.5, 8])
 
 d.add_paragraph(style=sty(d, 'Heading 2')).add_run('Example USSD session')
@@ -199,7 +198,7 @@ for line in ['CON AfyaSlot, Mwangaza Health Centre / 1. Book an appointment / 2.
     d.add_paragraph(line, style=sty(d, 'List Paragraph'))
 
 d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Heuristic evaluation by other groups')
-d.add_paragraph('3–5 evaluators from other groups each review all three alternatives against Nielsen\'s ten heuristics (section 9.2), working alone, then the findings are merged. Severity: 0 not a problem, 1 cosmetic, 2 minor, 3 major, 4 catastrophe.')
+d.add_paragraph('3–5 evaluators from other groups each review the two working alternatives, and C from its description, against Nielsen\'s ten heuristics (section 9.2), working alone, then the findings are merged. Severity: 0 not a problem, 1 cosmetic, 2 minor, 3 major, 4 catastrophe.')
 table(d, ['Evaluator', 'Alternative', 'Heuristic', 'Problem and where', 'Severity 0–4'], [['', '', '', '', ''] for _ in range(8)], widths=[2.4, 2.4, 3.2, 7, 2.2])
 callout(d, f'{FIELDWORK}: merged findings', 'The merged list ranked by severity, how many evaluators found each problem, and which problems changed the choice or the design.')
 d.save(os.path.join(OUT, 'part-3-design-alternatives.docx'))
@@ -282,13 +281,13 @@ box(0, 0, 594, 120, INK)
 logo = os.path.join(os.path.dirname(OUT.rstrip('/\\')), 'assets', 'brand', 'afyaslot-logo-reversed.png')
 if os.path.exists(logo):
     s.shapes.add_picture(logo, Mm(30), Mm(22), height=Mm(52))
-text(330, 26, 240, 70, ['Three ways to book a clinic appointment', f'{COURSE} · Poster session 1'], size=30, color=PRGB(0xFF, 0xFF, 0xFF), bold=True)
-text(30, 140, 534, 70, 'Patients at outpatient clinics queue for hours with no idea when they will be seen. We designed three genuinely different ways to book and follow the queue, built all three on the same clinic data, and compared them.', size=32, color=TEXT2)
+text(330, 26, 240, 70, ['Three designs for booking a clinic appointment', f'{COURSE} · Poster session 1'], size=30, color=PRGB(0xFF, 0xFF, 0xFF), bold=True)
+text(30, 140, 534, 70, 'Patients at outpatient clinics queue for hours with no idea when they will be seen. We designed three genuinely different ways to book and follow the queue, built two of them on the same clinic data, and compared all three.', size=32, color=TEXT2)
 
 cols = [
     ('A. Guided web app', 'Direct manipulation', ['Tap service, day and time; review; confirm.', 'All options visible; rich service info; live queue.', 'Needs a smartphone and data.'], SITE.replace('https://', '')),
     ('B. USSD and SMS', 'Menu selection by number', ['Dial a code; 1 Book → service → day → time → confirm; SMS.', 'Works on every phone, no data; familiar from M-Pesa.', 'Time-outs; no visual calendar; must remember options.'], 'Africa\'s Talking sandbox'),
-    ('C. WhatsApp assistant', 'Conversation with buttons', ['"Hi" → service list → day → time → confirm.', 'Very familiar app; low learning curve.', 'Needs data; Meta holds the chat; free text is ambiguous.'], 'WhatsApp Cloud API test number'),
+    ('C. WhatsApp assistant', 'Conversation with buttons', ['"Hi" → service list → day → time → confirm.', 'Very familiar app; low learning curve.', 'Needs data; Meta holds the chat; free text is ambiguous.'], 'Not built: no WhatsApp API access'),
 ]
 for i, (title, style, points, how) in enumerate(cols):
     x = 30 + i * 183
