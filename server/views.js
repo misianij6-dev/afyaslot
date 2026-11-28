@@ -164,25 +164,56 @@ function milestone(m, i) {
     </li>`;
 }
 
-function teamMarkup(team) {
+const COURSE_NAME = 'BIT 2305 Human-Computer Interaction';
+
+/* Team: each card opens the member's profile in the preview panel (viewer.js). The card is a real link to
+   their section of the Projects page, so it still works without JavaScript. */
+function memberProfile(m, list) {
+  const links = [
+    m.email ? `<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : '',
+    m.profileUrl ? previewLink(m.profileUrl, 'Profile') : '',
+    ...(m.links || []).filter((l) => !String(l.href).startsWith('/projects')).map((l) => previewLink(l.href, l.label)),
+  ].filter(Boolean);
+  return `<div class="mp">
+      <div class="mp-head">
+        ${m.photo ? `<img class="mp-photo" src="${esc(m.photo)}" alt="">` : `<span class="mp-photo" aria-hidden="true">${initials(m.name)}</span>`}
+        <div><p class="mp-name">${esc(m.name)}</p><p class="mp-role">${esc(m.role || 'Team member')} · ${esc(COURSE_NAME)}</p></div>
+      </div>
+      ${m.bio ? `<p class="mp-bio">${linkify(m.bio)}</p>` : ''}
+      ${links.length ? `<p class="mp-links">${links.join(' ')}</p>` : ''}
+      <h3 class="mp-h">Projects</h3>
+      ${list.length ? `<ul class="mp-projects">${list.map((p) => `
+        <li>
+          <div class="proj-top"><strong>${esc(p.title)}</strong>${p.year ? `<span class="proj-year">${esc(p.year)}</span>` : ''}</div>
+          ${p.description ? `<p>${esc(p.description)}</p>` : ''}
+          ${(p.tags || []).length ? `<ul class="proj-tags">${p.tags.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+          ${outLink(p.url, 'Visit site', 'btn btn-sm btn-primary')}
+        </li>`).join('')}</ul>` : '<p class="mp-none">No projects listed yet.</p>'}
+    </div>`;
+}
+
+function teamMarkup(team, projectsData) {
   if (!team.members || !team.members.length) {
     return `<div class="team-empty">
         <p class="h3">Profiles are on their way</p>
         <p>The students who designed and built AfyaSlot will introduce themselves here, with their roles and what each of them contributed.</p>
       </div>`;
   }
-  return `<ul class="team-grid">${team.members.map((m) => `
+  const projectsOf = (name) => (((projectsData && projectsData.members) || []).find((p) => p.name === name) || {}).projects || [];
+  return `<ul class="team-grid">${team.members.map((m) => {
+    const id = slug(m.name);
+    const list = projectsOf(m.name);
+    return `
       <li class="member">
-        ${m.photo ? `<img class="member-photo" src="${esc(m.photo)}" alt="Portrait of ${esc(m.name)}" loading="lazy">` : `<span class="member-photo member-initials" aria-hidden="true">${initials(m.name)}</span>`}
-        <h3>${esc(m.name)}</h3>
-        ${m.role ? `<p class="member-role">${esc(m.role)}</p>` : ''}
-        ${m.bio ? `<p class="member-bio">${linkify(m.bio)}</p>` : ''}
-        <p class="member-links">${[
-          m.email ? `<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : '',
-          m.profileUrl ? previewLink(m.profileUrl, 'Profile') : '',
-          ...(m.links || []).map((l) => previewLink(l.href, l.label)),
-        ].filter(Boolean).join(' ')}</p>
-      </li>`).join('')}
+        <a class="member-open" href="/projects#${id}" data-preview="member" data-member="${id}" data-title="${esc(m.name)}" data-sub="${esc(m.role || 'Team member')}">
+          ${m.photo ? `<img class="member-photo" src="${esc(m.photo)}" alt="" loading="lazy">` : `<span class="member-photo member-initials" aria-hidden="true">${initials(m.name)}</span>`}
+          <span class="member-name">${esc(m.name)}</span>
+          <span class="member-role">${esc(m.role || 'Team member')}</span>
+          <span class="member-meta">${list.length} ${list.length === 1 ? 'project' : 'projects'}<span class="member-cue">View profile ${ico('arrow')}</span></span>
+        </a>
+        <template id="member-${id}">${memberProfile(m, list)}</template>
+      </li>`;
+  }).join('')}
     </ul>`;
 }
 
@@ -276,7 +307,7 @@ const INCLUDE = [
   ['coin', 'Free to book', 'No deposit, no hidden charges, and cancelling is as easy as booking.'],
 ];
 
-function home({ stats, project, team, me }) {
+function home({ stats, project, team, projects: projectsData, me }) {
   const signedIn = !!me;
   return `${head('AfyaSlot: clinic booking and queue management', 'Book a clinic appointment on your smartphone or computer, in English or Kiswahili, and follow your place in the queue on the day.')}
 <body class="home">
@@ -363,7 +394,7 @@ function home({ stats, project, team, me }) {
           <div><h2 id="team-h">The team</h2><p>${esc(team.intro || 'Students in BIT 2305 Human-Computer Interaction.')}</p></div>
           <a class="btn btn-secondary btn-sm" href="/projects">See our projects ${ico('arrow')}</a>
         </div>
-        ${teamMarkup(team)}
+        ${teamMarkup(team, projectsData)}
       </div>
     </section>
 

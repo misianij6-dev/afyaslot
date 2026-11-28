@@ -7,3 +7,4 @@ Thumbs.db
 *.pem
 # milestone deliverables are published on the site (the specification in the project root stays private)
 !public/docs/*.docx
+!docs/*.docx

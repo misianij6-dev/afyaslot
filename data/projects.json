@@ -1,18 +1,66 @@
 {
   "intro": "Projects each member of the AfyaSlot team has built, in this course and beyond.",
   "members": [
-    { "name": "Joshua Ogote", "projects": [
-      { "title": "AfyaSlot", "description": "Clinic appointment booking and queue management. Patients book from any phone in English or Kiswahili and follow their place in the queue; the front desk, clinicians and administrators work from one live queue.", "url": "https://afyaslot.onrender.com", "repo": "https://github.com/misianij6-dev/afyaslot", "tags": ["BIT 2305 group project"], "year": 2026 },
-      { "title": "Afya Outlook", "description": "County disease prediction: next period's projection for the diseases Kenya's counties track, with its likely range, tested accuracy, and source beside every number.", "url": "https://afya-outlook.onrender.com" }
-    ] },
-    { "name": "Johnson Ontweka", "projects": [
-      { "title": "AfyaSlot", "description": "Clinic appointment booking and queue management. Patients book from any phone in English or Kiswahili and follow their place in the queue; the front desk, clinicians and administrators work from one live queue.", "url": "https://afyaslot.onrender.com", "repo": "https://github.com/misianij6-dev/afyaslot", "tags": ["BIT 2305 group project"], "year": 2026 }
-    ] },
-    { "name": "Ian Kiprop", "projects": [
-      { "title": "AfyaSlot", "description": "Clinic appointment booking and queue management. Patients book from any phone in English or Kiswahili and follow their place in the queue; the front desk, clinicians and administrators work from one live queue.", "url": "https://afyaslot.onrender.com", "repo": "https://github.com/misianij6-dev/afyaslot", "tags": ["BIT 2305 group project"], "year": 2026 }
-    ] },
-    { "name": "Geradine Ndunge", "projects": [
-      { "title": "AfyaSlot", "description": "Clinic appointment booking and queue management. Patients book from any phone in English or Kiswahili and follow their place in the queue; the front desk, clinicians and administrators work from one live queue.", "url": "https://afyaslot.onrender.com", "repo": "https://github.com/misianij6-dev/afyaslot", "tags": ["BIT 2305 group project"], "year": 2026 }
-    ] }
+    {
+      "name": "Joshua Ogote",
+      "projects": [
+        {
+          "title": "AfyaSlot",
+          "description": "Clinic appointment booking and queue management. Patients book from any phone in English or Kiswahili and follow their place in the queue; the front desk, clinicians and administrators work from one live queue.",
+          "url": "https://afyaslot.onrender.com",
+          "tags": [
+            "BIT 2305 group project"
+          ],
+          "year": 2026
+        },
+        {
+          "title": "Afya Outlook",
+          "description": "County disease prediction: next period's projection for the diseases Kenya's counties track, with its likely range, tested accuracy, and source beside every number.",
+          "url": "https://afya-outlook.onrender.com"
+        }
+      ]
+    },
+    {
+      "name": "Johnson Ontweka",
+      "projects": [
+        {
+          "title": "AfyaSlot",
+          "description": "Clinic appointment booking and queue management. Patients book from any phone in English or Kiswahili and follow their place in the queue; the front desk, clinicians and administrators work from one live queue.",
+          "url": "https://afyaslot.onrender.com",
+          "tags": [
+            "BIT 2305 group project"
+          ],
+          "year": 2026
+        }
+      ]
+    },
+    {
+      "name": "Ian Kiprop",
+      "projects": [
+        {
+          "title": "AfyaSlot",
+          "description": "Clinic appointment booking and queue management. Patients book from any phone in English or Kiswahili and follow their place in the queue; the front desk, clinicians and administrators work from one live queue.",
+          "url": "https://afyaslot.onrender.com",
+          "tags": [
+            "BIT 2305 group project"
+          ],
+          "year": 2026
+        }
+      ]
+    },
+    {
+      "name": "Geradine Ndunge",
+      "projects": [
+        {
+          "title": "AfyaSlot",
+          "description": "Clinic appointment booking and queue management. Patients book from any phone in English or Kiswahili and follow their place in the queue; the front desk, clinicians and administrators work from one live queue.",
+          "url": "https://afyaslot.onrender.com",
+          "tags": [
+            "BIT 2305 group project"
+          ],
+          "year": 2026
+        }
+      ]
+    }
   ]
 }

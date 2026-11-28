@@ -356,6 +356,123 @@ evidence(6, 'Final prototype and presentation', 'next',
           'Prepare the final presentation and Poster session 2 with before-and-after evidence.'])
 
 # ======================================================================================
+# Project guide for the team: what AfyaSlot is, its users, how to use it, the milestones,
+# and how to pitch it to the lecturer. Kept in docs/ (the repository), not linked on the website.
+# ======================================================================================
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(OUT)))
+d = base()
+cover(d, 'Project guide', 'What AfyaSlot is, who it serves, how to use it, and how to pitch it',
+      'A briefing for the team: everything needed to explain, demonstrate and defend the project.')
+
+H1 = lambda t: d.add_paragraph(style=sty(d, 'Heading 1')).add_run(t)
+H2 = lambda t: d.add_paragraph(style=sty(d, 'Heading 2')).add_run(t)
+P = lambda t: d.add_paragraph(t)
+
+H1('1. AfyaSlot in one minute')
+P('AfyaSlot is an inclusive appointment booking and queue system for outpatient clinics in Kenya. Patients book from any phone, in English or Kiswahili, and see their place in the queue on the day, so they arrive close to their turn instead of at dawn. The front desk, clinicians, community health promoters and administrators all work from the same live, fair queue.')
+P('It is our BIT 2305 Human-Computer Interaction group project, built as a working system rather than a mock-up, and run with a fictional clinic, Mwangaza Health Centre.')
+callout(d, 'The problem we solve', [
+    'At many outpatient clinics patients arrive early and wait for hours without knowing when they will be seen.',
+    'Phone lines are busy at opening time, nobody sends reminders, and changing an appointment means another trip.',
+    'Existing booking sites are slow, English-only and hard to read, which leaves out older patients and people with low vision.',
+    'Front-desk staff juggle paper registers, walk-ins and calls at once.'], fill='E4E8EE')
+
+H1('2. Who uses it')
+table(d, ['User', 'What they do in AfyaSlot'], [
+    ['Patients and caregivers', 'Book for themselves, a child or an older parent; see service days, costs and SHA cover; follow their place in the queue; reschedule or cancel with undo.'],
+    ['Patients without data or a smartphone', 'Use the USSD menu (alternative B): book, check and cancel by dialling a code, with SMS confirmations and reminders.'],
+    ['Receptionists (front desk)', 'One screen for the day: arriving, waiting and with a clinician. Check in with Enter, add walk-ins, book on a patient\'s behalf, call the next patient. Keyboard shortcuts.'],
+    ['Clinicians', 'Their schedule and next patient, call patients to their room, block time for emergencies, see who needs a new time.'],
+    ['Community health promoters', 'Book for neighbours who cannot book themselves, with consent recorded; they see only their own bookings.'],
+    ['Administrators', 'Live dashboard (counts only, never names), CSV and PDF export, services, opening days, slot lengths, walk-in places, staff accounts, testing tools.'],
+    ['Waiting-room display', 'A TV screen showing ticket numbers only, never names.'],
+], widths=[4.5, 12.5])
+
+H1('3. How to use it')
+H2('Links')
+table(d, ['What', 'Where'], [
+    ['Website and prototype', SITE],
+    ['Sign in', SITE + '/signin'],
+    ['Team projects', SITE + '/projects'],
+    ['USSD menu (sandbox)', 'https://developers.africastalking.com/simulator, then dial *384*0086#'],
+], widths=[5, 12])
+H2('Demo accounts (password for all: afyaslot-demo)')
+table(d, ['Role', 'Sign in with', 'Good for showing'], [
+    ['Patient', '0722 000 111 (Joseph Otieno)', 'Booking from scratch, book again'],
+    ['Patient', '0712 345 678 (Wanjiru Kamau)', 'Family members, queue status on the day'],
+    ['Receptionist', 'reception@afyaslot.demo', 'Front desk queue, walk-ins, check-in'],
+    ['Clinician', 'dr.amani@afyaslot.demo', 'Schedule, next patient, blocking time'],
+    ['Community health promoter', 'chp.amina@afyaslot.demo', 'Booking for someone else with consent'],
+    ['Administrator', 'admin@afyaslot.demo', 'Dashboard, settings, testing tools'],
+], widths=[4, 6, 7])
+P('Each browser tab keeps its own sign-in, so you can open one tab as a patient and another as the receptionist and watch a booking arrive live.')
+H2('A two-minute patient booking')
+bullets(d, ['Sign in as the patient, press "Book an appointment".',
+            'Choose who it is for, a service, a day and a free time; the steps are named (Who, Service, Day and time, Review).',
+            'Review, tick consent and confirm: the confirmation shows the reference.',
+            'On the day: Home shows the queue position and expected wait.'])
+H2('The USSD menu (Africa\'s Talking sandbox)')
+P('It runs in Africa\'s Talking\'s free sandbox: open their simulator in a browser, enter a Kenyan number such as +254712345678, choose USSD and dial *384*0086#. It works in the simulator, not from a real phone\'s dialler. Book with 1, check appointments with 2, the queue with 3, Kiswahili with 4. The SMS confirmation appears in the simulator\'s SMS inbox. The booking appears at the front desk tagged "Booked by USSD".')
+H2('Before a demo')
+bullets(d, ['Open ' + SITE + ' a minute early: the free server sleeps after 15 quiet minutes and takes about a minute to wake.',
+            'As administrator, open Testing tools and press "Reset all demo data" for a clean queue.',
+            'Keep the receptionist tab open beside the patient tab.'])
+
+H1('4. The milestones')
+table(d, ['Milestone', 'Status', 'Evidence', 'Still to do'], [
+    ['1. Website and group identity', 'Done', 'Live site, logo and identity, team, projects, documents that open in the page', 'Add each member\'s role and email'],
+    ['2. Problem domain investigation', 'In progress', 'Report draft, 50 requirements, research plan and instruments', 'Interviews and observation; update personas and requirements'],
+    ['3. Three design alternatives', 'In progress', 'Three designs scored (35, 27, 25 of 40); A and B working; poster', 'Peer heuristic evaluation; Poster session 1'],
+    ['4. Prototype and evaluation plan', 'Done', 'Working prototype with all required paths; test kit with SUS', '—'],
+    ['5. Evaluation and redesign', 'Coming up', 'Test kit and testing tools ready', 'Usability tests, SUS, fixes, re-test'],
+    ['6. Final prototype and presentation', 'Coming up', '—', 'Apply changes, final presentation, Poster session 2'],
+], widths=[4.2, 2.3, 5.5, 5])
+P('Every milestone on the website has a "How this milestone was met" (or "Progress so far" / "What is planned") link that opens its evidence in the page.')
+
+H1('5. Why the design is good HCI')
+bullets(d, [
+    'User-centred and inclusive: English and Kiswahili on every screen, large text and touch targets, works on 360-pixel phones and slow connections, and a USSD channel for phones without data.',
+    'Norman\'s principles: visibility (summary bar and named steps), feedback (loading bars, spinners, confirmations), constraints (full times cannot be picked), mapping (times in order, morning and afternoon), consistency (one primary button style), affordances (slots look tappable).',
+    'Nielsen\'s heuristics: error prevention and recovery ("time just taken" path, undo after cancelling), recognition rather than recall, flexibility for experts (front-desk keyboard shortcuts), help and documentation (help screen and call-back).',
+    'Accessibility: WCAG 2.2 AA colour contrast, keyboard navigation, screen-reader labels, reduced motion respected.',
+    'Privacy and ethics (Kenya Data Protection Act 2019): consent before booking, only name, phone and year of birth kept, reports show counts never names, the waiting-room screen shows ticket numbers only, patients can see and delete their data.',
+    'Fairness: part of every day is kept for walk-ins, and booked and walk-in patients share one queue.'])
+
+H1('6. How to pitch it to the lecturer')
+H2('A five-minute structure')
+table(d, ['Time', 'What to say or show'], [
+    ['0:00–0:45', 'The problem, in one story: a mother arrives at 6 a.m. with a sick child and waits until noon without knowing when she will be seen.'],
+    ['0:45–1:30', 'Who we designed for: patients and caregivers, older adults, people on basic phones, and the clinic team. Name the research plan and what we will confirm.'],
+    ['1:30–2:15', 'Three design alternatives and why we chose the web app (scores 35, 27, 25), keeping USSD and SMS for people without data.'],
+    ['2:15–4:15', 'Live demo: a patient books on the phone screen; the booking appears on the receptionist\'s screen; check in; the queue position updates; then dial the USSD code in the simulator.'],
+    ['4:15–5:00', 'HCI quality and next steps: principles and heuristics applied, accessibility and privacy, and the usability tests planned for Part 5 with the SUS target of 70.'],
+], widths=[2.5, 14.5])
+H2('Likely questions, and honest answers')
+table(d, ['Question', 'Answer'], [
+    ['Have you tested it with real users?', 'Not yet. The test kit (tasks, consent form, SUS) is ready, and Part 5 runs think-aloud tests with 6–8 people.'],
+    ['Is the USSD menu real?', 'The menus and bookings are real and run on our server. It is dialled in Africa\'s Talking\'s sandbox simulator; real SIM cards would need a paid service code.'],
+    ['Where is the WhatsApp alternative?', 'We designed and scored it, but Meta\'s WhatsApp API could not be set up for the project, so we built A and B and kept C in the comparison.'],
+    ['Why not just a mobile app?', 'A web app needs no install or storage, works on low-cost phones and updates instantly; USSD covers phones without data.'],
+    ['How do you protect patient data?', 'Consent before booking, minimal data, role-based access checked on the server for every action, counts-only reports, and ticket numbers on the waiting-room screen.'],
+    ['Are the personas real?', 'They are hypotheses from desk research; the Part 2 interviews will confirm, change or drop them.'],
+], widths=[5, 12])
+H2('Tips')
+bullets(d, ['Lead with the user\'s problem, not the technology.',
+            'Show one complete journey live rather than many screens.',
+            'Be open about what is still to do; it shows a real user-centred process.',
+            'Divide the talk: one person on the problem and users, one on the designs, one on the demo, one on HCI quality and next steps.'])
+
+H1('7. Limitations and next steps')
+bullets(d, ['Interviews, the peer heuristic evaluation and usability tests are still to be done (milestones 2, 3 and 5).',
+            'Kiswahili text is a draft to be checked with native speakers.',
+            'USSD runs in the sandbox only; SMS go to the simulator.',
+            'Team roles, emails and photos are still to be added to the website.'])
+
+os.makedirs(os.path.join(ROOT, 'docs'), exist_ok=True)
+d.save(os.path.join(ROOT, 'docs', 'AfyaSlot-project-guide.docx'))
+print('docs/AfyaSlot-project-guide.docx written')
+
+# ======================================================================================
 # Poster session 1 (A1 portrait)
 # ======================================================================================
 from pptx import Presentation

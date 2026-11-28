@@ -63,6 +63,7 @@ app.get('/', (req, res) => {
     stats: publicStats(), me: null,
     project: readJson('project.json', { intro: '', milestones: [] }),
     team: readJson('team.json', { members: [] }),
+    projects: readJson('projects.json', { members: [] }),
   }));
 });
 

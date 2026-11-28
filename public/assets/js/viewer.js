@@ -31,6 +31,7 @@
     slides: '<rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M12 17v3M8 21h8"/>',
     globe: '<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.7 3.9 5.9 3.9 9.5s-1.3 6.8-3.9 9.5c-2.6-2.7-3.9-5.9-3.9-9.5S9.4 5.2 12 2.5z"/>',
     alert: '<path d="M12 3 2 20.5h20L12 3z"/><path d="M12 10v4.5M12 17.5v.1"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.1-6.5 8-6.5s7 2.3 8 6.5"/>',
   };
   const svg = (name) => {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -54,6 +55,7 @@
     pptx: { label: 'PowerPoint slides', icon: 'slides', loading: 'Opening the slides…' },
     pdf: { label: 'PDF', icon: 'doc', loading: 'Opening the PDF…' },
     link: { label: 'Website', icon: 'globe', loading: 'Loading a preview…' },
+    person: { label: 'Team member', icon: 'user', loading: 'Opening the profile…' },
   };
 
   /* ---------- the panel ---------- */
@@ -198,13 +200,23 @@
           : `${host} does not allow previews, so we cannot show this page inside AfyaSlot.`)))));
   }
 
+  /* ---------- team members: the profile is already in the page, in a <template> ---------- */
+  function openMember(a) {
+    const tpl = document.getElementById('member-' + a.dataset.member);
+    if (!tpl) { location.href = a.href; return; }
+    frame('person', a.dataset.title, a.dataset.sub);
+    body.setAttribute('aria-busy', 'false');
+    body.replaceChildren(tpl.content.cloneNode(true));
+  }
+
   /* ---------- any link marked data-preview opens here (Ctrl or Cmd-click still opens normally) ---------- */
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[data-preview]');
     if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     const title = a.dataset.title || a.textContent.trim();
-    if (a.dataset.preview === 'doc') openDoc(a.getAttribute('href'), title);
+    if (a.dataset.preview === 'member') openMember(a);
+    else if (a.dataset.preview === 'doc') openDoc(a.getAttribute('href'), title);
     else openLink(a.getAttribute('href'), title); // exactly as written: the server matches it against our own links
   });
 })();
