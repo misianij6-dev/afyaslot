@@ -1,8 +1,8 @@
-/* AfyaSlot core: slot availability, appointments, fair queue and clinicians.
-   AfyaSlot is used on smartphones and in web browsers only (no USSD, no SMS).
+/* AfyaSlot core: clinic appointments. Services, free times, booking, rescheduling, cancelling,
+   and closing appointments as attended or missed. Clinicians can block time.
    Isomorphic: on the server (Node) this is the source of truth and every write runs here;
    in the browser the same functions answer read questions over the role-filtered snapshot
-   the server sends (who is waiting, which slots are free). */
+   the server sends (which times are free, what is booked). */
 (function () {
   'use strict';
   const root = typeof window !== 'undefined' ? window : globalThis;
@@ -34,8 +34,6 @@
     tel: '+254700123456',
     address: { en: 'Off Ngong Road, Nairobi (demo address)', sw: 'Karibu na Barabara ya Ngong, Nairobi (anwani ya majaribio)' },
     maps: 'https://www.google.com/maps/search/?api=1&query=Ngong+Road+Nairobi',
-    rooms: 4,
-    minutesPerPatient: 5,
   };
 
   const DEFAULT_SERVICES = [
@@ -108,7 +106,6 @@
       clinicians: clone(DEFAULT_CLINICIANS),
       blocks: [],
       sim: { slotTaken: false },
-      tickets: { date: '', n: 0 },
       seeded: '',
     };
   }
@@ -146,7 +143,7 @@
   }
   const simDayFull = (svc, date) => hash(`${svc.id}|${date}|day`) % 9 === 0 && date !== AS.todayISO();
 
-  const LIVE = ['booked', 'reminded', 'checked-in', 'in-consultation', 'completed', 'pending'];
+  const LIVE = ['booked', 'completed', 'pending'];
   function realCount(svcId, date, time, exceptId) {
     return AS.state.appts.filter((a) => a.kind === 'booked' && a.serviceId === svcId && a.date === date &&
       a.time === time && a.id !== exceptId && !a.simulated && LIVE.includes(a.status)).length;
@@ -194,7 +191,7 @@
     const out = [];
     AS.state.services.forEach((svc) => {
       const real = AS.state.appts.filter((a) => a.kind === 'booked' && !a.simulated && a.serviceId === svc.id && a.date === date &&
-        ['booked', 'reminded', 'pending'].includes(a.status));
+        ['booked', 'pending'].includes(a.status));
       const times = [...new Set(real.map((a) => a.time))];
       times.forEach((t) => {
         const here = real.filter((a) => a.time === t).sort((x, y) => y.createdAt - x.createdAt);
@@ -215,14 +212,13 @@
     return after;
   };
 
-  /** Text patients asking them to pick a new time (no service named, ER-02). */
   /** Ask patients to pick a new time: they see a notice on their appointment in the app. */
   AS.askToMove = function (appts) {
     appts.forEach((a) => { a.needsMove = true; });
     AS.save();
   };
 
-  /** Daily capacity with a walk-in reserve (ER-03): booked patients never take it all. */
+  /** Daily capacity with a reserve (ER-03): part of each day is kept for people who come without booking. */
   AS.dayCapacity = function (svc, date, exceptId) {
     const times = AS.slotTimes(svc);
     const caps = times.map((t) => AS.slotCap(svc, date, t));
@@ -329,7 +325,7 @@
     const now = Date.now();
     AS.state.appts.forEach((a) => {
       if (a.ownerPhone !== phone) return;
-      if (['booked', 'reminded', 'pending'].includes(a.status)) pushStatus(a, 'cancelled', now);
+      if (['booked', 'pending'].includes(a.status)) pushStatus(a, 'cancelled', now);
       a.ownerPhone = null; a.personName = 'Deleted user'; a.reason = ''; a.phone = null;
     });
     AS.state.people = AS.state.people.filter((p) => p.ownerPhone !== phone);
@@ -339,10 +335,6 @@
     AS.state.session = null;
     AS.save();
   };
-
-  /* ---------- messages to patients ----------
-     There is no SMS channel: patients see confirmations, changes and their queue position in the app. */
-  AS.smsFor = () => [];
 
   /* ---------- appointments ---------- */
   const REF_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -377,7 +369,7 @@
     return a;
   };
 
-  AS.canChange = (a) => ['booked', 'reminded', 'pending'].includes(a.status) && AS.when(a).getTime() - Date.now() > 2 * 3600 * 1000;
+  AS.canChange = (a) => ['booked', 'pending'].includes(a.status) && AS.when(a).getTime() - Date.now() > 2 * 3600 * 1000;
 
   AS.cancel = function (id, by) {
     const a = AS.appt(id);
@@ -408,7 +400,8 @@
     return a;
   };
 
-  const ACTIVE = ['pending', 'booked', 'reminded', 'checked-in', 'in-consultation'];
+  const ACTIVE = ['pending', 'booked'];
+  AS.OPEN = ACTIVE;
   AS.upcoming = (phone) => AS.state.appts
     .filter((a) => a.ownerPhone === phone && ACTIVE.includes(a.status) && a.date >= AS.todayISO())
     .sort((x, y) => AS.when(x) - AS.when(y));
@@ -431,80 +424,25 @@
     return out.slice(0, 3);
   };
 
-  /* ---------- waitlist and reminders ---------- */
+  /* ---------- waitlist ---------- */
   AS.joinWaitlist = function (phone, serviceId, date) {
     if (!AS.state.waitlist.some((w) => w.phone === phone && w.serviceId === serviceId && w.date === date)) {
       AS.state.waitlist.push({ phone, serviceId, date, at: Date.now() });
       AS.save();
     }
   };
-  /* ---------- today's queue (front desk) ---------- */
-  function nextTicket() {
-    const today = AS.todayISO();
-    if (AS.state.tickets.date !== today) AS.state.tickets = { date: today, n: 0 };
-    AS.state.tickets.n += 1;
-    return String(AS.state.tickets.n).padStart(3, '0');
-  }
 
-  AS.todayVisits = () => AS.state.appts.filter((a) => a.date === AS.todayISO() && a.status !== 'pending');
-  AS.arriving = () => AS.todayVisits().filter((a) => a.kind === 'booked' && ['booked', 'reminded'].includes(a.status))
+  /* ---------- closing appointments: attended or missed ---------- */
+  /** Appointments on one day, in time order (cancelled ones included; screens filter). */
+  AS.apptsOn = (date) => AS.state.appts.filter((a) => a.date === date && a.kind === 'booked' && a.status !== 'pending')
     .sort((x, y) => mins(x.time) - mins(y.time));
-  AS.withClinician = () => AS.todayVisits().filter((a) => a.status === 'in-consultation').sort((x, y) => x.calledAt - y.calledAt);
-
-  /** Fair queue: urgent first; booked patients by their slot time (or arrival if late); walk-ins by arrival. */
-  AS.queueKey = (a) => (a.kind === 'booked' ? Math.max(AS.when(a).getTime(), a.checkedInAt || 0) : a.checkedInAt);
-  AS.waiting = () => AS.todayVisits().filter((a) => a.status === 'checked-in')
-    .sort((x, y) => (x.urgent === y.urgent ? AS.queueKey(x) - AS.queueKey(y) : x.urgent ? -1 : 1));
-
-  AS.position = function (a) {
-    const i = AS.waiting().findIndex((x) => x.id === a.id);
-    return i < 0 ? null : i + 1;
-  };
-  AS.waitMinutes = (pos) => pos * AS.CLINIC.minutesPerPatient;
-
-  AS.checkIn = function (id) {
-    const a = AS.appt(id);
-    if (!a) return;
-    a.checkedInAt = Date.now();
-    a.ticket = nextTicket();
-    pushStatus(a, 'checked-in');
-    AS.save();
-    return a;
-  };
-
-  AS.addWalkin = function ({ name, phone, yob, serviceId, urgent }) {
-    const now = Date.now();
-    const d = new Date(now);
-    const a = {
-      id: uid(), ref: newRef(), kind: 'walkin', ownerPhone: null, phone: phone || null,
-      personId: null, personName: name, yob, serviceId, date: AS.todayISO(), time: AS.fmtClock(d),
-      urgent: !!urgent, bookedBy: 'reception', channel: 'desk', lang: 'en',
-      status: 'checked-in', checkedInAt: now, ticket: nextTicket(), history: [{ status: 'checked-in', at: now }], createdAt: now,
-    };
-    AS.state.appts.push(a);
-    AS.save();
-    return a;
-  };
-
-  function freeRoom() {
-    const busy = new Set(AS.withClinician().map((a) => a.room));
-    for (let r = 1; r <= AS.CLINIC.rooms; r++) if (!busy.has(r)) return r;
-    return 1 + (AS.withClinician().length % AS.CLINIC.rooms);
-  }
-  AS.callIn = function (id, room) {
-    const a = id ? AS.appt(id) : AS.waiting()[0];
-    if (!a) return null;
-    a.room = room || freeRoom();
-    a.calledAt = Date.now();
-    pushStatus(a, 'in-consultation');
-    AS.save();
-    return a;
-  };
+  /** Only appointments whose day has come can be closed. */
+  AS.canClose = (a) => a.date <= AS.todayISO() && ['booked', 'no-show'].includes(a.status);
   AS.complete = function (id) { const a = AS.appt(id); if (!a) return; a.doneAt = Date.now(); pushStatus(a, 'completed'); AS.save(); };
   AS.noShow = function (id) { const a = AS.appt(id); if (!a) return; pushStatus(a, 'no-show'); AS.save(); };
-  AS.markLate = function (id, minutes) { const a = AS.appt(id); if (!a) return; a.lateBy = minutes; a.lateAt = Date.now(); AS.save(); };
 
-  /** Fill today's queue with simulated patients so the desk and queue screens look alive. */
+  /** Other patients' appointments for today, so the front desk and clinician lists look like a real day.
+      Earlier times are already closed (attended or missed); later ones are still booked. */
   function seedToday() {
     const today = AS.todayISO();
     if (AS.state.seeded === today) return;
@@ -516,49 +454,69 @@
     const svcIds = ['gop', 'gop', 'child', 'ncd', 'gop', 'dental', 'gop'].map((id) => (runs(id) ? id : 'gop'));
     let ni = hash(today) % SIM_NAMES.length;
     const name = () => SIM_NAMES[ni++ % SIM_NAMES.length];
+    const clock = (offsetMin) => {
+      const m = Math.min(16 * 60 + 45, Math.max(8 * 60, mins(AS.fmtClock(new Date(round.getTime() + offsetMin * 60000)))));
+      return hhmm(Math.floor(m / 15) * 15);
+    };
     const mk = (extra) => {
       const a = Object.assign({
-        id: uid(), ref: newRef(), simulated: true, ownerPhone: null, phone: null, personId: null,
+        id: uid(), ref: newRef(), kind: 'booked', simulated: true, ownerPhone: null, phone: null, personId: null,
         serviceId: svcIds[ni % svcIds.length], date: today, bookedBy: 'self', channel: 'web', lang: 'en',
-        history: [], createdAt: now,
+        history: [], createdAt: now - 86400e3,
       }, extra);
       a.history.push({ status: a.status, at: now });
       AS.state.appts.push(a);
       return a;
     };
-    const clock = (offsetMin) => AS.fmtClock(new Date(round.getTime() + offsetMin * 60000));
-    // with clinicians
-    mk({ kind: 'booked', personName: name(), time: clock(-30), status: 'in-consultation', checkedInAt: now - 50 * 60000, calledAt: now - 8 * 60000, ticket: nextTicket(), room: 1 });
-    mk({ kind: 'walkin', personName: name(), time: clock(-40), status: 'in-consultation', checkedInAt: now - 45 * 60000, calledAt: now - 4 * 60000, ticket: nextTicket(), room: 2 });
-    // waiting
-    mk({ kind: 'booked', personName: name(), time: clock(-15), status: 'checked-in', checkedInAt: now - 25 * 60000, ticket: nextTicket() });
-    mk({ kind: 'walkin', personName: name(), time: clock(-20), status: 'checked-in', checkedInAt: now - 20 * 60000, ticket: nextTicket() });
-    mk({ kind: 'booked', personName: name(), time: clock(0), status: 'checked-in', checkedInAt: now - 10 * 60000, ticket: nextTicket() });
-    // arriving soon (Mr Otieno is used in test task 6)
-    mk({ kind: 'booked', personName: 'Joseph Otieno', serviceId: runs('ncd') ? 'ncd' : 'gop', time: clock(15), status: 'booked' });
-    mk({ kind: 'booked', personName: name(), time: clock(15), status: 'reminded' });
-    mk({ kind: 'booked', personName: name(), time: clock(30), status: 'booked', bookedBy: 'chp' });
-    mk({ kind: 'booked', personName: name(), time: clock(45), status: 'reminded' });
-    mk({ kind: 'booked', personName: name(), time: clock(60), status: 'booked' });
+    mk({ personName: name(), time: clock(-90), status: 'completed' });
+    mk({ personName: name(), time: clock(-60), status: 'completed' });
+    mk({ personName: name(), time: clock(-45), status: 'no-show' });
+    mk({ personName: name(), time: clock(-30), status: 'booked' });
+    mk({ personName: name(), time: clock(-15), status: 'booked', channel: 'ussd' });
+    // Mr Otieno is used in test task 6 (the front desk marks him attended)
+    mk({ personName: 'Joseph Otieno', serviceId: runs('ncd') ? 'ncd' : 'gop', time: clock(0), status: 'booked' });
+    mk({ personName: name(), time: clock(15), status: 'booked', bookedBy: 'reception', channel: 'desk' });
+    mk({ personName: name(), time: clock(45), status: 'booked' });
+    mk({ personName: name(), time: clock(60), status: 'booked' });
 
-    // The demo patient Wanjiru always has a checked-in appointment today, so the queue screen (S9) has something to show.
+    // The demo patient Wanjiru always has an upcoming appointment she can reschedule or cancel.
     const wanjiru = AS.state.users[DEMO_PATIENT];
-    if (wanjiru && !AS.state.appts.some((a) => a.ownerPhone === DEMO_PATIENT && a.date === today)) {
-      AS.state.appts.push({
-        id: uid(), ref: newRef(), kind: 'booked', ownerPhone: DEMO_PATIENT, phone: DEMO_PATIENT, personId: 'self', personName: wanjiru.name,
-        serviceId: 'gop', date: today, time: clock(0), reason: '', bookedBy: 'self', channel: 'web', lang: 'en',
-        consentAt: now - 86400e3, status: 'checked-in', checkedInAt: now - 2 * 60000, ticket: nextTicket(),
-        history: [{ status: 'booked', at: now - 86400e3 }, { status: 'checked-in', at: now - 2 * 60000 }], createdAt: now - 86400e3,
-      });
+    if (wanjiru && !AS.upcoming(DEMO_PATIENT).length) {
+      const svc = AS.service('gop');
+      const next = svc ? AS.nextFree(svc, AS.addDays(today, 1), null, 1)[0] : null;
+      if (next) {
+        AS.state.appts.push({
+          id: uid(), ref: newRef(), kind: 'booked', ownerPhone: DEMO_PATIENT, phone: DEMO_PATIENT, personId: 'self', personName: wanjiru.name,
+          serviceId: 'gop', date: next.date, time: next.time, reason: '', bookedBy: 'self', channel: 'web', lang: 'en',
+          consentAt: now - 86400e3, status: 'booked', history: [{ status: 'booked', at: now - 86400e3 }], createdAt: now - 86400e3,
+        });
+      }
     }
   }
-  /** Refill today's demo queue once per day (the server calls this on start and on each request). */
+  /** Refill today's demo appointments once per day (the server calls this on start and on each request). */
   AS.seedToday = () => { if (AS.state.seeded !== AS.todayISO()) { seedToday(); AS.save(); } };
+
+  /** Databases from the earlier queue version: walk-ins and tickets are gone, and an appointment that was
+      checked in or with a clinician is simply still open (booked) until someone closes it. */
+  AS.migrateToAppointments = function () {
+    let changed = 0;
+    // the old demo queue (simulated patients with tickets) is replaced by today's demo appointments
+    if (AS.state.appts.some((a) => a.simulated && (a.ticket || a.kind === 'walkin'))) { AS.state.seeded = ''; changed++; }
+    const before = AS.state.appts.length;
+    AS.state.appts = AS.state.appts.filter((a) => a.kind === 'booked');
+    changed += before - AS.state.appts.length;
+    AS.state.appts.forEach((a) => {
+      if (['reminded', 'checked-in', 'in-consultation'].includes(a.status)) { a.status = 'booked'; changed++; }
+      ['ticket', 'room', 'checkedInAt', 'calledAt', 'urgent', 'lateBy', 'lateAt'].forEach((k) => { if (a[k]) { a[k] = null; changed++; } });
+    });
+    if (changed) AS.save();
+    return changed;
+  };
 
   /* ---------- demo patients, created on a fresh database ---------- */
   const DEMO_PATIENT = '0712345678';
   AS.DEMO_PATIENTS = [
-    { phone: DEMO_PATIENT, name: 'Wanjiru Kamau', note: 'Two children, checked in today' },
+    { phone: DEMO_PATIENT, name: 'Wanjiru Kamau', note: 'Two children and an upcoming appointment' },
     { phone: '0722000111', name: 'Joseph Otieno', note: 'Monthly blood pressure check-up' },
   ];
   AS.seedDemoPatients = function () {
@@ -585,7 +543,7 @@
     const today = AS.todayISO();
     const rows = [
       ['AFQ2A', 'Baraka', DEMO_PATIENT, 'child', -3, '08:30', 'booked'],
-      ['AFQ2B', 'Joseph Otieno', '0722000111', 'ncd', -6, '09:15', 'checked-in'],
+      ['AFQ2B', 'Joseph Otieno', '0722000111', 'ncd', -6, '09:15', 'booked'],
       ['AFQ2C', 'Mary Wambui', null, 'gop', -2, '10:45', 'booked'],
       ['AFQ2D', 'Kiprotich Langat', null, 'dental', -5, '11:00', 'no-show'],
     ];
@@ -600,7 +558,7 @@
         id: uid(), ref, kind: 'booked', ownerPhone: owner, phone: owner, personId: person ? person.id : 'self', personName: name,
         serviceId: svc, date, time, reason: '', bookedBy: owner ? 'self' : 'reception', channel: owner ? 'web' : 'desk', lang: 'en',
         consentAt: at - 2 * 86400e3, status, history: [{ status: 'booked', at: at - 2 * 86400e3 }].concat(status === 'booked' ? [] : [{ status, at }]),
-        checkedInAt: status === 'checked-in' ? at : null, createdAt: at - 2 * 86400e3,
+        createdAt: at - 2 * 86400e3,
       });
       added++;
     }
@@ -608,19 +566,4 @@
     return added;
   };
 
-  /* ---------- anonymised reports (DR-04) ---------- */
-  AS.report = function () {
-    return AS.state.services.map((s) => {
-      const list = AS.state.appts.filter((a) => a.serviceId === s.id);
-      const waits = list.filter((a) => a.checkedInAt && a.calledAt).map((a) => (a.calledAt - a.checkedInAt) / 60000);
-      return {
-        service: s,
-        booked: list.filter((a) => a.kind === 'booked' && !a.simulated).length,
-        walkins: list.filter((a) => a.kind === 'walkin').length,
-        cancelled: list.filter((a) => a.status === 'cancelled').length,
-        noShows: list.filter((a) => a.status === 'no-show').length,
-        avgWait: waits.length ? Math.round(waits.reduce((x, y) => x + y, 0) / waits.length) : null,
-      };
-    });
-  };
 })();

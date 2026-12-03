@@ -1,8 +1,10 @@
 'use strict';
 /* Loads the shared AfyaSlot core into Node and connects it to MySQL (see sql.js).
-   An empty database is filled with the demo clinic: services, clinicians, staff accounts and two patients. */
+   An empty database is filled with the demo clinic: services, clinicians, staff accounts and two patients.
+   Research records from the earlier research toolkit stay in the state (and MySQL) untouched, so nothing is lost. */
 const bcrypt = require('bcryptjs');
 const sql = require('./sql');
+const { ROLES } = require('./roles');
 
 globalThis.AS = {};
 require('../public/shared/i18n.js');
@@ -17,7 +19,6 @@ const DEMO_ACCOUNTS = [
   { id: 'acc-mercy', email: 'co.mercy@afyaslot.demo', name: 'Mercy Achieng', role: 'clinician', clinicianId: 'c2' },
   { id: 'acc-wairimu', email: 'nurse.wairimu@afyaslot.demo', name: 'Wairimu Kiprono', role: 'clinician', clinicianId: 'c3' },
   { id: 'acc-hassan', email: 'dr.hassan@afyaslot.demo', name: 'Dr Hassan Ali', role: 'clinician', clinicianId: 'c4' },
-  { id: 'acc-chp', email: 'chp.amina@afyaslot.demo', name: 'Amina Hassan', role: 'chp' },
   { id: 'acc-admin', email: 'admin@afyaslot.demo', name: 'Clinic administrator', role: 'admin' },
 ];
 
@@ -34,7 +35,7 @@ function flush() {
 AS.onSave = () => {
   version += 1;
   clearTimeout(flushTimer);
-  flushTimer = setTimeout(() => flush().catch(() => {}), 50); // background writes (e.g. the daily queue refill)
+  flushTimer = setTimeout(() => flush().catch(() => {}), 50); // background writes (e.g. the daily demo refill)
   listeners.forEach((fn) => { try { fn(version); } catch (e) { /* client gone */ } });
 };
 
@@ -64,6 +65,11 @@ async function load() {
     AS.state = state;
     sql.remember(state); // what is already in MySQL
     // Demo accounts added in later versions appear in older databases too.
+    // Roles that no longer exist (the community health promoter) lose their accounts.
+    const gone = state.accounts.filter((a) => !ROLES[a.role]);
+    if (gone.length) { state.accounts = state.accounts.filter((a) => ROLES[a.role]); console.log(`Removed accounts for retired roles: ${gone.map((a) => a.email).join(', ')}`); }
+    const moved = AS.migrateToAppointments();
+    if (moved) console.log(`Moved ${moved} records from the old queue to the appointment-only model`);
     const missing = DEMO_ACCOUNTS.filter((d) => !state.accounts.some((a) => a.id === d.id || a.email === d.email));
     if (missing.length) {
       const hash = bcrypt.hashSync(DEMO_PASSWORD, 10);

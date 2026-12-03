@@ -1,7 +1,7 @@
 /* AfyaSlot: the sidebar that frames every signed-in screen.
    960 px and wider: a fixed navy sidebar on the left (the 30% navy, emerald marks where you are).
    Narrower: the same panel opens as a drawer from a Menu button. It is a native <dialog>, so focus is
-   trapped inside, Esc closes it and focus goes back to the button. The waiting-room TV has no sidebar. */
+   trapped inside, Esc closes it and focus goes back to the button. */
 (function () {
   'use strict';
   const AS = window.AS;
@@ -10,7 +10,7 @@
 
   // patient sidebar: [route, icon, label key, routes that count as "here"]
   const PATIENT_ITEMS = [
-    ['home', 'home', 'nav_home', ['home', 'queue']],
+    ['home', 'home', 'nav_home', ['home']],
     ['book', 'calplus', 'book_cta', ['book', 'book/who', 'book/service', 'book/time', 'book/review', 'book/done']],
     ['appointments', 'calendar', 'nav_appts', ['appointments', 'reschedule']],
     ['family', 'users', 'nav_family', ['family', 'family/add', 'account/data']],
@@ -24,7 +24,7 @@
     if (isPatient()) {
       return PATIENT_ITEMS.map(([r, icon, key, owns]) => ({ route: r, icon, label: AS.t(key), current: owns.includes(AS.route) }));
     }
-    return AS.session.services.map((sv) => ({ route: sv.route, icon: sv.icon, label: sv.label, current: AS.route === sv.route, newTab: sv.route === 'display' }));
+    return AS.session.services.map((sv) => ({ route: sv.route, icon: sv.icon, label: sv.label, current: AS.route === sv.route }));
   }
 
   /** The sidebar's contents. `close` is set when it is shown as the phone drawer. */
@@ -44,11 +44,8 @@
         close ? h('button', { class: 'sb-close', type: 'button', 'aria-label': AS.t('close_menu'), onclick: close }, I('x')) : null),
       h('nav', { class: 'sb-nav', 'aria-label': isPatient() ? AS.t('menu') : 'Your services' },
         h('ul', null, items().map((it) => h('li', null, h('a', {
-          class: 'sb-link', href: '#/' + it.route, 'aria-current': it.current ? 'page' : null,
-          // The TV display opens in its own tab and keeps this tab's sign-in.
-          onclick: (e) => { if (it.newTab) { e.preventDefault(); AS.openTab('display'); } done(); },
-        }, I(it.icon), h('span', { class: 'sb-text' }, it.label),
-        it.newTab ? [I('external', 'sb-ext'), AS.vh(' (opens in a new tab)')] : null))))),
+          class: 'sb-link', href: '#/' + it.route, 'aria-current': it.current ? 'page' : null, onclick: done,
+        }, I(it.icon), h('span', { class: 'sb-text' }, it.label)))))),
       h('div', { class: 'sb-foot' },
         h('div', { class: 'sb-user' },
           h('span', { class: 'sb-avatar', 'aria-hidden': 'true' }, initials),
@@ -84,7 +81,6 @@
 
   /** Wraps a rendered screen in the sidebar layout. */
   AS.frame = function (node, layout) {
-    if (layout === 'tv') return node;
     // Patient screens have their own top bar with the Menu button; staff and wide pages get a slim navy one.
     const bar = layout === 'app' ? null : h('div', { class: 'mbar' },
       h('a', { class: 'mbar-brand', href: '#/' + AS.session.home },

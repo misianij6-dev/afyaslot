@@ -1,8 +1,10 @@
 # AfyaSlot
 
-Clinic appointments on your smartphone or computer. AfyaSlot lets patients at an outpatient clinic book a time, add it to their calendar and follow their place in the queue, in English or Kiswahili. Clinic staff sign in to the tools for their role.
+Clinic appointments on any phone. AfyaSlot lets patients at an outpatient clinic book, reschedule and cancel appointments, in English or Kiswahili, in the web app or through a USSD menu. The front desk and clinicians see the same appointments and mark each one attended or missed.
 
-A BIT 2305 Human-Computer Interaction group project. The clinic (Mwangaza Health Centre) and its phone number are fictional. AfyaSlot works in any web browser; there is no USSD or SMS channel.
+AfyaSlot covers appointments only: there is no queue, check-in, waiting-room display or reports dashboard.
+
+A BIT 2305 Human-Computer Interaction group project. The clinic (Mwangaza Health Centre) and its phone number are fictional. AfyaSlot works in any web browser, and on basic phones through the USSD menu.
 
 ## What's inside
 
@@ -11,20 +13,18 @@ A BIT 2305 Human-Computer Interaction group project. The clinic (Mwangaza Health
 - **Preview panel**: reports (Word, PowerPoint, PDF) and links on the website open in a side panel inside AfyaSlot instead of in Word, PowerPoint or another website. Word and PowerPoint files are drawn in the browser; other sites show live when they allow it, otherwise as a summary (title, picture, description and opening paragraphs) fetched by our server.
 - **Sign-in** (`/signin`): one form for everyone. Patients use their phone number and password; clinic staff use their work email and password. New patients can create an account.
 - **The app** (`/app/`): what you see depends on your role.
-- **Research and evaluation** (administrators → Research): participants with consent and anonymous codes, interview notes, a task recorder with a timer, private SUS questionnaire links scored automatically, private heuristic-evaluation links for other groups, live results and a CSV export. Research records survive a demo reset.
-- **USSD menu and SMS** (design alternative B): book, list, cancel and follow the queue by dialling a code or texting, on the same clinic data. Free test set-up with the Africa's Talking sandbox: [docs/channels-setup.md](docs/channels-setup.md).
+- **USSD menu and SMS** (design alternative B): book, list and cancel appointments by dialling a code or texting, on the same clinic data. Free test set-up with the Africa's Talking sandbox: [docs/channels-setup.md](docs/channels-setup.md).
 
 | Role | Can use |
 |---|---|
-| Patient | Book for themselves and family, reschedule, cancel, follow the queue |
-| Receptionist | Front desk (check-in, walk-ins, fair queue, booking on a patient's behalf), waiting-room display |
-| Clinician | Their own schedule and next patient, call patients in, block time for emergencies |
-| Community Health Promoter | Book for community members with their consent; see only their own bookings |
-| Clinic administrator | A dashboard: what is happening right now, then visits, waits, missed appointments and how patients came, each compared with the previous period (CSV and PDF export), plus everything above, settings, staff accounts, website messages and testing tools |
+| Patient | Book for themselves and family, reschedule, cancel |
+| Receptionist | Appointments by day: book, reschedule or cancel for a patient, mark attended or missed; past appointments |
+| Clinician | Their own appointments by day, mark attended or missed, block time for emergencies or leave; past appointments |
+| Clinic administrator | Everything above, plus settings (services, days, slots, places kept free), staff accounts, website messages and testing tools |
 
 The server checks the role on every page and every change; each role only receives the data it needs (a patient never receives other patients' names or phone numbers).
 
-Each browser tab keeps its own sign-in, so you can open several tabs and be signed in as a different role in each (handy for testing). A tab the app opens itself, such as the waiting-room display, keeps the sign-in of the tab that opened it.
+Each browser tab keeps its own sign-in, so you can open several tabs and be signed in as a different role in each (handy for testing).
 
 ## Run it on your laptop
 
@@ -49,14 +49,13 @@ All demo accounts use the password `afyaslot-demo` (change it with `DEMO_PASSWOR
 
 | Role | Sign in with |
 |---|---|
-| Patient (Wanjiru Kamau, two children, checked in today) | 0712 345 678 |
+| Patient (Wanjiru Kamau, two children and an upcoming appointment) | 0712 345 678 |
 | Patient (Joseph Otieno, monthly blood pressure check-up) | 0722 000 111 |
 | Receptionist | reception@afyaslot.demo |
-| Clinician (Dr Amani Njeri, Room 1) | dr.amani@afyaslot.demo |
-| Clinician (Mercy Achieng, Room 2) | co.mercy@afyaslot.demo |
-| Clinician (Nurse Wairimu Kiprono, Room 3) | nurse.wairimu@afyaslot.demo |
-| Clinician (Dr Hassan Ali, dentist, Room 4) | dr.hassan@afyaslot.demo |
-| Community Health Promoter | chp.amina@afyaslot.demo |
+| Clinician (Dr Amani Njeri) | dr.amani@afyaslot.demo |
+| Clinician (Mercy Achieng) | co.mercy@afyaslot.demo |
+| Clinician (Nurse Wairimu Kiprono) | nurse.wairimu@afyaslot.demo |
+| Clinician (Dr Hassan Ali, dentist) | dr.hassan@afyaslot.demo |
 | Administrator | admin@afyaslot.demo |
 
 To start fresh between usability-test participants, sign in as the administrator and use **Testing tools > Reset all demo data**.
@@ -64,14 +63,13 @@ To start fresh between usability-test participants, sign in as the administrator
 ## Design
 
 - **A sibling of [Afya Outlook](https://afya-outlook.onrender.com):** the same paper grounds, serif headings, square corners, hairline borders, double-rule bars and tile logo, with navy as AfyaSlot's own colour.
-- **Colour, 60-30-10:** warm paper for grounds and panels (60%), navy blue for structure such as the sidebar, dark bands, selected days and times and the queue ticket (30%), and emerald for actions and "you", such as main buttons, the page you are on and your place in the queue (10%). Red and amber appear only where they mean danger or a warning. All text meets WCAG 2.2 AA contrast.
+- **Colour, 60-30-10:** warm paper for grounds and panels (60%), navy blue for structure such as the sidebar, dark bands, selected days and times and the booking reference (30%), and emerald for actions and "you", such as main buttons and the page you are on (10%). Red and amber appear only where they mean danger or a warning. All text meets WCAG 2.2 AA contrast.
 - **Type:** Public Sans for reading and controls, Source Serif 4 for headings, as in Afya Outlook. Both self-hosted under the SIL Open Font Licence.
 - **Motion:** short and quiet (Emil Kowalski's approach): small press feedback, gentle entrances for dialogs and messages, nothing on actions staff repeat all day, and no motion at all when the device asks for reduced motion.
-- **Navigation:** every signed-in screen has the same navy sidebar (pages for your role, who you are, sign out). On phones it opens as a drawer from the Menu button; patients also keep the bottom tab bar. The waiting-room TV has no sidebar.
-- **Home page:** an enterprise product page. The hero shows the product itself (the front desk queue and a patient's queue ticket, drawn in HTML), then the problem, the booking-to-report flow, a tab per role, accessibility, milestones, team and contact.
+- **Navigation:** every signed-in screen has the same navy sidebar (pages for your role, who you are, sign out). On phones it opens as a drawer from the Menu button; patients also keep the bottom tab bar.
+- **Home page:** an enterprise product page. The hero shows the product itself (the day's appointment list and a patient's booking confirmation, drawn in HTML), then the problem, the five booking steps, a tab per role, accessibility, milestones, team and contact.
 - **Feedback and feedforward:** a thin activity bar shows whenever the app is waiting on the server; buttons show a spinner while they work; toasts carry an icon for their tone; the booking steps are named (Who, Service, Day and time, Review) so people see what comes next.
 - **Dropdowns:** one styled field and chevron everywhere. With a mouse, a custom list opens (arrow keys, Home, End, type to jump, Enter, Esc); touch screens keep the phone's own picker.
-- **Dashboard:** light cards like the rest of the app, a live "Right now" band first, then totals and charts. Chart colours checked for lightness, chroma and contrast against their surface; every chart has a hover tooltip and a table view.
 - **Colour tokens:** every colour in the app and the website comes from `public/shared/tokens.css`. The app stylesheet has no raw colour values; the website keeps only navy-tinted shadows and the photo overlay on the sign-in page.
 - **Logo:** the team's design, redrawn as vectors: a teal-to-navy tile with a calendar, a green check for a confirmed slot, a swoosh and a plus, beside "Afya" in navy and "*Slot*" in teal italic (Jost) over "Clinic Appointments". All versions are in [public/assets/brand](public/assets/brand): full logo (colour and white), a compact lockup for headers and the sidebar, stacked, icon, and PNGs. Rebuild the SVGs with `python tools/make_logo.py tools/fonts public/assets/brand` (needs `pip install fonttools brotli`), then the PNGs with `node tools/render_logo.mjs` (needs a Chromium browser started with `--remote-debugging-port=9334`). Logo URLs carry the build version, so a new logo is never hidden by a cached old one.
 - Tokens for all of this are in [public/shared/tokens.css](public/shared/tokens.css), shared by the website and the app.
@@ -80,7 +78,7 @@ To start fresh between usability-test participants, sign in as the administrator
 
 MySQL is the system of record. The schema is in [server/schema.sql](server/schema.sql): patients, staff accounts, family members, services, clinicians, appointments with their full status history (DR-02), blocked times, waitlist, call-back requests, website messages and a few clinic settings. Passwords are stored only as bcrypt hashes.
 
-The server loads the clinic from MySQL when it starts and keeps a working copy in memory, so the slot and queue rules run the same way on the server and in the browser. Every change is written to MySQL, in one transaction, before the server replies.
+The server loads the clinic from MySQL when it starts and keeps a working copy in memory, so the slot rules run the same way on the server and in the browser. Every change is written to MySQL, in one transaction, before the server replies.
 
 ## Deploy on Render
 
@@ -134,7 +132,7 @@ Free-licence photographs (no attribution required by their licences; listed here
 server/           Express server: auth, roles, actions, MySQL, page templates
   schema.sql      database tables
 public/shared/    booking rules and Kiswahili/English text, used by both server and browser
-public/app/       the signed-in app (patient, front desk, clinician, CHP, admin)
+public/app/       the signed-in app (patient, front desk, clinician, admin)
 public/assets/    website styles, scripts, photographs and the preview panel (vendor/: Word and PowerPoint viewers)
 public/docs/      reports and slides linked from the milestones
 data/             team, project milestones and the projects page

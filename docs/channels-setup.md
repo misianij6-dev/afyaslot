@@ -25,9 +25,9 @@ The sandbox is free. You dial the USSD code and read SMS on Africa's Talking's *
    - `AT_API_KEY` = the key from step 3
    - `CHANNEL_KEY` = the private key in the callback addresses (already set)
    - optional `SMS_FOR_WEB` = `1` to also text confirmations for web-app bookings
-7. **Try it**: open the simulator at https://developers.africastalking.com/simulator, type a Kenyan number (for example `+254712345678`), choose **USSD**, and dial your code. Book an appointment; the confirmation SMS arrives in the simulator's **SMS** inbox. Text `QUEUE`, `NEXT` or `CANCEL <ref>` from the simulator to get replies.
+7. **Try it**: open the simulator at https://developers.africastalking.com/simulator, type a Kenyan number (for example `+254712345678`), choose **USSD**, and dial your code. Book an appointment; the confirmation SMS arrives in the simulator's **SMS** inbox. Text `NEXT` or `CANCEL <ref>` from the simulator to get replies.
 
-What the USSD menu does: book (registers new callers with name and year of birth, asks for consent), list and cancel your appointments, show your place in the queue, and switch between English and Kiswahili. `0` goes back, `00` goes home, and the first screen points emergencies to 999. Everyone gets an SMS reminder the evening before (after 5 p.m.) once SMS sending is on.
+What the USSD menu does: book (registers new callers with name and year of birth, asks for consent), list and cancel your appointments, and switch between English and Kiswahili. `0` goes back, `00` goes home, and the first screen points emergencies to 999. Everyone gets an SMS reminder the evening before (after 5 p.m.) once SMS sending is on.
 
 ## When something does not work
 

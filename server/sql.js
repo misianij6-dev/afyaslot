@@ -1,6 +1,6 @@
 'use strict';
 /* MySQL persistence for AfyaSlot.
-   The shared core keeps a working copy of the clinic in memory (so slot and queue rules run fast and
+   The shared core keeps a working copy of the clinic in memory (so the slot rules run fast and
    identically in the browser); MySQL is the system of record. On start-up everything is loaded from
    MySQL, and after every change the rows that changed are written back in one transaction. */
 const fs = require('fs');
@@ -88,7 +88,7 @@ const TABLES = [
     return [...r.participants.map((x) => ({ id: x.id, kind: 'participant', data_json: JSON.stringify(x), at: x.createdAt })),
       ...r.evaluators.map((x) => ({ id: x.id, kind: 'evaluator', data_json: JSON.stringify(x), at: x.createdAt }))];
   } },
-  { table: 'clinic_settings', pk: ['setting_key'], rows: (s) => ['tickets', 'seeded', 'sim', 'taken'].map((k) => ({ setting_key: k, value_json: JSON.stringify(s[k]) })) },
+  { table: 'clinic_settings', pk: ['setting_key'], rows: (s) => ['seeded', 'sim', 'taken'].map((k) => ({ setting_key: k, value_json: JSON.stringify(s[k]) })) },
 ];
 
 /* ---------- diff and write ---------- */
@@ -211,7 +211,7 @@ async function load(fresh) {
   const research = await q('SELECT * FROM research_records ORDER BY at');
   const parse = (r) => { try { return JSON.parse(r.data_json); } catch (e) { return null; } };
   s.research = { participants: research.filter((r) => r.kind === 'participant').map(parse).filter(Boolean), evaluators: research.filter((r) => r.kind === 'evaluator').map(parse).filter(Boolean) };
-  (await q('SELECT * FROM clinic_settings')).forEach((r) => { try { s[r.setting_key] = JSON.parse(r.value_json); } catch (e) { /* keep default */ } });
+  (await q('SELECT * FROM clinic_settings')).forEach((r) => { if (r.setting_key === 'tickets') return; try { s[r.setting_key] = JSON.parse(r.value_json); } catch (e) { /* keep default */ } });
   return s;
 }
 

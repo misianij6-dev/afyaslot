@@ -1,7 +1,7 @@
 'use strict';
 /* Design alternative B as a working channel on the same clinic data as the web app:
    a USSD menu (Africa's Talking) with SMS confirmations, reminders and replies.
-   A booking made here joins the same fair queue the front desk sees, with channel 'ussd'.
+   A booking made here appears in the same appointment list the front desk sees, with channel 'ussd'.
 
    Settings (all optional; see docs/channels-setup.md):
      CHANNEL_KEY        shared secret; when set, USSD and SMS callbacks must carry ?key=CHANNEL_KEY
@@ -31,7 +31,7 @@ module.exports = function channels(app, { AS, db, limited }) {
 
   const T = {
     en: {
-      welcome: 'AfyaSlot, Mwangaza Health Centre', book: 'Book an appointment', mine: 'My appointments', queue: 'My place in the queue', other: 'Kiswahili',
+      welcome: 'AfyaSlot, Mwangaza Health Centre', book: 'Book an appointment', mine: 'My appointments', other: 'Kiswahili',
       name: 'Enter your full name', yob: 'Enter your year of birth, e.g. 1985', who: 'Who is it for?', me: 'Me',
       svc: 'Choose a service', dayQ: 'Choose a day', timeQ: 'Choose a time', free: '{n} free',
       consent: 'The clinic keeps your name and phone number to manage this appointment.',
@@ -41,17 +41,15 @@ module.exports = function channels(app, { AS, db, limited }) {
       taken: 'Sorry, that time was just taken. Please choose another.', none: 'No free times in the next 2 weeks. Please call the clinic.',
       noAppts: 'You have no upcoming appointments.', cancelQ: 'Cancel this appointment?', cancelled: 'Your appointment {ref} is cancelled.',
       closed: 'Changes close 2 hours before. Please call the clinic.', invalid: 'Invalid choice.',
-      inQueue: 'You are number {pos} in the queue, about {min} minutes.', yourTurn: 'It is your turn. Go to Room {room}.',
-      notIn: 'You are booked for {when} but not checked in yet. Check in at the front desk when you arrive.', noToday: 'You have no appointment today.',
       ended: 'Nothing was booked. Dial again any time.',
       reminder: 'Reminder: {svc} tomorrow, {when}, at Mwangaza Health Centre. Ref {ref}. Reply CANCEL {ref} if you cannot come.',
-      help: 'AfyaSlot: reply QUEUE for your place in the queue, NEXT for your next appointment, or CANCEL and your reference. Book on the web or by USSD.',
+      help: 'AfyaSlot: reply NEXT for your next appointment, or CANCEL and your reference. Book on the web or by USSD.',
       next: 'Your next appointment: {svc}, {when}, ref {ref}.',
       emergency: 'Emergency? Call 999.', resume: 'Continue your booking', resumeSvc: 'Continue booking: {svc}',
     },
     // Kiswahili is a draft, to be checked with native speakers before testing.
     sw: {
-      welcome: 'AfyaSlot, Kituo cha Afya Mwangaza', book: 'Panga miadi', mine: 'Miadi yangu', queue: 'Nafasi yangu foleni', other: 'English',
+      welcome: 'AfyaSlot, Kituo cha Afya Mwangaza', book: 'Panga miadi', mine: 'Miadi yangu', other: 'English',
       name: 'Andika jina lako kamili', yob: 'Andika mwaka wa kuzaliwa, k.m. 1985', who: 'Ni ya nani?', me: 'Mimi',
       svc: 'Chagua huduma', dayQ: 'Chagua siku', timeQ: 'Chagua muda', free: 'nafasi {n}',
       consent: 'Kituo kitahifadhi jina na nambari yako ya simu kwa ajili ya miadi hii.',
@@ -61,24 +59,14 @@ module.exports = function channels(app, { AS, db, limited }) {
       taken: 'Samahani, muda huo umechukuliwa sasa hivi. Chagua mwingine.', none: 'Hakuna nafasi wiki 2 zijazo. Piga simu kituoni.',
       noAppts: 'Huna miadi ijayo.', cancelQ: 'Ghairi miadi hii?', cancelled: 'Miadi yako {ref} imeghairiwa.',
       closed: 'Mabadiliko yanafungwa saa 2 kabla. Piga simu kituoni.', invalid: 'Chaguo si sahihi.',
-      inQueue: 'Wewe ni nambari {pos} kwenye foleni, kama dakika {min}.', yourTurn: 'Ni zamu yako. Nenda Chumba {room}.',
-      notIn: 'Una miadi {when} lakini bado hujaingia. Jiandikishe mapokezi ukifika.', noToday: 'Huna miadi leo.',
       ended: 'Hakuna kilichopangwa. Piga tena wakati wowote.',
       reminder: 'Kumbusho: {svc} kesho, {when}, Kituo cha Afya Mwangaza. Nambari {ref}. Jibu CANCEL {ref} kama hutaweza kuja.',
-      help: 'AfyaSlot: jibu QUEUE kwa nafasi yako foleni, NEXT kwa miadi ijayo, au CANCEL na nambari yako.',
+      help: 'AfyaSlot: jibu NEXT kwa miadi ijayo, au CANCEL na nambari yako.',
       next: 'Miadi yako ijayo: {svc}, {when}, nambari {ref}.',
       emergency: 'Dharura? Piga 999.', resume: 'Endelea na miadi uliyoanza', resumeSvc: 'Endelea: {svc}',
     },
   };
   const t = (lang, key, vars) => (T[lang][key] || T.en[key]).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : m));
-
-  function queueText(phone, lang) {
-    const a = AS.todayVisits().find((x) => x.ownerPhone === phone && ['booked', 'reminded', 'checked-in', 'in-consultation'].includes(x.status));
-    if (!a) return t(lang, 'noToday');
-    if (a.status === 'in-consultation') return t(lang, 'yourTurn', { room: a.room });
-    if (a.status === 'checked-in') { const pos = AS.position(a); return t(lang, 'inQueue', { pos, min: AS.waitMinutes(pos) }); }
-    return t(lang, 'notIn', { when: time(a.time, lang) });
-  }
 
   /** Books for a phone number, creating the patient if the clinic does not know them yet. */
   async function book({ phone, name, yob, personId, serviceId, date, slot, lang, channel }) {
@@ -175,8 +163,7 @@ module.exports = function channels(app, { AS, db, limited }) {
         case 'root':
           if (v === '1') return known ? (people().length > 1 ? { screen: 'who', data: d } : { screen: 'svc', data: d }) : { screen: 'name', data: d };
           if (v === '2') return { screen: 'appts', data: d };
-          if (v === '3') return last ? (action = 'queue', s) : null;
-          if (v === '4') { lang = lang === 'en' ? 'sw' : 'en'; if (last) langs.set(phone, lang); return { screen: 'root', data: d }; }
+          if (v === '3') { lang = lang === 'en' ? 'sw' : 'en'; if (last) langs.set(phone, lang); return { screen: 'root', data: d }; }
           if (v === '9' && draft) return { screen: draft.screen, data: Object.assign({}, draft.data) };
           return null;
         case 'name': return v.trim().length >= 2 ? { screen: 'yob', data: Object.assign(d, { name: v.trim().slice(0, 60) }) } : null;
@@ -216,7 +203,7 @@ module.exports = function channels(app, { AS, db, limited }) {
       case 'root': {
         const dsvc = draft && draft.data.serviceId ? AS.service(draft.data.serviceId) : null;
         const resume = draft ? `\n9. ${dsvc ? t(lang, 'resumeSvc', { svc: svcName(dsvc, lang) }) : t(lang, 'resume')}` : '';
-        return `CON ${head}${t(lang, 'welcome')}\n${list([t(lang, 'book'), t(lang, 'mine'), t(lang, 'queue'), t(lang, 'other')])}${resume}\n${t(lang, 'emergency')}`;
+        return `CON ${head}${t(lang, 'welcome')}\n${list([t(lang, 'book'), t(lang, 'mine'), t(lang, 'other')])}${resume}\n${t(lang, 'emergency')}`;
       }
       case 'name': return `CON ${head}${t(lang, 'name')}`;
       case 'yob': return `CON ${head}${t(lang, 'yob')}`;
@@ -254,7 +241,6 @@ module.exports = function channels(app, { AS, db, limited }) {
     const lang = r.lang;
     const d = r.state.data;
     try {
-      if (r.action === 'queue') return res.send(`END ${queueText(phone, lang)}`);
       if (r.action === 'stop') return res.send(`END ${t(lang, 'ended')}`);
       if (r.action === 'cancel') {
         const a = AS.appt(d.apptId);
@@ -279,7 +265,7 @@ module.exports = function channels(app, { AS, db, limited }) {
     }
   });
 
-  /* ---------- B2. Incoming SMS: QUEUE, NEXT, CANCEL <ref> ---------- */
+  /* ---------- B2. Incoming SMS: NEXT, CANCEL <ref> ---------- */
   app.post('/sms/inbound', guard, form, async (req, res) => {
     res.sendStatus(200);
     const phone = local(req.body.from);
@@ -287,7 +273,6 @@ module.exports = function channels(app, { AS, db, limited }) {
     const words = String(req.body.text || '').trim().toUpperCase().split(/\s+/);
     const lang = langOf(phone);
     note('sms in', `${phone}: ${words.join(' ')}`);
-    if (['QUEUE', 'FOLENI'].includes(words[0])) return sendSms(phone, queueText(phone, lang));
     if (['NEXT', 'MIADI'].includes(words[0])) {
       const a = AS.upcoming(phone)[0];
       return sendSms(phone, a ? t(lang, 'next', { svc: svcName(AS.service(a.serviceId), lang), when: AS.fmtWhen(a.date, a.time, lang), ref: a.ref }) : t(lang, 'noAppts'));

@@ -1,4 +1,4 @@
-/* AfyaSlot — clinician view (FR-11): see your schedule and next patient, block time for emergencies. */
+/* AfyaSlot — clinician view (FR-11): your booked appointments by day, mark them attended or missed, block time. */
 (function () {
   'use strict';
   const AS = window.AS;
@@ -12,7 +12,6 @@
   const hhmm = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
   const QUARTERS = Array.from({ length: 37 }, (_, i) => hhmm(8 * 60 + i * 15)); // 08:00 … 17:00
   const REASONS = ['Emergency', 'Ward round', 'Meeting or training', 'Leave'];
-  const minsAgo = (ms) => Math.max(0, Math.round((Date.now() - ms) / 60000));
 
   let day = null;   // selected day in the schedule
   let form = null;  // block-time form values, kept across live re-renders
@@ -61,7 +60,7 @@
         }, cs.map((x) => h('option', { value: x.id, selected: x.id === c.id }, `${x.name}, ${x.title}`))))
       : h('div', { class: 'clin-who clin-me' },
         h('p', { class: 'clin-me-name' }, c.name),
-        h('p', { class: 'hint' }, `${c.title}, Room ${c.room}. ${c.services.map(svcName).join(' and ')}.`));
+        h('p', { class: 'hint' }, `${c.title}. ${c.services.map(svcName).join(' and ')}.`));
 
     const mine = (a) => c.services.includes(a.serviceId);
     const dayStrip = h('div', { class: 'clin-days', role: 'group', 'aria-label': 'Day' },
@@ -74,42 +73,9 @@
         },
         h('span', { class: 'day-name' }, d === today ? 'Today' : AS.dayShort(AS.fromISO(d).getDay(), 'en')),
         h('span', { class: 'day-num' }, AS.fmtDate(d, 'en').split(' ').slice(1).join(' ')),
-        h('span', { class: 'day-free' }, `${n} named`),
+        h('span', { class: 'day-free' }, `${n} booked`),
         blocked ? h('span', { class: 'day-flag' }, I('clock'), `${blocked} blocked`) : null);
       }));
-
-    /* ----- now: in my room and next patient (today only) ----- */
-    let nowCard = null;
-    if (day === today) {
-      const inRoom = AS.withClinician().find((a) => a.room === c.room);
-      const queue = AS.waiting().filter(mine);
-      const next = queue[0];
-      nowCard = h('section', { class: 'clin-now', 'aria-labelledby': 'now-h' },
-        h('h2', { class: 'h3', id: 'now-h' }, `Room ${c.room} now`),
-        inRoom
-          ? h('div', { class: 'clin-now-row' },
-            h('div', null,
-              h('p', { class: 'clin-now-name' }, inRoom.personName),
-              h('p', { class: 'hint' }, `Ticket ${inRoom.ticket}, ${svcName(inRoom.serviceId)}, in for ${minsAgo(inRoom.calledAt)} min`)),
-            h('button', { class: 'btn btn-secondary btn-sm', type: 'button', 'data-fk': 'finish', onclick: async () => { try { await AS.act('complete', { id: inRoom.id }); AS.toast(`${inRoom.personName} finished.`, { icon: 'check' }); } catch (e) { AS.fail(e); } } }, I('check'), 'Finished'))
-          : h('p', { class: 'hint' }, 'Nobody in your room.'),
-        h('div', { class: 'clin-next' },
-          h('p', { class: 'label' }, 'Next patient'),
-          next
-            ? h('div', { class: 'clin-now-row' },
-              h('div', null,
-                h('p', { class: 'clin-now-name' }, next.personName),
-                h('p', { class: 'hint' }, `Ticket ${next.ticket}, ${svcName(next.serviceId)}${next.kind === 'walkin' ? ', walk-in' : ', booked ' + fmtT(next.time)}, waiting ${minsAgo(next.checkedInAt)} min`),
-                next.urgent ? h('span', { class: 'tag tag-urgent' }, I('alert'), 'Urgent') : null,
-                next.reason ? h('p', { class: 'clin-reason' }, `Reason: ${next.reason}`) : null),
-              h('button', {
-                class: 'btn btn-primary btn-sm', type: 'button', 'data-fk': 'callnext', disabled: !!inRoom,
-                title: inRoom ? 'Finish with the patient in your room first' : null,
-                onclick: async () => { try { const x = await AS.act('callIn', { id: next.id, room: c.room }); AS.toast(`Ticket ${x.ticket} called to Room ${c.room}.`); } catch (e) { AS.fail(e); } },
-              }, I('door'), `Call to Room ${c.room}`))
-            : h('p', { class: 'hint' }, 'Nobody is waiting for your services.'),
-          queue.length > 1 ? h('p', { class: 'hint' }, `${queue.length - 1} more waiting after them.`) : null));
-    }
 
     /* ----- capacity per service for the day ----- */
     const capacity = h('ul', { class: 'clin-cap' }, c.services.map((id) => {
@@ -123,7 +89,7 @@
       return h('li', null,
         h('div', { class: 'clin-cap-top' }, h('strong', null, svcName(id)), h('span', null, cap.bookable ? `${cap.used} of ${cap.bookable} bookable places taken` : 'Fully blocked')),
         h('div', { class: 'meter', role: 'img', 'aria-label': `${pct}% of bookable places taken` }, h('span', { style: `width:${pct}%` })),
-        h('p', { class: 'hint' }, `${cap.reserved} more kept for walk-ins.`));
+        h('p', { class: 'hint' }, `${cap.reserved} more kept free for people who come without booking.`));
     }));
 
     /* ----- schedule list: named appointments and blocks in time order ----- */
@@ -139,27 +105,28 @@
       h('h2', { class: 'h2', id: 'sched-h' }, `Schedule for ${dayLabel(day)}`),
       capacity,
       rows.length ? h('ol', { class: 'sched' }, rows)
-        : h('p', { class: 'desk-empty' }, 'No named appointments yet. Patients appear here as they book online, at the front desk or with a community health promoter.'));
+        : h('p', { class: 'desk-empty' }, 'No appointments yet. Patients appear here as they book online, by USSD or at the front desk.'));
 
     return h('div', { class: 'staff' },
       AS.staffHeader('Clinician schedule'),
       h('div', { class: 'clin-top' }, who, dayStrip),
       h('div', { class: 'clin-grid' },
-        h('div', { class: 'stack' }, nowCard, schedule),
+        h('div', { class: 'stack' }, schedule),
         blockForm(c, days)));
   };
 
   function apptRow(a, needsTime) {
-    const status = { booked: 'Booked', reminded: 'Reminded', 'checked-in': 'Waiting', 'in-consultation': 'With clinician', completed: 'Seen', 'no-show': 'Missed', pending: 'Not synced' }[a.status] || a.status;
+    const status = AS.staffStatus(a);
     return h('li', { class: 'sched-row' },
       h('span', { class: 'sched-time' }, fmtT(a.time)),
       h('div', null,
         h('p', { class: 'sched-name' }, a.personName),
-        h('p', { class: 'hint' }, svcName(a.serviceId) + (a.bookedBy === 'chp' ? ', booked by CHP' : a.bookedBy === 'reception' ? ', booked at the desk' : '')),
+        h('p', { class: 'hint' }, `${svcName(a.serviceId)}, ref ${a.ref}, booked ${AS.howBooked(a)[1] === 'Online' ? 'online' : 'by ' + AS.howBooked(a)[1]}`),
         a.reason ? h('p', { class: 'clin-reason' }, `Reason: ${a.reason}`) : null,
         h('div', { class: 'tags' },
-          h('span', { class: 'tag' }, status),
-          needsTime ? h('span', { class: 'tag tag-late' }, I('alert'), a.needsMove ? 'Asked to choose a new time' : 'Needs a new time') : null)));
+          h('span', { class: 'pill pill-' + a.status }, status),
+          needsTime ? h('span', { class: 'tag tag-late' }, I('alert'), a.needsMove ? 'Asked to choose a new time' : 'Needs a new time') : null)),
+      h('div', { class: 'sched-actions' }, AS.staffActions(a, { noChange: true })));
   }
 
   function blockRow(b) {
@@ -271,7 +238,7 @@
       h('section', { class: 'card stack', 'aria-labelledby': 'blk-h' },
         h('div', null,
           h('h2', { class: 'h2', id: 'blk-h' }, 'Block time'),
-          h('p', { class: 'hint' }, 'For emergencies, ward rounds or leave. Patients already waiting stay in the queue.')),
+          h('p', { class: 'hint' }, 'For emergencies, ward rounds or leave. Patients already booked keep their appointment unless you ask them to move.')),
         formEl),
       h('section', { class: 'card stack', 'aria-labelledby': 'blks-h' },
         h('h2', { class: 'h3', id: 'blks-h' }, 'Your blocked times'),

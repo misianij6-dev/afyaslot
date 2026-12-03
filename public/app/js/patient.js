@@ -107,7 +107,7 @@
   }
 
   function statusPill(a) {
-    const icons = { booked: 'check', reminded: 'msg', 'checked-in': 'ticket', 'in-consultation': 'door', completed: 'check', cancelled: 'x', 'no-show': 'x', pending: 'hourglass' };
+    const icons = { booked: 'check', completed: 'check', cancelled: 'x', 'no-show': 'x', pending: 'hourglass' };
     return h('span', { class: 'pill pill-' + a.status }, I(icons[a.status] || 'info'), t('st_' + a.status));
   }
 
@@ -128,14 +128,9 @@
 
   function apptCard(a) {
     const isToday = a.date === AS.todayISO();
-    const active = ['booked', 'reminded', 'checked-in', 'in-consultation', 'pending'].includes(a.status);
-    let queueLine = null;
-    if (isToday && active) {
-      const pos = a.status === 'checked-in' ? AS.position(a) : null;
-      const text = a.status === 'in-consultation' ? t('queue_turn', { room: a.room })
-        : pos ? t('queue_in', { pos: AS.ordinal(pos), min: AS.waitMinutes(pos) }) : t('queue_out');
-      queueLine = h('a', { class: 'queue-line', href: '#/queue?id=' + a.id }, I('ticket'), h('span', null, text), I('next'));
-    }
+    const active = AS.OPEN.includes(a.status);
+    const todayLine = isToday && active
+      ? h('p', { class: 'today-line' }, I('clock'), h('span', null, t('today_line', { time: AS.fmtTime(a.time) }))) : null;
     const actions = [];
     if (active && AS.canChange(a)) {
       actions.push(h('a', { class: 'btn btn-secondary btn-sm', href: '#/reschedule?id=' + a.id }, I('calendar'), t('reschedule')));
@@ -151,9 +146,9 @@
       h('p', { class: 'appt-meta' }, t('for_person', { name: personLabel(a) }), h('span', { class: 'sep', 'aria-hidden': 'true' }), t('ref'), ' ', h('strong', { class: 'ref' }, a.ref)),
       a.needsMove && active ? h('p', { class: 'notice notice-warn', role: 'status' }, I('alert'),
         h('span', null, AS.canChange(a) ? t('needs_move') : t('needs_move_call', { phone: AS.CLINIC.phone }))) : null,
-      queueLine,
+      todayLine,
       actions.length ? h('div', { class: 'appt-actions' }, actions) : null,
-      active && !AS.canChange(a) && ['booked', 'reminded'].includes(a.status)
+      active && !AS.canChange(a) && a.status === 'booked'
         ? h('p', { class: 'hint' }, t('change_closed', { phone: AS.CLINIC.phone })) : null);
   }
 
@@ -499,64 +494,6 @@
       dock: h('a', { class: 'btn btn-primary', href: '#/home' }, t('done_btn')),
     });
   };
-
-  /* ---------- S9 On the day: queue status ---------- */
-  S.queue = (p) => {
-    const me = AS.me();
-    const today = AS.todayISO();
-    const a = p.id ? AS.appt(p.id) : AS.upcoming(me.phone).find((x) => x.date === today);
-    AS.every(15000, AS.render);
-    const updated = h('p', { class: 'hint center' }, I('refresh'), t('q_updated', { time: AS.fmtClock(new Date()) }));
-    if (!a || a.date !== today || a.ownerPhone !== me.phone) {
-      return AS.shell({ back: 'home', title: t('queue_title'), nav: 'home',
-        body: h('div', { class: 'empty' }, I('ticket'), h('p', null, t('q_none'))),
-        dock: h('a', { class: 'btn btn-primary', href: '#/book' }, I('plus'), t('book_cta')) });
-    }
-    let body;
-    if (a.status === 'checked-in') {
-      const pos = AS.position(a);
-      const ahead = Math.min(pos - 1, 8);
-      body = [
-        h('div', { class: 'qticket', role: 'group', 'aria-label': t('q_ticket', { t: a.ticket }) },
-          h('span', { class: 'qticket-no' }, t('q_ticket', { t: a.ticket })),
-          h('span', { class: 'qticket-pos', 'aria-hidden': 'true' }, AS.lang() === 'sw' ? `wa ${pos}` : AS.ordinal(pos)),
-          h('p', { class: 'qticket-text' }, pos === 1 ? t('q_next') : t('queue_in', { pos: AS.ordinal(pos), min: AS.waitMinutes(pos) })),
-          h('div', { class: 'qline', 'aria-hidden': 'true' },
-            Array.from({ length: ahead }, () => h('span', { class: 'qdot' })),
-            h('span', { class: 'qdot is-you' }, t('me')))),
-        updated,
-      ];
-    } else if (a.status === 'in-consultation') {
-      body = [h('div', { class: 'qticket is-turn' },
-        h('span', { class: 'qticket-no' }, t('q_ticket', { t: a.ticket })),
-        h('span', { class: 'qticket-pos' }, String(a.room)),
-        h('p', { class: 'qticket-text' }, t('queue_turn', { room: a.room })))];
-    } else if (a.status === 'completed') {
-      body = [h('div', { class: 'empty' }, I('check'), h('p', null, t('q_done')))];
-    } else {
-      body = [
-        h('p', { class: 'lead' }, t('q_not_in')),
-        h('div', { class: 'ref-box' }, h('span', { class: 'ref-label' }, t('ref_label')), h('span', { class: 'ref-big' }, a.ref)),
-        h('p', { class: 'notice notice-quiet' }, I('clock'), t('q_your_time', { time: AS.fmtTime(a.time) })),
-        h('p', { class: 'notice notice-quiet' }, I('users'), t('q_waiting_now', { n: AS.waiting().length })),
-        a.lateBy ? h('p', { class: 'field-msg ok' }, I('check'), t('late_sent')) : null,
-        updated,
-      ];
-    }
-    const canLate = ['booked', 'reminded'].includes(a.status);
-    return AS.shell({
-      back: 'home', title: t('queue_title'), nav: 'home', body,
-      dock: canLate ? h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => lateDialog(a) }, I('clock'), t('late_q')) : null,
-    });
-  };
-
-  function lateDialog(a) {
-    const m = AS.modal(t('late_q'), h('div', { class: 'stack' },
-      h('p', { class: 'hint' }, t('late_note')),
-      h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => { try { await AS.act('markLate', { id: a.id }); m.close(); AS.toast(t('late_sent'), { icon: 'check' }); AS.render(); } catch (e) { AS.fail(e); } } }, t('late_15')),
-      AS.canChange(a) ? h('a', { class: 'btn btn-secondary', href: '#/reschedule?id=' + a.id, onclick: () => m.close() }, I('calendar'), t('reschedule')) : null,
-      h('button', { class: 'btn btn-ghost btn-danger-text', type: 'button', onclick: () => { m.close(); cancelFlow(a); } }, I('x'), t('cancel_appt'))));
-  }
 
   /* ---------- Family and account ---------- */
   S.family = () => {

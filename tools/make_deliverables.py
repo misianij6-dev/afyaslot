@@ -128,6 +128,14 @@ def bullets(d, items):
 
 
 FIELDWORK = 'To complete after the fieldwork'
+# The project's scope was narrowed to the appointment function. Sections copied from the specification
+# still describe the earlier, wider system; this note says what was cut, in every report that copies them.
+SCOPE_TITLE = 'Scope: appointments only'
+SCOPE_TEXT = [
+    'AfyaSlot\'s scope was narrowed to the appointment function: booking, rescheduling and cancelling an appointment (for yourself or a family member, on the web or by USSD), the front desk booking for a patient, clinicians blocking time, and staff marking each appointment attended or missed.',
+    'Queue management (check-in, tickets and queue position), walk-in registration, the waiting-room display, the community health promoter role and the reports dashboard are out of scope and were removed from the prototype. Where the specification sections copied below still mention them, read them as background to the problem, not as features.']
+def scope(d):
+    callout(d, SCOPE_TITLE, SCOPE_TEXT, fill='E4E8EE')
 
 # --------------------------------------------------------------------------------------
 # Simulated study. The team could not recruit participants, so Parts 2, 3 and 5 use example
@@ -195,6 +203,7 @@ cover(d, 'Part 2', 'Problem domain investigation',
 callout(d, 'How to read this report', [
     'Sections 2 to 7 are the team\'s analysis from desk research. The research plan and instruments follow, and then the findings.',
     'The findings are from a simulated study: the team could not recruit participants, so the interviews and observation are written examples that show the method. They are marked as simulated wherever they appear.'])
+scope(d)
 copy_section(d, '2. Problem Space', '8. Design Alternatives')
 copy_section(d, 'Appendix A', 'Appendix B')
 
@@ -247,7 +256,7 @@ table(d, ['Persona', 'Result', 'What changed'], [
     ['Mzee Otieno, 68, retired teacher', 'Changed', 'He is confident with USSD menus from M-Pesa; his problem is reading speed and time-outs, not the menu itself.'],
     ['Brian, 21, student', 'Confirmed', 'Data cost matters more than speed.'],
     ['Grace, 29, receptionist', 'Confirmed', 'Added: phone calls interrupt check-in, which is why booking must work without phoning.'],
-    ['Amina, 40, community health promoter', 'Not tested', 'No community health promoter was interviewed, so this persona stays a hypothesis.'],
+    ['Amina, 40, community health promoter', 'Dropped', 'No community health promoter was interviewed, and booking on someone\'s behalf is covered by the front desk, so this persona and its role were dropped when the scope was narrowed to appointments.'],
 ], widths=[5, 2.6, 9.4])
 d.add_paragraph(style=sty(d, 'Heading 2')).add_run('Changes to the requirements')
 table(d, ['Requirement', 'Change', 'Reason'], [
@@ -263,6 +272,7 @@ d.save(os.path.join(OUT, 'part-2-problem-domain-investigation.docx'))
 d = base()
 cover(d, 'Part 3', 'Design alternatives and their evaluation',
       'Two genuinely different designs, a guided web app and a USSD and SMS menu, compared against design principles. Both run on the same clinic data, so each can be tried and evaluated for real.')
+scope(d)
 copy_section(d, '8. Design Alternatives', '9.3 Visual design specification')
 # The team builds two alternatives: drop the WhatsApp column from the copied tables and say so in the text.
 for t in d.tables:
@@ -284,16 +294,16 @@ for p in d.paragraphs:
         p.runs[0].text = 'We compare two genuinely different designs. They differ in interaction style, direct manipulation and menu selection, which is the comparison the Lecture 3 material on conceptual models supports.'
 
 d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Working versions of the alternatives')
-d.add_paragraph('Both working alternatives book into the same fair queue. Bookings from B appear at the front desk with a "Booked by USSD" tag and in the dashboard\'s "How patients came" chart.')
+d.add_paragraph('Both working alternatives book into the same clinic appointments. Bookings from B appear in the front desk\'s Appointments list marked "USSD".')
 table(d, ['Alternative', 'How to try it', 'What it does'], [
     ['A. Guided web app', f'{SITE} (any browser). Demo patient 0722 000 111, password afyaslot-demo.',
-     'Book for yourself or family, see service days, costs and SHA cover, choose a free time, review, confirm; follow the queue; reschedule or cancel with undo.'],
+     'Book for yourself or family, see service days, costs and SHA cover, choose a free time, review, confirm; reschedule or cancel with undo.'],
     ['B. USSD and SMS', 'In the Africa\'s Talking sandbox, a free test environment: open developers.africastalking.com/simulator and dial *384*0086#. It works in the simulator, not from a real phone. Guide: "How to use the USSD menu (sandbox)" on milestone 3.',
-     'Menu by number: book (new callers give name and year of birth, consent before confirming), my appointments and cancel, place in the queue, English or Kiswahili, 0 back. SMS confirmation and an evening reminder; text QUEUE, NEXT or CANCEL <ref>.'],
+     'Menu by number: book (new callers give name and year of birth, consent before confirming), my appointments and cancel, English or Kiswahili, 0 back. SMS confirmation and an evening reminder; text NEXT or CANCEL <ref>.'],
 ], widths=[3.5, 5.5, 8])
 
 d.add_paragraph(style=sty(d, 'Heading 2')).add_run('Example USSD session')
-for line in ['CON AfyaSlot, Mwangaza Health Centre / 1. Book an appointment / 2. My appointments / 3. My place in the queue / 4. Kiswahili',
+for line in ['CON AfyaSlot, Mwangaza Health Centre / 1. Book an appointment / 2. My appointments / 3. Kiswahili',
              '→ 1 → CON Choose a service / 1. See a doctor / 2. Child clinic / … / 0. Back',
              '→ 2 → CON Choose a day / 1. Mon 30 Nov (23 free) / …',
              '→ 1 → CON Choose a time / 1. 8:15 a.m. / …',
@@ -331,7 +341,12 @@ d.save(os.path.join(OUT, 'part-3-design-alternatives.docx'))
 d = base()
 cover(d, 'Part 4', 'Prototype and evaluation plan',
       f'The selected design, Alternative A, is built as a working web app at {SITE}, with B (USSD and SMS) running alongside. This plan says how we will test it with users.')
+scope(d)
 copy_section(d, '10. Prototype Specification', '11.5 How findings improve the design')
+callout(d, 'Screens after the scope change', [
+    'S9 (queue status on the day) was removed; on the day, the patient\'s appointment card simply says to arrive 10 minutes early and give the reference at the front desk.',
+    'S12 (front desk) is now an Appointments list for any day this week: book for a patient, reschedule, cancel, and mark each appointment attended or missed. There is no check-in, walk-in list or call-next. The waiting-room display was removed.',
+    'Test task 6 changes to match: "A patient phones to book a check-up for tomorrow. Book it for them, then mark Mr Otieno as attended today." Success: both done in under 60 seconds.'], fill='E4E8EE')
 
 d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Test kit')
 d.add_paragraph(style=sty(d, 'Heading 2')).add_run('Informed consent form')
@@ -390,7 +405,8 @@ def before_after(d, rows):
 # ======================================================================================
 d = base()
 cover(d, 'Part 5', 'Evaluation and redesign',
-      'Think-aloud usability tests and the System Usability Scale on the prototype, the problems they found, and the changes made to the prototype as a result.')
+      'Think-aloud usability tests and the System Usability Scale on the appointment booking prototype, the problems they found, and the changes made to the prototype as a result.')
+scope(d)
 simulated(d, 'The test participants, task times, errors, quotes and SUS scores in this report')
 d.add_paragraph(style=sty(d, 'Heading 1')).add_run('1. How the tests were run')
 d.add_paragraph('Seven participants matching the personas each did the tasks from the evaluation plan (Part 4) on the live prototype, thinking aloud, with the facilitator script, consent form and observation sheet from the test kit. Patients (P1 to P6) did tasks 1 to 5; the receptionist (P7) did task 6. Each session ended with the SUS questionnaire and a short interview. The demo data was reset between sessions with the Testing tools page.')
@@ -402,7 +418,7 @@ table(d, ['Task', 'Success criterion', 'Completed', 'Mean time (range)', 'Mean e
     ['3. Reschedule', 'Unaided, under 90 s', '5 of 6', '0:58 (0:35–2:05)', '0.5', '5 of 6'],
     ['4. Find information', 'Correct answer within 60 s', '6 of 6, 3 within 60 s', '1:14 (0:41–2:30)', '1.2', '3 of 6'],
     ['5. Get help', 'Finds help within 20 s', '6 of 6', '0:07 (0:04–0:12)', '0', '6 of 6'],
-    ['6. Receptionist', 'Walk-in added and patient checked in under 45 s', '1 of 1', '0:38', '0', '1 of 1'],
+    ['6. Receptionist', 'Booked for a patient and marked another attended in under 60 s', '1 of 1', '0:52', '0', '1 of 1'],
 ], widths=[2.6, 4.4, 3.4, 2.8, 1.6, 1.6])
 d.add_paragraph('UR-04 asks that at least 90% of participants book, reschedule and cancel without help. Booking and rescheduling were done unaided 10 times out of 12 (83%), below the target. Both misses were older adults (P5 and P6).')
 d.add_paragraph(style=sty(d, 'Heading 1')).add_run('3. System Usability Scale')
@@ -433,7 +449,7 @@ d.add_paragraph(style=sty(d, 'Heading 1')).add_run('7. What we would do next')
 bullets(d, ['Offer the Text size setting on first use, and test it with older adults (U4).',
             'Add "Change appointment" next to "Book" on Home (U5).',
             'List later times on the USSD time screen and allow moving an appointment by USSD (Part 3, problems 4 and 5).',
-            'Run the same tests with real participants using the Research page, and replace this simulated data.'])
+            'Run the same tests with real participants, and replace this simulated data.'])
 d.save(os.path.join(OUT, 'part-5-evaluation-and-redesign.docx'))
 
 # ======================================================================================
@@ -445,26 +461,26 @@ cover(d, 'USSD guide', 'How to use the USSD menu',
       'Design alternative B lets anyone book, check and cancel appointments by dialling a code, with SMS confirmations. It runs on the same clinic data as the web app.')
 callout(d, 'This runs in the Africa\'s Talking sandbox', [
     'The sandbox is Africa\'s Talking\'s free test environment. The code works in their phone simulator in a web browser, not from the dialler of a real phone, and SMS arrive in the simulator\'s inbox, not on a real phone.',
-    'Everything behind it is real: the menus come from our live server and bookings join the clinic\'s real queue. Running the code on real SIM cards would need a paid USSD service code from Africa\'s Talking.'], fill='E4E8EE')
+    'Everything behind it is real: the menus come from our live server and bookings join the clinic\'s real appointments. Running the code on real SIM cards would need a paid USSD service code from Africa\'s Talking.'], fill='E4E8EE')
 d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Try it in five steps')
 for i, step in enumerate([
         'Open the simulator: https://developers.africastalking.com/simulator',
         'Type a Kenyan phone number, for example +254712345678, and press Launch.',
         'Choose USSD and dial ' + USSD_CODE + ' (the AfyaSlot sandbox channel).',
         'Press 1 to book. New callers type their name and year of birth, then choose a service, a day and a time, and press 1 to confirm.',
-        'Open SMS in the simulator to see the confirmation. Text QUEUE, NEXT or CANCEL and the reference to get replies.'], 1):
+        'Open SMS in the simulator to see the confirmation. Text NEXT, or CANCEL and the reference, to get replies.'], 1):
     d.add_paragraph(f'{i}.  {step}', style=sty(d, 'List Paragraph'))
 d.add_paragraph(style=sty(d, 'Heading 1')).add_run('The menu')
 table(d, ['Key', 'What it does'], [
     ['1', 'Book an appointment: who it is for, service, day (with how many free times), time, then a consent and confirm screen. An SMS confirmation follows.'],
     ['2', 'My appointments: the next three, each with a Cancel option (changes close 2 hours before).'],
-    ['3', 'My place in the queue: your number and the expected wait on the day, or a reminder to check in.'],
-    ['4', 'Kiswahili or English for the rest of the session.'],
+    ['3', 'Kiswahili or English for the rest of the session.'],
+    ['9', 'Continue a booking that timed out (shown only when you dial again within 15 minutes).'],
     ['0 / 00', '0 goes back one screen; 00 returns to the start.'],
 ], widths=[2.5, 14.5])
 d.add_paragraph('The first screen also says "Emergency? Call 999." so that nobody uses booking for an emergency (requirement CR-04). The evening before an appointment, booked patients get an SMS reminder.')
 d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Where bookings appear')
-d.add_paragraph('USSD bookings appear at the front desk (sign in as reception@afyaslot.demo, password afyaslot-demo) under "Arriving soon" with a "Booked by USSD" tag, and in the dashboard\'s "How patients came" chart. The administrator\'s Testing tools page shows each USSD session and SMS as it happens.')
+d.add_paragraph('USSD bookings appear in the front desk\'s Appointments list (sign in as reception@afyaslot.demo, password afyaslot-demo) marked "USSD", and in the clinician\'s schedule. The administrator\'s Testing tools page shows each USSD session and SMS as it happens.')
 d.save(os.path.join(OUT, 'ussd-how-to-sandbox.docx'))
 
 
@@ -513,7 +529,7 @@ evidence(2, 'Problem domain investigation', 'done',
           'A research plan with a consent script, an interview guide and an observation checklist.',
           'Findings from a simulated study of seven interviews and one morning of observation: each problem P1 to P7 confirmed or changed, three new findings, the personas reviewed, and three requirement changes (FR-14 extended, AR-08 raised to Must, P2 reworded).'],
          [['Report', 'Milestone 2 → "Problem domain investigation report"']],
-         ['Replace the simulated findings with real interviews when participants can be recruited; the Research page in AfyaSlot is ready to record them.'],
+         ['Replace the simulated findings with real interviews when participants can be recruited.'],
          sim='The interviews and observation in this milestone')
 
 evidence(3, 'Design alternatives', 'done',
@@ -525,15 +541,15 @@ evidence(3, 'Design alternatives', 'done',
           'A poster for Poster session 1.'],
          [['Design alternatives report', 'Milestone 3 → "Design alternatives report"'], ['Poster', 'Milestone 3 → "Poster session 1"'],
           ['USSD menu (sandbox)', 'Milestone 3 → "How to use the USSD menu (sandbox)"'], ['Web app', SITE + '/signin']],
-         ['Run the peer evaluation with real evaluators from other groups; the private evaluation links on the Research page are ready.'],
+         ['Run the peer evaluation with real evaluators from other groups.'],
          sim='The evaluators and findings of the peer heuristic evaluation')
 
 evidence(4, 'Prototype and evaluation plan', 'done',
          'A working prototype of the selected design and the plan for testing it with users (Part 4).',
-         ['A working prototype of Alternative A, well beyond the five required screens: booking for yourself or family, service information, day and time choice, review and confirmation, queue status, rescheduling, cancelling with undo, and help with a call-back request.',
+         ['A working prototype of Alternative A, focused on the appointment function: booking for yourself or family, service information, day and time choice, review and confirmation, rescheduling, cancelling with undo, and help with a call-back request.',
           'The required paths: the main success path, two error and recovery paths (a time that was just taken, a wrong entry), a change path and an escalation path.',
           'Visible feedback throughout: named booking steps, a summary bar, loading indicators, confirmation and error messages.',
-          'Staff screens for the front desk, clinicians, community health promoters and administrators, with a live dashboard.',
+          'Staff screens for appointments: the front desk books, reschedules and cancels for patients and marks each appointment attended or missed; clinicians see their appointments and block time; administrators set services, days and slots.',
           'An evaluation plan with aims, methods, participants, six test tasks with success criteria, and a test kit: consent form, facilitator script, observation sheet and the SUS questionnaire with scoring.',
           'Testing tools for facilitators: reset the demo data between participants and trigger the "time just taken" error on demand.'],
          [['Prototype', SITE + '/signin (demo patient 0722 000 111, password afyaslot-demo)'], ['Evaluation plan and test kit', 'Milestone 4 → "Evaluation plan and test kit"']],
@@ -547,7 +563,7 @@ evidence(5, 'Evaluation and redesign', 'done',
           'A simulated re-test of the changed screens with two new participants.'],
          [['Report', 'Milestone 5 → "Evaluation and redesign report"'],
           ['The changes, live', SITE + '/signin (demo patient 0712 345 678): Home and the booking confirmation. USSD: dial ' + USSD_CODE + ', stop part-way, dial again.']],
-         ['Run the tests with real participants using the Research page, and replace the simulated data.'],
+         ['Run the tests with real participants, and replace the simulated data.'],
          sim='The participants, task times, quotes and SUS scores in this milestone')
 
 evidence(6, 'Final prototype and presentation', 'done',
@@ -573,30 +589,29 @@ H2 = lambda t: d.add_paragraph(style=sty(d, 'Heading 2')).add_run(t)
 P = lambda t: d.add_paragraph(t)
 
 H1('1. AfyaSlot in one minute')
-P('AfyaSlot is an inclusive appointment booking and queue system for outpatient clinics in Kenya. Patients book from any phone, in English or Kiswahili, and see their place in the queue on the day, so they arrive close to their turn instead of at dawn. The front desk, clinicians, community health promoters and administrators all work from the same live, fair queue.')
+P('AfyaSlot is an inclusive appointment booking system for outpatient clinics in Kenya. Patients book, reschedule and cancel appointments from any phone, in English or Kiswahili: in the web app on a smartphone or computer, or through a USSD menu on a basic phone. The front desk and clinicians see the same appointments, book on a patient\'s behalf, and mark each appointment attended or missed.')
+callout(d, SCOPE_TITLE, SCOPE_TEXT, fill='E4E8EE')
 P('It is our BIT 2305 Human-Computer Interaction group project, built as a working system rather than a mock-up, and run with a fictional clinic, Mwangaza Health Centre.')
 callout(d, 'The problem we solve', [
-    'At many outpatient clinics patients arrive early and wait for hours without knowing when they will be seen.',
-    'Phone lines are busy at opening time, nobody sends reminders, and changing an appointment means another trip.',
-    'Existing booking sites are slow, English-only and hard to read, which leaves out older patients and people with low vision.',
-    'Front-desk staff juggle paper registers, walk-ins and calls at once.'], fill='E4E8EE')
+    'At many outpatient clinics the only way to get an appointment is to call at opening time or come in person, so patients arrive at dawn and wait.',
+    'Nobody confirms the time in writing or sends reminders, and changing or cancelling an appointment means another trip.',
+    'Existing booking sites are slow, English-only and hard to read, which leaves out older patients, people with low vision and people with basic phones.',
+    'Front-desk staff keep appointments in paper registers and cannot tell who is coming.'], fill='E4E8EE')
 H2('The team and roles')
 table(d, ['Member', 'Role', 'Owns', 'Presents'], [
     ['Joshua Ogote', 'Project lead and design lead', 'The plan and milestones, the two design alternatives, the prototype\'s screens, the website and the final presentation', 'The designs and the live demo'],
     ['Johnson Ontweka', 'Technical lead, systems and integration', 'The server and its APIs, hosting on Render and Aiven, the Africa\'s Talking USSD and SMS integration', 'How it is built, and the USSD menu'],
     ['Geradine Ndunge', 'Research and requirements lead', 'User research and personas, the 50 requirements, privacy and ethics; coordinates the peer heuristic evaluation', 'The problem and the users'],
-    ['Ian Kiprop', 'Evaluation and data lead', 'Usability tests, SUS analysis, the Research page, the MySQL data model and the dashboard', 'The evaluation and the changes'],
+    ['Ian Kiprop', 'Evaluation and data lead', 'Usability tests, SUS analysis and the MySQL data model for appointments', 'The evaluation and the changes'],
 ], widths=[3, 3.6, 6.8, 3.6])
 
 H1('2. Who uses it')
 table(d, ['User', 'What they do in AfyaSlot'], [
-    ['Patients and caregivers', 'Book for themselves, a child or an older parent; see service days, costs and SHA cover; follow their place in the queue; reschedule or cancel with undo.'],
+    ['Patients and caregivers', 'Book for themselves, a child or an older parent; see service days, costs and SHA cover; reschedule or cancel with undo.'],
     ['Patients without data or a smartphone', 'Use the USSD menu (alternative B): book, check and cancel by dialling a code, with SMS confirmations and reminders.'],
-    ['Receptionists (front desk)', 'One screen for the day: arriving, waiting and with a clinician. Check in with Enter, add walk-ins, book on a patient\'s behalf, call the next patient. Keyboard shortcuts.'],
-    ['Clinicians', 'Their schedule and next patient, call patients to their room, block time for emergencies, see who needs a new time.'],
-    ['Community health promoters', 'Book for neighbours who cannot book themselves, with consent recorded; they see only their own bookings.'],
-    ['Administrators', 'Live dashboard (counts only, never names), CSV and PDF export, services, opening days, slot lengths, walk-in places, staff accounts, testing tools.'],
-    ['Waiting-room display', 'A TV screen showing ticket numbers only, never names.'],
+    ['Receptionists (front desk)', 'The day\'s appointments, for today or any day this week: book on a patient\'s behalf with consent, reschedule, cancel, and mark each appointment attended or missed. Past appointments left open can be closed. Keyboard shortcuts.'],
+    ['Clinicians', 'Their booked appointments by day, mark them attended or missed, block time for emergencies or leave, and ask affected patients to choose a new time.'],
+    ['Administrators', 'Services, opening days, slot lengths, places per slot, places kept free for people who come without booking, staff accounts, testing tools.'],
 ], widths=[4.5, 12.5])
 
 H1('3. How to use it')
@@ -610,24 +625,23 @@ table(d, ['What', 'Where'], [
 H2('Demo accounts (password for all: afyaslot-demo)')
 table(d, ['Role', 'Sign in with', 'Good for showing'], [
     ['Patient', '0722 000 111 (Joseph Otieno)', 'Booking from scratch, book again'],
-    ['Patient', '0712 345 678 (Wanjiru Kamau)', 'Family members, queue status on the day'],
-    ['Receptionist', 'reception@afyaslot.demo', 'Front desk queue, walk-ins, check-in'],
-    ['Clinician', 'dr.amani@afyaslot.demo', 'Schedule, next patient, blocking time'],
-    ['Community health promoter', 'chp.amina@afyaslot.demo', 'Booking for someone else with consent'],
-    ['Administrator', 'admin@afyaslot.demo', 'Dashboard, settings, testing tools'],
+    ['Patient', '0712 345 678 (Wanjiru Kamau)', 'Family members, rescheduling and cancelling'],
+    ['Receptionist', 'reception@afyaslot.demo', 'Appointments list, booking for a patient, attended or missed'],
+    ['Clinician', 'dr.amani@afyaslot.demo', 'Appointments by day, blocking time'],
+    ['Administrator', 'admin@afyaslot.demo', 'Settings, testing tools'],
 ], widths=[4, 6, 7])
 P('Each browser tab keeps its own sign-in, so you can open one tab as a patient and another as the receptionist and watch a booking arrive live.')
 H2('A two-minute patient booking')
 bullets(d, ['Sign in as the patient, press "Book an appointment".',
             'Choose who it is for, a service, a day and a free time; the steps are named (Who, Service, Day and time, Review).',
             'Review, tick consent and confirm: the confirmation shows the reference and what to bring.',
-            'On the day: Home shows the queue position and expected wait.',
+            'Under Appointments: reschedule or cancel (with undo) up to 2 hours before.',
             'Home also links to "Services, days and costs" (service days, costs, SHA cover and what to bring) without starting a booking.'])
 H2('The USSD menu (Africa\'s Talking sandbox)')
-P('It runs in Africa\'s Talking\'s free sandbox: open their simulator in a browser, enter a Kenyan number such as +254712345678, choose USSD and dial *384*0086#. It works in the simulator, not from a real phone\'s dialler. Book with 1, check appointments with 2, the queue with 3, Kiswahili with 4. If the session times out part-way through a booking, dial again within 15 minutes and press 9 to continue from the same step. The SMS confirmation appears in the simulator\'s SMS inbox. The booking appears at the front desk tagged "Booked by USSD".')
+P('It runs in Africa\'s Talking\'s free sandbox: open their simulator in a browser, enter a Kenyan number such as +254712345678, choose USSD and dial *384*0086#. It works in the simulator, not from a real phone\'s dialler. Book with 1, check and cancel appointments with 2, Kiswahili with 3. If the session times out part-way through a booking, dial again within 15 minutes and press 9 to continue from the same step. The SMS confirmation appears in the simulator\'s SMS inbox. The booking appears in the front desk\'s Appointments list marked "USSD".')
 H2('Before a demo')
 bullets(d, ['Open ' + SITE + ' a minute early: the free server sleeps after 15 quiet minutes and takes about a minute to wake.',
-            'As administrator, open Testing tools and press "Reset all demo data" for a clean queue.',
+            'As administrator, open Testing tools and press "Reset all demo data" for clean demo appointments.',
             'Keep the receptionist tab open beside the patient tab.'])
 
 H1('4. The milestones')
@@ -656,18 +670,18 @@ H1('6. Why the design is good HCI')
 bullets(d, [
     'User-centred and inclusive: English and Kiswahili on every screen, large text and touch targets, works on 360-pixel phones and slow connections, and a USSD channel for phones without data.',
     'Norman\'s principles: visibility (summary bar and named steps), feedback (loading bars, spinners, confirmations), constraints (full times cannot be picked), mapping (times in order, morning and afternoon), consistency (one primary button style), affordances (slots look tappable).',
-    'Nielsen\'s heuristics: error prevention and recovery ("time just taken" path, undo after cancelling), recognition rather than recall, flexibility for experts (front-desk keyboard shortcuts), help and documentation (help screen and call-back).',
+    'Nielsen\'s heuristics: error prevention and recovery ("time just taken" path, undo after cancelling or marking missed), recognition rather than recall, flexibility for experts (front-desk keyboard shortcuts), help and documentation (help screen and call-back).',
     'Accessibility: WCAG 2.2 AA colour contrast, keyboard navigation, screen-reader labels, reduced motion respected.',
-    'Privacy and ethics (Kenya Data Protection Act 2019): consent before booking, only name, phone and year of birth kept, reports show counts never names, the waiting-room screen shows ticket numbers only, patients can see and delete their data.',
-    'Fairness: part of every day is kept for walk-ins, and booked and walk-in patients share one queue.'])
+    'Privacy and ethics (Kenya Data Protection Act 2019): consent before booking, only name, phone and year of birth kept, each role sees only the appointments it needs, patients can see and delete their data.',
+    'Fairness: part of every day is kept free for people who come without booking, so nobody without a phone is shut out.'])
 
 H1('7. How to pitch it to the lecturer')
 H2('A five-minute structure')
 table(d, ['Time', 'What to say or show'], [
-    ['0:00–0:45', 'Geradine. The problem, in one story: a mother arrives at 6 a.m. with a sick child and waits until noon without knowing when she will be seen.'],
+    ['0:00–0:45', 'Geradine. The problem, in one story: a mother cannot get through to the clinic to book her child\'s check-up, so she arrives at 6 a.m. and hopes to be seen.'],
     ['0:45–1:30', 'Geradine. Who we designed for: patients and caregivers, older adults, people on basic phones, and the clinic team. Say how the research was planned, and that the study is simulated because participants could not be recruited.'],
     ['1:30–2:15', 'Joshua. The two design alternatives and why we chose the web app (35 against 27 of 40), keeping USSD and SMS for people without data.'],
-    ['2:15–4:15', 'Joshua, then Johnson for USSD. Live demo: a patient books on the phone screen; the booking appears on the receptionist\'s screen; check in; the queue position updates; then dial the USSD code in the simulator.'],
+    ['2:15–4:15', 'Joshua, then Johnson for USSD. Live demo: a patient books on the phone screen; the booking appears in the receptionist\'s Appointments list; the patient reschedules; the receptionist marks it attended; then dial the USSD code in the simulator and book again.'],
     ['4:15–5:00', 'Ian. Evaluation and redesign: the method (think-aloud tests, SUS, peer heuristic evaluation), what the simulated study pointed to, and the three real changes with before-and-after screens. Close with next steps.'],
 ], widths=[2.5, 14.5])
 H2('Likely questions, and honest answers')
@@ -675,8 +689,9 @@ table(d, ['Question', 'Answer'], [
     ['Have you tested it with real users?', 'No. We could not recruit participants in time, so Parts 2, 3 and 5 use a simulated study, and every document says so. The method, instruments and analysis are real and ready to use with real people, and the three changes it pointed to are real changes in the live prototype.'],
     ['Where do the SUS scores come from?', 'They are simulated answers, scored with the standard SUS formula to show the analysis. They are not measured evidence.'],
     ['Is the USSD menu real?', 'The menus and bookings are real and run on our server. It is dialled in Africa\'s Talking\'s sandbox simulator; real SIM cards would need a paid service code.'],
+    ['Why only appointments?', 'We were asked to focus on the appointment function rather than a whole clinic system. Queue management, check-in, the waiting-room display, community health promoters and the reports dashboard were removed, so the work goes into making booking, changing and cancelling easy for everyone.'],
     ['Why not just a mobile app?', 'A web app needs no install or storage, works on low-cost phones and updates instantly; USSD covers phones without data.'],
-    ['How do you protect patient data?', 'Consent before booking, minimal data, role-based access checked on the server for every action, counts-only reports, and ticket numbers on the waiting-room screen.'],
+    ['How do you protect patient data?', 'Consent before booking, minimal data, and role-based access checked on the server for every action: patients never see other patients\' details.'],
     ['Are the personas real?', 'They come from desk research. The simulated interviews show how we would confirm, change or drop them; real interviews are the next step.'],
 ], widths=[5, 12])
 H2('Tips')
@@ -686,7 +701,7 @@ bullets(d, ['Lead with the user\'s problem, not the technology.',
             'Each presenter covers the part they own (see "The team and roles"), so every question goes to the person who knows the answer.'])
 
 H1('8. Limitations and next steps')
-bullets(d, ['The interviews, peer heuristic evaluation and usability tests are simulated; the next step is to run them with real people using the Research page, and replace the simulated data.',
+bullets(d, ['The interviews, peer heuristic evaluation and usability tests are simulated; the next step is to run them with real people and replace the simulated data.',
             'Kiswahili text is a draft to be checked with native speakers.',
             'USSD runs in the sandbox only; SMS go to the simulator.',
             'Logged usability problems not yet fixed: a Text size hint for older adults, Change appointment next to Book, later times and moving appointments in USSD.'])
@@ -739,10 +754,10 @@ logo = os.path.join(os.path.dirname(OUT.rstrip('/\\')), 'assets', 'brand', 'afya
 if os.path.exists(logo):
     s.shapes.add_picture(logo, Mm(30), Mm(22), height=Mm(52))
 text(330, 26, 240, 70, ['Two ways to book a clinic appointment', f'{COURSE} · Poster session 1'], size=30, color=PRGB(0xFF, 0xFF, 0xFF), bold=True)
-text(30, 140, 534, 70, 'Patients at outpatient clinics queue for hours with no idea when they will be seen. We designed two genuinely different ways to book and follow the queue, built both on the same clinic data, and compared them.', size=32, color=TEXT2)
+text(30, 140, 534, 70, 'Patients at outpatient clinics often arrive early and wait for hours because there is no easy way to book a time. We designed two genuinely different ways to book, change and cancel an appointment, built both on the same clinic data, and compared them.', size=32, color=TEXT2)
 
 cols = [
-    ('A. Guided web app', 'Direct manipulation', ['Tap service, day and time; review; confirm.', 'All options visible; rich service info; live queue.', 'Needs a smartphone and data.'], SITE.replace('https://', '')),
+    ('A. Guided web app', 'Direct manipulation', ['Tap service, day and time; review; confirm.', 'All options visible; rich service info; easy to change.', 'Needs a smartphone and data.'], SITE.replace('https://', '')),
     ('B. USSD and SMS', 'Menu selection by number', ['Dial a code; 1 Book → service → day → time → confirm; SMS.', 'Works on every phone, no data; familiar from M-Pesa.', 'Time-outs; no visual calendar; must remember options.'], 'Africa\'s Talking sandbox'),
 ]
 for i, (title, style, points, how) in enumerate(cols):
@@ -847,17 +862,17 @@ sl = deck.slides.add_slide(deck.slide_layouts[6]); N[0] += 1
 shape(sl, 0, 0, 13.333, 7.5, INK)
 shape(sl, 0, 6.9, 13.333, 0.6, NAVYP)
 picture(sl, os.path.join(BRAND, 'afyaslot-logo-reversed.png'), 0.8, 0.8, h=0.95)
-words(sl, 0.8, 2.3, 11.5, 2, 'Book a clinic visit from any phone, and know when it is your turn', size=40, color=WHITE, bold=True, font='Source Serif 4')
+words(sl, 0.8, 2.3, 11.5, 2, 'Book a clinic appointment from any phone, and arrive at your time', size=40, color=WHITE, bold=True, font='Source Serif 4')
 words(sl, 0.8, 4.35, 11.5, 0.6, 'Final presentation · Part 6', size=22, color=PRGB(0x7B, 0xD0, 0xC5), bold=True)
 words(sl, 0.8, 5.05, 11.5, 1.2, [TEAM, f'{COURSE} · {SITE}'], size=16, color=PRGB(0xD9, 0xE2, 0xEC))
 words(sl, 0.8, 7.0, 11.5, 0.4, 'Mwangaza Health Centre is a fictional clinic used for the prototype.', size=12, color=PRGB(0xD9, 0xE2, 0xEC))
 
 # 2. The problem
-sl = slide('Patients wait for hours without knowing when they will be seen', 'The problem')
+sl = slide('Patients wait for hours because they cannot book a time', 'The problem')
 words(sl, 0.6, 1.6, 6.2, 4.6, [
     'A mother arrives at the clinic at 6 a.m. with a sick child. She waits until noon, not knowing when she will be seen, and loses a day\'s pay.',
-    'AfyaSlot lets patients book a time from any phone, in English or Kiswahili, and follow their place in the queue on the day, so they arrive close to their turn.'], size=20, color=INK)
-probs = [('P1', 'Unpredictable walk-in queue'), ('P3', 'No reminders, hard to change'), ('P4', 'Smartphone and English only'),
+    'AfyaSlot lets patients book, reschedule or cancel an appointment from any phone, in English or Kiswahili, so they arrive at their booked time. We focus on the appointment function only.'], size=20, color=INK)
+probs = [('P1', 'No way to book a time'), ('P3', 'No reminders, hard to change'), ('P4', 'Smartphone and English only'),
          ('P5', 'Unclear service information'), ('P7', 'Overloaded front desk')]
 for i, (code, txt) in enumerate(probs):
     y = 1.65 + i * 0.92
@@ -868,21 +883,20 @@ for i, (code, txt) in enumerate(probs):
 # 3. Users
 sl = slide('Who we designed for', 'Users')
 people = [('Wanjiru, 34', 'Working mother', 'Books for her children after work'), ('Mzee Otieno, 68', 'Retired teacher', 'Feature phone; uses M-Pesa menus'),
-          ('Brian, 21', 'Student', 'Smartphone, often out of data'), ('Grace, 29', 'Receptionist', '150 patients a day at one desk'),
-          ('Amina, 40', 'Community health promoter', 'Books for neighbours without phones')]
+          ('Brian, 21', 'Student', 'Smartphone, often out of data'), ('Grace, 29', 'Receptionist', '150 patients a day at one desk')]
 for i, (n, role, need) in enumerate(people):
-    x = 0.6 + i * 2.46
-    shape(sl, x, 1.7, 2.3, 3.2, WHITE, LINE)
-    shape(sl, x, 1.7, 2.3, 0.08, TEAL)
-    words(sl, x + 0.15, 1.95, 2.0, 0.5, n, size=18, color=NAVYP, bold=True)
-    words(sl, x + 0.15, 2.45, 2.0, 0.5, role, size=14, color=TEAL, bold=True)
-    words(sl, x + 0.15, 3.15, 2.0, 1.6, need, size=15, color=INK)
+    x = 0.6 + i * 3.07
+    shape(sl, x, 1.7, 2.95, 3.2, WHITE, LINE)
+    shape(sl, x, 1.7, 2.95, 0.08, TEAL)
+    words(sl, x + 0.15, 1.95, 2.65, 0.5, n, size=18, color=NAVYP, bold=True)
+    words(sl, x + 0.15, 2.45, 2.65, 0.5, role, size=14, color=TEAL, bold=True)
+    words(sl, x + 0.15, 3.15, 2.65, 1.6, need, size=15, color=INK)
 words(sl, 0.6, 5.25, 12, 1, 'Designed for limited working memory, recognition over recall, attention under stress, shared phones and patchy data (Lecture 2 human factors).', size=16, color=TEXT2)
 
 # 4. Alternatives
 sl = slide('Two different ways to book, both working on the same clinic data', 'Design alternatives')
 for i, (t1, t2, pts, score) in enumerate([
-        ('A. Guided web app', 'Direct manipulation', ['Tap service, day and time; review; confirm', 'Service info, live queue, family bookings', 'Needs a smartphone and data'], 35),
+        ('A. Guided web app', 'Direct manipulation', ['Tap service, day and time; review; confirm', 'Service info, family bookings, easy changes', 'Needs a smartphone and data'], 35),
         ('B. USSD and SMS', 'Menu selection', ['Dial *384*0086#; choose by number; SMS confirmation', 'Any phone, no data, familiar from M-Pesa', 'Time-outs; no visual calendar'], 27)]):
     x = 0.6 + i * 6.2
     shape(sl, x, 1.65, 5.93, 3.55, WHITE, LINE)
@@ -897,10 +911,10 @@ words(sl, 0.6, 5.45, 12.1, 0.9, 'We chose A: it scores highest on visibility, fe
 sl = slide('A working prototype, not a mock-up', 'Prototype')
 picture(sl, os.path.join(EVID, 'after-home.png'), 0.6, 1.6, h=4.7)
 words(sl, 3.3, 1.6, 9.4, 4.8, [
-    (('Patients: ', True), ('book for themselves or family, see service days, costs and SHA cover, follow the queue, reschedule or cancel with undo.', False)),
-    (('Front desk: ', True), ('one screen for the day, check-in with Enter, walk-ins in the same fair queue.', False)),
-    (('Clinicians, health promoters, administrators: ', True), ('schedules, assisted booking with consent, a live dashboard with counts, never names.', False)),
-    (('USSD and SMS: ', True), ('booking, cancelling and queue position from any phone, in the Africa\'s Talking sandbox.', False)),
+    (('Patients: ', True), ('book for themselves or family, see service days, costs and SHA cover, reschedule or cancel with undo.', False)),
+    (('Front desk: ', True), ('the day\'s appointments in one list; book for a patient, reschedule, cancel, mark attended or missed.', False)),
+    (('Clinicians and administrators: ', True), ('schedules by day, blocked time, and settings for services, opening days and slot lengths.', False)),
+    (('USSD and SMS: ', True), ('booking and cancelling from any phone, in the Africa\'s Talking sandbox.', False)),
     (('Try it: ', True), (f'{SITE}, demo patient 0722 000 111, password afyaslot-demo.', False))], size=18, color=INK)
 
 # 6. Methods
@@ -917,7 +931,7 @@ for i, (m, who, out) in enumerate([
 
 # 7. Results
 sl = slide(f'Tasks mostly met their targets; SUS {SUS_MEAN:g} against a target of 70', 'Results', sim=True)
-rows = [('1. Book', '5 of 6'), ('2. Recover from a taken time', '6 of 6'), ('3. Reschedule', '5 of 6'), ('4. Find costs and SHA cover', '3 of 6'), ('5. Get help', '6 of 6'), ('6. Receptionist check-in', '1 of 1')]
+rows = [('1. Book', '5 of 6'), ('2. Recover from a taken time', '6 of 6'), ('3. Reschedule', '5 of 6'), ('4. Find costs and SHA cover', '3 of 6'), ('5. Get help', '6 of 6'), ('6. Book for a patient, mark attended', '1 of 1')]
 words(sl, 0.6, 1.55, 6, 0.4, 'Met the success criterion', size=15, color=TEXT2, bold=True)
 for i, (task, met) in enumerate(rows):
     y = 2.0 + i * 0.68
@@ -983,7 +997,7 @@ words(sl, 9.1, 1.95, 3.63, 4.6, [
 # 12. Next steps
 sl = slide('What we would do next', 'Next steps')
 words(sl, 0.6, 1.65, 7.3, 4.5, ['• ' + x for x in [
-    'Run the interviews, peer evaluation and usability tests with real people; the Research page in AfyaSlot is ready to record them.',
+    'Run the interviews, peer evaluation and usability tests with real people, using the plan and forms in our documents.',
     'Fix the logged severity 2 problems: a Text size hint for older adults, Change appointment next to Book, later times and moving appointments by USSD.',
     'Check the Kiswahili text with native speakers.',
     'A paid USSD code and SMS sender for real phones.']], size=18, color=INK)

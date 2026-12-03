@@ -1,6 +1,6 @@
 /* AfyaSlot: past appointments, for the front desk, clinicians and the administrator.
-   Lists appointments before today. Any that were never closed (still booked, checked in or with a
-   clinician) can be marked finished or cancelled; so can ones marked missed, in case the patient did come.
+   Lists appointments before today. Any that were never closed (still booked) can be marked attended
+   or missed, or cancelled; ones marked missed can still be marked attended, in case the patient did come.
    The server checks every action again: clinicians only close appointments for services they provide. */
 (function () {
   'use strict';
@@ -8,15 +8,11 @@
   const h = AS.h, I = AS.icon;
   const S = (AS.screens = AS.screens || {});
 
-  const OPEN = ['pending', 'booked', 'reminded', 'checked-in', 'in-consultation'];
-  const CLOSABLE = OPEN.concat('no-show');
-  const LABEL = {
-    pending: 'Pending', booked: 'Booked, not closed', reminded: 'Reminded, not closed', 'checked-in': 'Checked in, not closed',
-    'in-consultation': 'With clinician, not closed', completed: 'Finished', cancelled: 'Cancelled', 'no-show': 'Missed',
-  };
+  const OPEN = ['pending', 'booked'];
+    const LABEL = { pending: 'Not synced', booked: 'Still open', completed: 'Attended', cancelled: 'Cancelled', 'no-show': 'Missed' };
   const FILTERS = [
     ['open', 'Still open', (a) => OPEN.includes(a.status)],
-    ['completed', 'Finished', (a) => a.status === 'completed'],
+    ['completed', 'Attended', (a) => a.status === 'completed'],
     ['cancelled', 'Cancelled', (a) => a.status === 'cancelled'],
     ['no-show', 'Missed', (a) => a.status === 'no-show'],
     ['all', 'All', () => true],
@@ -27,8 +23,7 @@
   let filter = 'open';
   let period = '30';
   let query = '';
-  const busy = new Set(); // appointment ids with a request in flight
-
+  
   const svcName = (id) => AS.tx((AS.service(id) || {}).name, 'en');
   const isClinician = () => AS.session.role === 'clinician';
   const myServices = () => { const c = AS.clinician(AS.session.clinicianId); return c ? c.services : []; };
@@ -48,45 +43,15 @@
     return (a.personName || '').toLowerCase().replace(/\s/g, '').includes(q) || (a.phone || '').includes(q) || (a.ref || '').toLowerCase().includes(q);
   };
 
-  async function run(a, name, done) {
-    busy.add(a.id); AS.render();
-    try { await AS.act(name, { id: a.id }); done(); } catch (e) { AS.fail(e); }
-    busy.delete(a.id); AS.render();
-  }
-
-  function finish(a) {
-    run(a, 'complete', () => AS.toast(`${a.personName}'s appointment on ${AS.fmtDate(a.date, 'en')} is marked finished.`, { icon: 'check' }));
-  }
-
-  async function cancel(a) {
-    const ok = await AS.confirm({
-      title: `Cancel ${a.personName}'s appointment on ${AS.fmtWhen(a.date, a.time, 'en')}?`,
-      body: 'Use this when the patient did not come and the appointment should not count as a visit. You can undo it straight away.',
-      ok: 'Cancel appointment', cancel: 'Keep it', danger: true,
-    });
-    if (!ok) return;
-    run(a, 'cancel', () => AS.toast(`${a.personName}'s appointment is cancelled.`, {
-      duration: 10000, countdown: true,
-      action: { label: 'Undo', fn: async () => { try { await AS.act('undoCancel', { id: a.id }); AS.render(); AS.toast('Restored.', { icon: 'check' }); } catch (e) { AS.fail(e); } } },
-    }));
-  }
-
   function row(a) {
-    const working = busy.has(a.id);
-    const closable = CLOSABLE.includes(a.status);
     return h('tr', null,
       h('td', { class: 'ph-c-when' }, h('span', { class: 'ph-when' }, AS.fmtDate(a.date, 'en')), h('span', { class: 'ph-time' }, AS.fmtTime(a.time, 'en'))),
       h('th', { scope: 'row', class: 'ph-c-name' }, h('span', { class: 'ph-name' }, a.personName),
-        a.kind === 'walkin' ? h('span', { class: 'ph-sub' }, 'Walk-in') : a.phone ? h('span', { class: 'ph-sub' }, AS.fmtPhone(a.phone)) : null),
+        a.phone ? h('span', { class: 'ph-sub' }, AS.fmtPhone(a.phone)) : null),
       h('td', { class: 'ph-c-svc' }, svcName(a.serviceId)),
-      h('td', { class: 'ph-c-ref' }, a.ref ? h('span', { class: 'ref' }, a.ref) : h('span', { class: 'hint' }, a.ticket ? 'Ticket ' + a.ticket : '–')),
+      h('td', { class: 'ph-c-ref' }, a.ref ? h('span', { class: 'ref' }, a.ref) : h('span', { class: 'hint' }, '–')),
       h('td', { class: 'ph-c-status' }, h('span', { class: 'pill pill-' + a.status }, OPEN.includes(a.status) ? I('alert') : null, LABEL[a.status] || a.status)),
-      h('td', { class: 'ph-actions' }, closable ? [
-        h('button', { class: 'btn btn-secondary btn-sm', type: 'button', disabled: working, 'aria-label': `Mark ${a.personName}'s appointment finished`, onclick: () => finish(a) },
-          working ? h('span', { class: 'spinner', 'aria-hidden': 'true' }) : I('check'), 'Mark finished'),
-        h('button', { class: 'btn btn-ghost btn-sm btn-danger-text', type: 'button', disabled: working, 'aria-label': `Cancel ${a.personName}'s appointment`, onclick: () => cancel(a) },
-          I('x'), 'Cancel'),
-      ] : h('span', { class: 'hint' }, 'Closed')));
+      h('td', { class: 'ph-actions' }, AS.staffActions(a)));
   }
 
   S.history = () => {
@@ -105,11 +70,11 @@
       PERIODS.map(([v, l]) => h('option', { value: v, selected: v === period }, l)));
 
     const empty = filter === 'open' && !query
-      ? 'Nothing left open. Every past appointment in this period is finished, cancelled or marked missed.'
+      ? 'Nothing left open. Every past appointment in this period is marked attended, missed or cancelled.'
       : 'No appointments match.';
 
     return h('div', { class: 'staff' }, AS.staffHeader('Past appointments'),
-      h('p', { class: 'hint ph-lead' }, 'Appointments before today. Close any that are still open: mark them finished if the patient was seen, or cancel them if not. ', scope),
+      h('p', { class: 'hint ph-lead' }, 'Appointments before today. Close any that are still open: mark them attended if the patient came, or missed if not. ', scope),
       h('div', { class: 'card ph-card' },
         h('div', { class: 'segmented ph-filter', role: 'group', 'aria-label': 'Show' }, FILTERS.map(([k, l]) => h('button', {
           type: 'button', 'aria-pressed': String(filter === k), 'data-fk': 'ph-f-' + k, onclick: () => { filter = k; AS.render(); },

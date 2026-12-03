@@ -1,10 +1,9 @@
 'use strict';
 /* The clinic data each role is allowed to see. Other patients' appointments still count toward
-   slot availability and queue position, so they are sent with names, phones, references and
-   reasons removed (Data Protection Act, 2019: collect and share only what is needed). */
+   slot availability, so they are sent with names, phones, references and reasons removed (Data Protection Act, 2019: collect and share only what is needed). */
 const { AS } = require('./db');
 
-const REDACTED_FIELDS = ['id', 'kind', 'serviceId', 'date', 'time', 'status', 'checkedInAt', 'calledAt', 'urgent', 'ticket', 'room', 'createdAt', 'simulated'];
+const REDACTED_FIELDS = ['id', 'kind', 'serviceId', 'date', 'time', 'status', 'createdAt', 'simulated'];
 const redact = (a) => { const o = {}; REDACTED_FIELDS.forEach((k) => { if (a[k] !== undefined) o[k] = a[k]; }); return o; };
 const publicClinicians = () => AS.state.clinicians.map(({ id, name, title, services, room }) => ({ id, name, title, services, room }));
 const publicUser = (u) => { const { passwordHash, ...rest } = u; return rest; };
@@ -14,7 +13,7 @@ const publicAccounts = () => AS.state.accounts.map(({ id, email, name, role, cli
 function base() {
   const s = AS.state;
   return {
-    v: s.v, services: s.services, clinicians: publicClinicians(), taken: s.taken, tickets: s.tickets, seeded: s.seeded,
+    v: s.v, services: s.services, clinicians: publicClinicians(), taken: s.taken, seeded: s.seeded,
     session: null, users: {}, people: [], appts: [], waitlist: [], callbacks: [], messages: [], accounts: [],
     blocks: s.blocks.map(({ id, clinicianId, date, start, end }) => ({ id, clinicianId, date, start, end })),
     sim: { slotTaken: false },
@@ -34,9 +33,6 @@ function snapshot(ctx) {
       out.waitlist = s.waitlist.filter((w) => w.phone === phone);
       break;
     }
-    case 'chp':
-      out.appts = s.appts.map((a) => (a.bookedByAccount === ctx.accountId ? a : redact(a)));
-      break;
     case 'receptionist':
       out.appts = s.appts;
       out.callbacks = s.callbacks;
@@ -61,13 +57,18 @@ function snapshot(ctx) {
 /** Numbers for the public home page: counts only. */
 function publicStats() {
   const today = AS.todayISO();
-  const visits = AS.state.appts.filter((a) => a.date === today);
-  const waits = visits.filter((a) => a.checkedInAt && a.calledAt).map((a) => (a.calledAt - a.checkedInAt) / 60000);
+  const booked = AS.state.appts.filter((a) => a.date === today && a.kind === 'booked' && a.status !== 'cancelled').length;
+  const freeToday = AS.state.services.filter((s) => AS.runsOn(s, today))
+    .reduce((n, s) => n + AS.slotsFor(s, today).filter((x) => x.state === 'free').length, 0);
+  let next = null;
+  AS.state.services.forEach((s) => {
+    const f = AS.nextFree(s, today, null, 1)[0];
+    if (f && (!next || AS.slotDate(f.date, f.time) < AS.slotDate(next.date, next.time))) next = f;
+  });
   return {
-    waiting: AS.waiting().length,
-    withClinician: AS.withClinician().length,
-    bookedToday: visits.filter((a) => a.kind === 'booked' && a.status !== 'cancelled').length,
-    avgWait: waits.length ? Math.round(waits.reduce((x, y) => x + y, 0) / waits.length) : null,
+    bookedToday: booked,
+    freeToday,
+    nextFree: next ? AS.fmtWhen(next.date, next.time, 'en') : null,
     services: AS.state.services.length,
     clinicName: AS.CLINIC.name,
     updatedAt: Date.now(),

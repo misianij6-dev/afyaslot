@@ -1,4 +1,4 @@
-/* AfyaSlot — staff views: front-desk dashboard (S12), clinic settings and reports, waiting-room display. */
+/* AfyaSlot — staff views: the day's appointments (S12), booking and rescheduling for a patient, clinic settings. */
 (function () {
   'use strict';
   const AS = window.AS;
@@ -6,10 +6,8 @@
   const S = (AS.screens = AS.screens || {});
 
   const svcName = (id) => AS.tx((AS.service(id) || {}).name, 'en');
-  const minsAgo = (ms) => Math.max(0, Math.round((Date.now() - ms) / 60000));
-  const fmtT = (t) => AS.fmtTime(t, 'en');
+    const fmtT = (t) => AS.fmtTime(t, 'en');
   let query = '';
-  let seen = null; // ids already in the waiting column, for the "new arrival" flash
 
   /** Page title, clinic and clock. Navigation, the user and sign-out live in the sidebar (frame.js). */
   function staffHeader(title, extra) {
@@ -24,110 +22,156 @@
 
   AS.staffHeader = staffHeader;
 
+  const LABEL = { booked: 'Booked', completed: 'Attended', 'no-show': 'Missed', cancelled: 'Cancelled', pending: 'Not synced' };
+  AS.staffStatus = (a) => LABEL[a.status] || a.status;
+  const FILTERS = [
+    ['all', 'All', (a) => a.status !== 'cancelled'],
+    ['booked', 'Still to come', (a) => a.status === 'booked'],
+    ['completed', 'Attended', (a) => a.status === 'completed'],
+    ['no-show', 'Missed', (a) => a.status === 'no-show'],
+    ['cancelled', 'Cancelled', (a) => a.status === 'cancelled'],
+  ];
+  let day = null;
+  let filter = 'all';
+  let svcFilter = 'all';
+  const busy = new Set();
+
   const matches = (a) => {
     if (!query) return true;
     const q = query.toLowerCase().replace(/\s/g, '');
     return (a.personName || '').toLowerCase().replace(/\s/g, '').includes(q) ||
-      (a.phone || '').includes(q) || (a.ref || '').toLowerCase().includes(q) || (a.ticket || '') === q;
+      (a.phone || '').includes(q) || (a.ref || '').toLowerCase().includes(q);
   };
 
-  function badges(a) {
+  /** How the appointment was made, in a few words. */
+  function how(a) {
+    if (a.channel === 'ussd') return ['phone', 'USSD'];
+    if (a.bookedBy === 'chp') return ['users', 'Community health promoter'];
+    if (a.bookedBy === 'reception') return ['monitor', 'Front desk'];
+    return ['globe', 'Online'];
+  }
+  AS.howBooked = how;
+
+  function deskDays() {
     const out = [];
-    if (a.urgent) out.push(h('span', { class: 'tag tag-urgent' }, I('alert'), 'Urgent'));
-    out.push(h('span', { class: 'tag' }, a.kind === 'walkin' ? [I('walk'), 'Walk-in'] : [I('calendar'), 'Booked']));
-    if (a.bookedBy === 'chp') out.push(h('span', { class: 'tag' }, I('users'), 'Booked by CHP'));
-    if (a.channel === 'ussd') out.push(h('span', { class: 'tag' }, I('phone'), 'Booked by USSD'));
-    if (a.bookedBy === 'reception' && a.kind === 'booked') out.push(h('span', { class: 'tag' }, I('monitor'), 'Assisted'));
-    if (a.kind === 'booked' && (a.needsMove || AS.isAffected(a))) out.push(h('span', { class: 'tag tag-late' }, I('alert'), a.needsMove ? 'Asked to choose a new time' : 'Needs a new time: clinician unavailable'));
-    if (a.lateBy) out.push(h('span', { class: 'tag tag-late' }, I('clock'), `Running ${a.lateBy} min late`));
-    return h('div', { class: 'tags' }, out);
+    for (let i = 0; out.length < 7 && i < 10; i++) {
+      const d = AS.addDays(AS.todayISO(), i);
+      if (AS.fromISO(d).getDay() !== 0) out.push(d); // closed on Sundays
+    }
+    return out;
   }
 
-  async function checkIn(a) {
-    try { const x = await AS.act('checkIn', { id: a.id }); AS.toast(`Checked in ${x.personName}. Ticket ${x.ticket}.`, { icon: 'check' }); } catch (e) { AS.fail(e); }
+  async function run(a, name, done) {
+    busy.add(a.id); AS.render();
+    try { await AS.act(name, { id: a.id }); done(); } catch (e) { AS.fail(e); }
+    busy.delete(a.id); AS.render();
   }
-  async function callNext(id) {
-    try {
-      const x = await AS.act('callIn', id ? { id } : {});
-      AS.toast(x && x.ticket ? `Ticket ${x.ticket} to Room ${x.room}.` : 'Nobody is waiting.');
-    } catch (e) { AS.fail(e); }
-  }
+  AS.markAttended = (a) => run(a, 'complete', () => AS.toast(`${a.personName} marked attended.`, { icon: 'check' }));
+  AS.markMissed = (a) => run(a, 'noShow', () => AS.toast(`${a.personName} marked missed.`, {
+    duration: 8000, action: { label: 'They came', fn: async () => { try { await AS.act('complete', { id: a.id }); AS.toast(`${a.personName} marked attended.`, { icon: 'check' }); } catch (e) { AS.fail(e); } } },
+  }));
+  AS.staffCancel = async (a) => {
+    const ok = await AS.confirm({
+      title: `Cancel ${a.personName}'s appointment on ${AS.fmtWhen(a.date, a.time, 'en')}?`,
+      body: 'The time becomes free for someone else. You can undo this straight away.',
+      ok: 'Cancel appointment', cancel: 'Keep it', danger: true,
+    });
+    if (!ok) return;
+    run(a, 'cancel', () => AS.toast(`${a.personName}'s appointment is cancelled.`, {
+      duration: 10000, countdown: true,
+      action: { label: 'Undo', fn: async () => { try { await AS.act('undoCancel', { id: a.id }); AS.toast('Restored.', { icon: 'check' }); } catch (e) { AS.fail(e); } } },
+    }));
+  };
 
-  function col(id, title, hint, list, card) {
-    return h('section', { class: 'desk-col', 'aria-labelledby': id },
-      h('div', { class: 'desk-col-head' },
-        h('h2', { id }, title, h('span', { class: 'count' }, String(list.length))),
-        h('p', { class: 'hint' }, hint)),
-      list.length ? h('ol', { class: 'desk-list' }, list.map(card)) : h('p', { class: 'desk-empty' }, 'Nobody here.'));
+  /** The buttons a staff member gets for one appointment. */
+  AS.staffActions = function (a, opts) {
+    const working = busy.has(a.id);
+    const today = AS.todayISO();
+    const out = [];
+    const btn = (cls, icon, label, fn, aria) => h('button', { class: 'btn btn-sm ' + cls, type: 'button', disabled: working, 'aria-label': aria ? `${label}: ${a.personName}` : null, onclick: fn },
+      working && icon === 'check' ? h('span', { class: 'spinner', 'aria-hidden': 'true' }) : I(icon), label);
+    if (a.status === 'booked' && a.date <= today) {
+      out.push(btn('btn-secondary', 'check', 'Attended', () => AS.markAttended(a), true));
+      if (AS.when(a).getTime() < Date.now()) out.push(btn('btn-ghost', 'x', 'Missed', () => AS.markMissed(a), true));
+    } else if (a.status === 'no-show') {
+      out.push(btn('btn-ghost', 'check', 'They came', () => AS.markAttended(a), true));
+    }
+    if (a.status === 'booked' && a.date >= today && !(opts && opts.noChange)) {
+      out.push(btn('btn-ghost', 'calendar', 'Reschedule', () => AS.rescheduleDialog(a), true));
+      out.push(btn('btn-ghost btn-danger-text', 'x', 'Cancel', () => AS.staffCancel(a), true));
+    }
+    return out.length ? out : h('span', { class: 'hint' }, a.status === 'cancelled' ? 'Cancelled' : 'Closed');
+  };
+
+  function row(a) {
+    const [hi, hl] = how(a);
+    const moveTag = a.status === 'booked' && (a.needsMove || AS.isAffected(a))
+      ? h('span', { class: 'tag tag-late' }, I('alert'), a.needsMove ? 'Asked to choose a new time' : 'Needs a new time') : null;
+    return h('tr', null,
+      h('td', { class: 'ph-c-when' }, h('span', { class: 'ph-when' }, fmtT(a.time))),
+      h('th', { scope: 'row', class: 'ph-c-name' }, h('span', { class: 'ph-name' }, a.personName),
+        a.phone ? h('span', { class: 'ph-sub' }, AS.fmtPhone(a.phone)) : h('span', { class: 'ph-sub' }, 'No phone'), moveTag),
+      h('td', { class: 'ph-c-svc' }, svcName(a.serviceId), h('span', { class: 'ph-sub' }, I(hi), ' ', hl)),
+      h('td', { class: 'ph-c-ref' }, h('span', { class: 'ref' }, a.ref)),
+      h('td', { class: 'ph-c-status' }, h('span', { class: 'pill pill-' + a.status }, AS.staffStatus(a))),
+      h('td', { class: 'ph-actions' }, AS.staffActions(a)));
   }
 
   S.desk = () => {
     AS.every(30000, AS.render);
-    const arriving = AS.arriving().filter(matches);
-    const waiting = AS.waiting();
-    const withC = AS.withClinician().filter(matches);
-    const prevSeen = seen;
-    seen = new Set(waiting.map((a) => a.id));
+    const days = deskDays();
+    if (!day || !days.includes(day)) day = days[0];
+    const today = AS.todayISO();
+    const all = AS.apptsOn(day).filter((a) => a.personName && (svcFilter === 'all' || a.serviceId === svcFilter));
+    const counts = Object.fromEntries(FILTERS.map(([k, , f]) => [k, all.filter(f).length]));
+    const test = FILTERS.find(([k]) => k === filter)[2];
+    const list = all.filter(test).filter(matches);
+    const open = day === today ? all.filter((a) => a.status === 'booked' && AS.when(a).getTime() < Date.now() - 30 * 60000).length : 0;
+
+    const strip = h('div', { class: 'clin-days', role: 'group', 'aria-label': 'Day' }, days.map((d) => {
+      const n = AS.apptsOn(d).filter((a) => a.personName && a.status !== 'cancelled').length;
+      return h('button', {
+        type: 'button', class: 'day', 'aria-pressed': String(d === day), 'data-fk': 'dday-' + d,
+        onclick: () => { day = d; AS.render(); },
+      },
+      h('span', { class: 'day-name' }, d === today ? 'Today' : AS.dayShort(AS.fromISO(d).getDay(), 'en')),
+      h('span', { class: 'day-num' }, AS.fmtDate(d, 'en').split(' ').slice(1).join(' ')),
+      h('span', { class: 'day-free' }, `${n} booked`));
+    }));
 
     const search = h('input', {
-      id: 'desk-search', class: 'input desk-search', type: 'search', value: query, 'data-fk': 'desk-search',
-      placeholder: 'Name, phone, reference or ticket', autocomplete: 'off', 'aria-describedby': 'search-hint',
+      id: 'desk-search', class: 'input', type: 'search', value: query, 'data-fk': 'desk-search',
+      placeholder: 'Name, phone or reference', autocomplete: 'off',
       oninput: (e) => { query = e.target.value; AS.render(); },
-      onkeydown: (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          const first = AS.arriving().filter(matches)[0];
-          if (first) { checkIn(first); query = ''; AS.render(); }
-          else AS.toast('No arriving patient matches. Press W to add a walk-in.');
-        }
-        if (e.key === 'Escape') { query = ''; AS.render(); }
-      },
+      onkeydown: (e) => { if (e.key === 'Escape') { query = ''; AS.render(); } },
     });
+    const svcSel = h('select', { id: 'desk-svc', class: 'input', 'data-fk': 'desk-svc', onchange: (e) => { svcFilter = e.target.value; AS.render(); } },
+      h('option', { value: 'all', selected: svcFilter === 'all' }, 'All services'),
+      AS.services().map((sv) => h('option', { value: sv.id, selected: svcFilter === sv.id }, svcName(sv.id))));
 
-    const arrivingCard = (a) => {
-      const late = AS.when(a).getTime() < Date.now() - 30 * 60000;
-      return h('li', { class: 'desk-card' },
-        h('div', { class: 'desk-card-top' }, h('span', { class: 'desk-time' }, fmtT(a.time)), h('span', { class: 'desk-ref' }, a.ref)),
-        h('p', { class: 'desk-name' }, a.personName),
-        h('p', { class: 'desk-svc' }, svcName(a.serviceId)),
-        badges(a),
-        h('div', { class: 'desk-actions' },
-          h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => checkIn(a), 'data-fk': 'ci-' + a.id }, I('check'), 'Check in'),
-          late ? h('button', { class: 'btn btn-ghost btn-sm btn-quiet', type: 'button', onclick: async () => { try { await AS.act('noShow', { id: a.id }); AS.toast(`${a.personName} marked as missed.`); } catch (e) { AS.fail(e); } } }, 'Mark missed') : null));
-    };
-    const waitingCard = (a, i) => h('li', { class: 'desk-card' + (prevSeen && !prevSeen.has(a.id) ? ' flash' : '') + (matches(a) ? '' : ' is-dim') },
-      h('div', { class: 'desk-card-top' },
-        h('span', { class: 'desk-pos', 'aria-label': `Position ${i + 1}` }, String(i + 1)),
-        h('span', { class: 'desk-ticket' }, I('ticket'), a.ticket)),
-      h('p', { class: 'desk-name' }, a.personName),
-      h('p', { class: 'desk-svc' }, `${svcName(a.serviceId)}${a.kind === 'booked' ? ', booked ' + fmtT(a.time) : ''}`),
-      h('p', { class: 'desk-wait' }, I('hourglass'), `Waiting ${minsAgo(a.checkedInAt)} min`),
-      badges(a),
-      h('div', { class: 'desk-actions' },
-        h('button', { class: 'btn btn-secondary btn-sm', type: 'button', 'data-fk': 'call-' + a.id, onclick: () => callNext(a.id) }, I('door'), 'Call in')));
-    const withCard = (a) => h('li', { class: 'desk-card' },
-      h('div', { class: 'desk-card-top' }, h('span', { class: 'desk-room' }, `Room ${a.room}`), h('span', { class: 'desk-ticket' }, I('ticket'), a.ticket)),
-      h('p', { class: 'desk-name' }, a.personName),
-      h('p', { class: 'desk-svc' }, svcName(a.serviceId)),
-      h('p', { class: 'desk-wait' }, I('clock'), `In for ${minsAgo(a.calledAt)} min`),
-      h('div', { class: 'desk-actions' },
-        h('button', { class: 'btn btn-ghost btn-sm', type: 'button', 'data-fk': 'done-' + a.id, onclick: () => AS.act('complete', { id: a.id }).catch(AS.fail) }, I('check'), 'Finished')));
+    const empty = query ? 'No appointments match.' : filter === 'all' ? `Nothing booked ${day === today ? 'today' : 'on ' + AS.fmtDate(day, 'en')} yet.` : 'None.';
 
     return h('div', { class: 'staff' },
-      staffHeader('Front desk'),
+      staffHeader('Appointments'),
       h('div', { class: 'desk-tools' },
-        h('div', { class: 'desk-search-wrap' },
-          h('label', { class: 'vh', for: 'desk-search' }, 'Find a patient'),
-          I('search'), search),
-        h('button', { class: 'btn btn-primary', type: 'button', onclick: walkinDialog }, I('walk'), 'Add walk-in', h('kbd', null, 'W')),
-        h('button', { class: 'btn btn-secondary', type: 'button', onclick: assistedDialog }, I('calplus'), 'Book for a patient', h('kbd', null, 'B')),
-        h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => callNext() }, I('door'), 'Call next', h('kbd', null, 'N'))),
-      h('p', { class: 'hint desk-keys', id: 'search-hint' }, I('keyboard'),
-        'Shortcuts: / to search, Enter to check in the first match, W walk-in, B book, N call next. Urgent patients go first, then booked patients by their time and walk-ins by arrival.'),
-      h('div', { class: 'desk-cols' },
-        col('c-arr', 'Arriving soon', 'Booked for today, not here yet', arriving, arrivingCard),
-        col('c-wait', 'Waiting', 'Checked in, in queue order', waiting, waitingCard),
-        col('c-with', 'With clinician', `${AS.CLINIC.rooms} rooms`, withC, withCard)));
+        strip,
+        h('button', { class: 'btn btn-primary desk-book', type: 'button', onclick: assistedDialog }, I('calplus'), 'Book for a patient', h('kbd', null, 'B'))),
+      open ? h('p', { class: 'notice notice-warn desk-open', role: 'status' }, I('alert'),
+        h('span', null, `${open} ${open === 1 ? 'appointment' : 'appointments'} from earlier today ${open === 1 ? 'is' : 'are'} still open. Mark each one attended or missed.`)) : null,
+      h('div', { class: 'card ph-card' },
+        h('div', { class: 'segmented ph-filter', role: 'group', 'aria-label': 'Show' }, FILTERS.map(([k, l]) => h('button', {
+          type: 'button', 'aria-pressed': String(filter === k), 'data-fk': 'df-' + k, onclick: () => { filter = k; AS.render(); },
+        }, l, h('span', { class: 'ph-count' }, String(counts[k]))))),
+        h('div', { class: 'ph-tools' },
+          h('div', { class: 'field' }, h('label', { class: 'label', for: 'desk-search' }, 'Find a patient'), search),
+          h('div', { class: 'field' }, h('label', { class: 'label', for: 'desk-svc' }, 'Service'), svcSel)),
+        list.length
+          ? h('div', { class: 'table-wrap' }, h('table', { class: 'table ph-table' },
+            h('caption', { class: 'vh' }, `Appointments ${day === today ? 'today' : 'on ' + AS.fmtDate(day, 'en')}`),
+            h('thead', null, h('tr', null, ['Time', 'Patient', 'Service', 'Reference', 'Status', 'Actions'].map((x) => h('th', { scope: 'col' }, x)))),
+            h('tbody', null, list.map(row))))
+          : h('div', { class: 'empty' }, I('calendar'), h('p', null, empty))),
+      h('p', { class: 'hint desk-keys' }, I('keyboard'), 'Shortcuts: / to search, B to book for a patient. Earlier days are under Past appointments.'));
   };
 
   // keyboard shortcuts for the desk (heuristic 7: flexibility for expert users)
@@ -138,50 +182,15 @@
     if (typing) return;
     const k = e.key.toLowerCase();
     if (k === '/') { e.preventDefault(); document.getElementById('desk-search').focus(); }
-    else if (k === 'w') { e.preventDefault(); walkinDialog(); }
     else if (k === 'b') { e.preventDefault(); assistedDialog(); }
-    else if (k === 'n') { e.preventDefault(); callNext(); }
   });
 
   const svcOptions = (sel) => AS.services().map((s) => h('option', { value: s.id, selected: s.id === sel }, svcName(s.id)));
   function err(el, text) { el.className = 'field-msg' + (text ? ' err' : ''); el.replaceChildren(...(text ? [I('alert'), h('span', null, text)] : [])); }
 
-  function walkinDialog() {
-    const msg = h('p', { class: 'field-msg', id: 'wi-msg', 'aria-live': 'assertive' });
-    const phoneMsg = h('p', { class: 'field-msg', id: 'wi-phone-msg', 'aria-live': 'polite' });
-    const form = h('form', {
-      class: 'stack', novalidate: true,
-      onsubmit: async (e) => {
-        e.preventDefault();
-        const fd = new FormData(form);
-        const name = String(fd.get('name') || '').trim();
-        if (name.length < 2) { err(msg, 'Enter the patient\'s name.'); form.elements.name.focus(); return; }
-        let phone = null;
-        if (String(fd.get('phone')).trim()) {
-          const r = AS.checkPhone(fd.get('phone'));
-          if (!r.ok) { err(phoneMsg, r.err); form.elements.phone.focus(); return; }
-          phone = r.phone;
-        }
-        let a;
-        try { a = await AS.act('addWalkin', { name, phone, yob: fd.get('yob'), serviceId: fd.get('service'), urgent: fd.get('urgent') === 'on' }); } catch (ex) { err(msg, ex.message); return; }
-        m.close();
-        AS.toast(`${a.personName} added. Ticket ${a.ticket}, position ${AS.position(AS.appt(a.id) || a)}.`, { icon: 'check' });
-      },
-    },
-    h('div', { class: 'field' }, h('label', { class: 'label', for: 'wi-name' }, 'Name'), h('input', { id: 'wi-name', name: 'name', class: 'input', autocomplete: 'off', 'aria-describedby': 'wi-msg' }), msg),
-    h('div', { class: 'grid-2' },
-      h('div', { class: 'field' }, h('label', { class: 'label', for: 'wi-phone' }, 'Phone number (optional)'), h('input', { id: 'wi-phone', name: 'phone', class: 'input', type: 'tel', inputmode: 'tel', 'aria-describedby': 'wi-phone-msg' }), phoneMsg),
-      h('div', { class: 'field' }, h('label', { class: 'label', for: 'wi-yob' }, 'Year of birth (optional)'), h('input', { id: 'wi-yob', name: 'yob', class: 'input', inputmode: 'numeric', maxlength: 4 }))),
-    h('div', { class: 'field' }, h('label', { class: 'label', for: 'wi-svc' }, 'Service'), h('select', { id: 'wi-svc', name: 'service', class: 'input' }, svcOptions('gop'))),
-    h('div', { class: 'check-row' }, h('input', { type: 'checkbox', id: 'wi-urgent', name: 'urgent' }), h('label', { for: 'wi-urgent' }, h('strong', null, 'Urgent: see first'), h('span', { class: 'hint' }, 'Use only after triage. Urgent patients go to the top of the queue.'))),
-    h('button', { class: 'btn btn-primary', type: 'submit' }, I('plus'), 'Add to queue and check in'));
-    const m = AS.modal('Add a walk-in patient', form);
-  }
-
   /** Assisted booking for patients without a phone or who cannot read (FR-16, AR-06, ER-07). */
   AS.assistedDialog = assistedDialog;
   function assistedDialog() {
-    const isChp = AS.session.role === 'chp';
     let svcId = 'gop';
     const dateSel = h('select', { id: 'ab-date', name: 'date', class: 'input' });
     const timeSel = h('select', { id: 'ab-time', name: 'time', class: 'input' });
@@ -231,13 +240,50 @@
       h('div', { class: 'field' }, h('label', { class: 'label', for: 'ab-time' }, 'Time'), timeSel)),
     h('div', { class: 'grid-2' },
       h('div', { class: 'field' }, h('p', { class: 'label' }, 'Booked by'),
-        h('p', { class: 'input input-static' }, `${AS.session.name}, ${isChp ? 'Community Health Promoter' : AS.session.roleLabel}`))),
+        h('p', { class: 'input input-static' }, `${AS.session.name}, ${AS.session.roleLabel}`))),
     h('div', { class: 'check-row' }, h('input', { type: 'checkbox', id: 'ab-consent', name: 'consent' }),
       h('label', { for: 'ab-consent' }, h('strong', null, 'The patient agreed to this appointment'), h('span', { class: 'hint' }, 'and to the clinic keeping it to plan their care (ER-01, ER-07).'))),
     h('button', { class: 'btn btn-primary', type: 'submit' }, I('check'), 'Book appointment'));
     const m = AS.modal('Book for a patient', form, { wide: true });
     fillDates();
   }
+
+  /** Move a patient's appointment to another free time (the patient asked at the desk or by phone). */
+  AS.rescheduleDialog = function (a) {
+    const svc = AS.service(a.serviceId);
+    const dateSel = h('select', { id: 'rs-date', name: 'date', class: 'input' });
+    const timeSel = h('select', { id: 'rs-time', name: 'time', class: 'input' });
+    const fillTimes = () => {
+      const slots = dateSel.value ? AS.slotsFor(svc, dateSel.value, a.id).filter((x) => x.state === 'free') : [];
+      timeSel.replaceChildren(...slots.map((x) => h('option', { value: x.time }, fmtT(x.time))));
+    };
+    const days = AS.daysFor(svc, 14, a.id).filter((d) => d.free > 0);
+    dateSel.replaceChildren(...days.map((d) => h('option', { value: d.date, selected: d.date === a.date }, `${AS.fmtDate(d.date, 'en')} (${d.free} free)`)));
+    dateSel.addEventListener('change', fillTimes);
+    fillTimes();
+    const msg = h('p', { class: 'field-msg', 'aria-live': 'assertive' });
+    const form = h('form', {
+      class: 'stack', novalidate: true,
+      onsubmit: async (e) => {
+        e.preventDefault();
+        if (!timeSel.value) { err(msg, 'Choose a day and time.'); return; }
+        try {
+          const x = await AS.act('reschedule', { id: a.id, date: dateSel.value, time: timeSel.value });
+          m.close();
+          AS.toast(`${a.personName} moved to ${AS.fmtWhen(x.date, x.time, 'en')}. The reference stays ${x.ref}.`, { icon: 'check', duration: 7000 });
+        } catch (ex) {
+          if (ex.code === 'taken') { err(msg, 'That time was just taken. Choose another.'); fillTimes(); } else err(msg, ex.message);
+        }
+      },
+    },
+    h('p', null, h('strong', null, a.personName), `, ${svcName(a.serviceId)}. Now ${AS.fmtWhen(a.date, a.time, 'en')}, ref ${a.ref}.`),
+    msg,
+    h('div', { class: 'grid-2' },
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'rs-date' }, 'New day'), dateSel),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'rs-time' }, 'New time'), timeSel)),
+    h('button', { class: 'btn btn-primary', type: 'submit' }, I('calendar'), 'Move appointment'));
+    const m = AS.modal('Reschedule', form);
+  };
 
   /* ---------- clinic settings and anonymised reports (FR-10, DR-04) ---------- */
   S.admin = () => {
@@ -256,7 +302,7 @@
           const res = Number(fd.get('reserve'));
           if (!days.length) return AS.toast('Choose at least one day.', { tone: 'error' });
           if (!(cap >= 1 && cap <= 20)) return AS.toast('Places per time must be between 1 and 20.', { tone: 'error' });
-          if (!(res >= 10 && res <= 80)) return AS.toast('Keep between 10% and 80% for walk-ins, so people without phones are never shut out (ER-03).', { tone: 'error' });
+          if (!(res >= 10 && res <= 80)) return AS.toast('Keep between 10% and 80% of places free for people who come without booking, so people without phones are never shut out (ER-03).', { tone: 'error' });
           try { await AS.act('updateService', { id: svc.id, days, slotMin: Number(fd.get('slotMin')), capacity: cap, reserve: res }); } catch (ex) { AS.fail(ex); return; }
           AS.toast(`${svcName(svc.id)} saved.`, { icon: 'check' });
           AS.render();
@@ -270,9 +316,9 @@
           h('select', { id: `sl-${svc.id}`, name: 'slotMin', class: 'input' }, [10, 15, 20, 30].map((n) => h('option', { value: n, selected: n === svc.slotMin }, `${n} min`)))),
         h('div', { class: 'field' }, h('label', { class: 'label', for: `cp-${svc.id}` }, 'Places per slot'),
           h('input', { id: `cp-${svc.id}`, name: 'capacity', class: 'input', type: 'number', min: 1, max: 20, value: svc.capacity })),
-        h('div', { class: 'field' }, h('label', { class: 'label', for: `rs-${svc.id}` }, 'Kept for walk-ins (%)'),
+        h('div', { class: 'field' }, h('label', { class: 'label', for: `rs-${svc.id}` }, 'Kept free (%)'),
           h('input', { id: `rs-${svc.id}`, name: 'reserve', class: 'input', type: 'number', min: 10, max: 80, value: svc.reserve }))),
-      h('p', { class: 'hint' }, `Hours 8:00 a.m. to 1:00 p.m. and 2:00 p.m. to 5:00 p.m. Each day: ${times.length} slots, ${total} places, ${reserved} kept for walk-ins.`),
+      h('p', { class: 'hint' }, `Hours 8:00 a.m. to 1:00 p.m. and 2:00 p.m. to 5:00 p.m. Each day: ${times.length} slots, ${total} places, ${reserved} kept free for people who come without booking.`),
       h('button', { class: 'btn btn-secondary btn-sm', type: 'submit' }, 'Save ' + svcName(svc.id)));
       return form;
     });
@@ -287,9 +333,7 @@
             if (await AS.confirm({ title: 'Restore the default services?', ok: 'Restore', cancel: 'Keep changes' })) { try { await AS.act('restoreServices'); AS.render(); } catch (e) { AS.fail(e); } }
           } }, I('refresh'), 'Restore defaults')),
         h('section', { class: 'card stack', 'aria-labelledby': 'cb-h' },
-          h('div', { class: 'rp-card-head' },
-            h('h2', { class: 'h2', id: 'cb-h' }, 'Call-back requests'),
-            h('a', { class: 'btn btn-secondary btn-sm', href: '#/reports' }, I('chart'), 'Open the dashboard')),
+          h('h2', { class: 'h2', id: 'cb-h' }, 'Call-back requests'),
           AS.state.callbacks.length
             ? h('ul', { class: 'plain-list' }, AS.state.callbacks.slice().reverse().map((c) => h('li', null,
               h('strong', null, `${c.name || 'No name'}, ${AS.fmtPhone(c.phone)}`), h('span', { class: 'hint' }, ` ${AS.t(c.topic, null, 'en')}, ${AS.t(c.when, null, 'en').toLowerCase()}, requested ${AS.fmtClock(new Date(c.at))}`))))
@@ -303,7 +347,7 @@
               h('thead', null, h('tr', null, ['Name', 'Email', 'Role'].map((c) => h('th', { scope: 'col' }, c)))),
               h('tbody', null, (AS.state.accounts || []).map((a) => h('tr', null,
                 h('th', { scope: 'row' }, a.name), h('td', null, a.email),
-                h('td', null, ROLE_LABELS[a.role] || a.role, a.clinicianId ? ` (Room ${(AS.clinician(a.clinicianId) || {}).room})` : '')))))),
+                h('td', null, ROLE_LABELS[a.role] || a.role)))))),
           h('ul', { class: 'plain-list role-key' }, Object.keys(ROLE_ACCESS).map((r) => h('li', null, h('strong', null, ROLE_LABELS[r]), h('span', { class: 'hint' }, ` ${ROLE_ACCESS[r]}`))))),
         h('section', { class: 'card stack', 'aria-labelledby': 'msg-h' },
           h('h2', { class: 'h2', id: 'msg-h' }, 'Messages from the website'),
@@ -314,36 +358,12 @@
             : h('p', { class: 'hint' }, 'No messages yet. They arrive from the contact form on the home page.'))));
   };
 
-  const ROLE_LABELS = { patient: 'Patient', receptionist: 'Receptionist', clinician: 'Clinician', chp: 'Community Health Promoter', admin: 'Clinic administrator' };
+  const ROLE_LABELS = { patient: 'Patient', receptionist: 'Receptionist', clinician: 'Clinician', admin: 'Clinic administrator' };
   const ROLE_ACCESS = {
-    patient: 'books for themselves and family and follows the queue, on a smartphone or computer.',
-    receptionist: 'front desk, walk-ins, assisted booking, waiting-room display.',
-    clinician: 'their own schedule, next patient, blocked time.',
-    chp: 'books for community members with consent, sees only their own bookings.',
-    admin: 'everything above, plus settings, reports, accounts and testing tools.',
+    patient: 'books, reschedules and cancels for themselves and family, on a smartphone or computer (or by USSD).',
+    receptionist: "the day's appointments, booking and rescheduling for patients, marking attended or missed, past appointments.",
+    clinician: 'their own appointments by day, blocked time, marking attended or missed.',
+    admin: 'everything above, plus settings, accounts and testing tools.',
   };
 
-  /* ---------- waiting-room TV display: ticket numbers only, never names (9.7) ---------- */
-  S.display = () => {
-    AS.every(10000, AS.render);
-    const withC = AS.withClinician();
-    const next = AS.waiting().slice(0, 6);
-    return h('div', { class: 'tv' },
-      h('header', { class: 'tv-head' },
-        h('span', { class: 'tv-brand' }, h('img', { src: AS.asset('/assets/brand/afyaslot-icon.svg'), alt: '', width: 48, height: 48 }), AS.CLINIC.name),
-        h('span', { class: 'tv-clock' }, AS.fmtClock(new Date()))),
-      h('main', { class: 'tv-main' },
-        h('section', { class: 'tv-now', 'aria-labelledby': 'tv-now-h' },
-          h('h1', { id: 'tv-now-h' }, 'Now being seen', h('span', { lang: 'sw' }, 'Wanaohudumiwa sasa')),
-          withC.length ? h('ul', { class: 'tv-tiles' }, withC.map((a) => h('li', { class: 'tv-tile' },
-            h('span', { class: 'tv-ticket' }, a.ticket), h('span', { class: 'tv-room' }, I('door'), `Room ${a.room}`, h('span', { lang: 'sw' }, ` / Chumba ${a.room}`)))))
-            : h('p', { class: 'tv-empty' }, 'Rooms are free.')),
-        h('section', { class: 'tv-next', 'aria-labelledby': 'tv-next-h' },
-          h('h2', { id: 'tv-next-h' }, 'Next', h('span', { lang: 'sw' }, 'Wanaofuata')),
-          next.length ? h('ol', { class: 'tv-queue' }, next.map((a) => h('li', null, a.ticket))) : h('p', { class: 'tv-empty' }, 'Nobody waiting.'))),
-      h('footer', { class: 'tv-foot' },
-        h('p', null, 'Listen and look for your ticket number. Names are never shown on this screen.'),
-        h('p', { lang: 'sw' }, 'Sikiliza na uangalie nambari ya tiketi yako. Majina hayaonyeshwi kwenye skrini hii.'),
-        h('p', { class: 'tv-em' }, I('alert'), 'Emergency? Tell the front desk now. / Dharura? Mwambie mhudumu wa mapokezi sasa.')));
-  };
 })();

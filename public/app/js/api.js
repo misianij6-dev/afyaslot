@@ -110,12 +110,6 @@
     location.href = '/';
   };
 
-  /** Open another part of the app in a new tab that keeps this tab's sign-in (e.g. the waiting-room TV). */
-  AS.openTab = function (route) {
-    const w = window.open('/app/#/' + route, '_blank'); // sessionStorage is copied to tabs opened this way
-    if (w) w.focus();
-  };
-
   /* ---------- offline booking outbox (DR-05, 9.4 "No connection" microcopy) ---------- */
   const OUTBOX = 'afyaslot.outbox'; // shared by this device's tabs; each entry remembers whose it is
   const readOutbox = () => { try { return JSON.parse(localStorage.getItem(OUTBOX) || '[]'); } catch (e) { return []; } };

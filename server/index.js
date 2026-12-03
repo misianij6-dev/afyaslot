@@ -47,7 +47,7 @@ app.use(helmet({
 app.use(compression({ filter: (req, res) => req.path !== '/api/events' && compression.filter(req, res) }));
 app.use(express.json({ limit: '50kb' }));
 auth.init(SECRET);
-app.use((req, res, next) => { AS.seedToday(); next(); }); // refill the demo queue once a day
+app.use((req, res, next) => { AS.seedToday(); next(); }); // refill today's demo appointments once a day
 
 // Cross-site request guard: browsers can't add this header to cross-origin requests without CORS, which we never allow.
 app.use('/api', (req, res, next) => {
@@ -184,7 +184,6 @@ app.post('/api/contact', async (req, res) => {
 
 /* ---------- design alternative B: USSD and SMS (Africa's Talking) ---------- */
 const channels = require('./channels')(app, { AS, db, limited: auth.limited });
-require('./research')(app, { AS, db, auth, views });
 app.get('/api/channels', auth.requireAuth, (req, res) => {
   if (req.ctx.role !== 'admin') return res.status(403).json({ error: { code: 'forbidden', message: 'Administrators only.' } });
   res.set('Cache-Control', 'no-store');

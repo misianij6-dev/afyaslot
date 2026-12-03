@@ -76,7 +76,7 @@ function requireAuth(req, res, next) {
 }
 
 function me(ctx) {
-  const homes = { patient: 'home', receptionist: 'desk', clinician: 'clinician', chp: 'chp', admin: 'reports' };
+  const homes = { patient: 'home', receptionist: 'desk', clinician: 'clinician', admin: 'desk' };
   return {
     role: ctx.role, roleLabel: ROLES[ctx.role].label, name: ctx.name, phone: ctx.phone || null, email: ctx.email || null,
     accountId: ctx.accountId || null, clinicianId: ctx.clinicianId || null, home: homes[ctx.role], services: servicesFor(ctx.role),

@@ -13,14 +13,12 @@ const need = (cond, msg, code) => { if (!cond) bad(msg, code); };
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const HHMM = /^\d{2}:\d{2}$/;
 const str = (v, max = 200) => String(v == null ? '' : v).trim().slice(0, max);
-const STAFF_DESK = ['receptionist', 'admin'];
 
 function svcOf(id) { const s = AS.service(id); need(s, 'Choose a service.'); return s; }
 function apptOf(id) { const a = AS.appt(id); if (!a) throw new ActionError(404, 'not_found', 'That appointment no longer exists.'); return a; }
 function ownAppt(ctx, id) {
   const a = apptOf(id);
   if (ctx.role === 'patient' && a.ownerPhone !== ctx.phone) deny();
-  if (ctx.role === 'chp' && a.bookedByAccount !== ctx.accountId) deny();
   return a;
 }
 const CLOSED = ['cancelled', 'completed'];
@@ -50,7 +48,7 @@ function staffClinician(ctx, clinicianId) {
 const A = {
   /* ---------- patients ---------- */
   checkSlot: {
-    roles: ['patient', 'chp', 'receptionist', 'admin'],
+    roles: ['patient', 'receptionist', 'admin'],
     run(ctx, a) {
       slotArgs(a);
       const svc = svcOf(a.serviceId);
@@ -89,10 +87,10 @@ const A = {
     },
   },
   cancel: {
-    roles: ['patient', 'chp', 'receptionist', 'admin', 'clinician'],
+    roles: ['patient', 'receptionist', 'admin', 'clinician'],
     run(ctx, a) {
       const appt = ownAppt(ctx, a.id);
-      if (ctx.role === 'patient' || ctx.role === 'chp') need(AS.canChange(appt), 'Changes close 2 hours before. Call the clinic instead.', 'closed');
+      if (ctx.role === 'patient') need(AS.canChange(appt), 'Changes close 2 hours before. Call the clinic instead.', 'closed');
       clinicianScope(ctx, appt);
       need(!CLOSED.includes(appt.status), 'This appointment is already closed.', 'closed');
       AS.cancel(appt.id, ctx.role === 'patient' ? 'self' : ctx.role);
@@ -100,12 +98,8 @@ const A = {
     },
   },
   undoCancel: {
-    roles: ['patient', 'chp', 'receptionist', 'admin', 'clinician'],
+    roles: ['patient', 'receptionist', 'admin', 'clinician'],
     run(ctx, a) { const appt = ownAppt(ctx, a.id); clinicianScope(ctx, appt); AS.undoCancel(appt.id); return { id: appt.id }; },
-  },
-  markLate: {
-    roles: ['patient'],
-    run(ctx, a) { const appt = ownAppt(ctx, a.id); AS.markLate(appt.id, 15); return { id: appt.id }; },
   },
   joinWaitlist: {
     roles: ['patient'],
@@ -146,47 +140,29 @@ const A = {
     },
   },
 
-  /* ---------- front desk ---------- */
-  checkIn: { roles: STAFF_DESK, run(ctx, a) { const x = apptOf(a.id); need(['booked', 'reminded'].includes(x.status), 'This patient is already checked in.'); return AS.checkIn(x.id); } },
-  noShow: { roles: STAFF_DESK, run(ctx, a) { AS.noShow(apptOf(a.id).id); return { id: a.id }; } },
-  addWalkin: {
-    roles: STAFF_DESK,
-    run(ctx, a) {
-      const name = str(a.name, 80);
-      need(name.length >= 2, "Enter the patient's name.");
-      svcOf(a.serviceId);
-      return AS.addWalkin({ name, phone: a.phone ? phoneOf(a.phone) : null, yob: str(a.yob, 4), serviceId: a.serviceId, urgent: !!a.urgent });
-    },
-  },
-  callIn: {
-    roles: ['receptionist', 'admin', 'clinician'],
-    run(ctx, a) {
-      let room = a.room;
-      if (ctx.role === 'clinician') {
-        const c = AS.clinician(ctx.clinicianId);
-        room = c.room;
-        const x = a.id ? apptOf(a.id) : null;
-        if (x && !c.services.includes(x.serviceId)) deny('This patient is waiting for another service.');
-        if (AS.withClinician().some((v) => v.room === room)) bad('Finish with the patient in your room first.');
-      }
-      const x = AS.callIn(a.id || null, room);
-      return x || { none: true };
-    },
-  },
+  /* ---------- front desk and clinicians: close an appointment as attended or missed ---------- */
   complete: {
     roles: ['receptionist', 'admin', 'clinician'],
     run(ctx, a) {
       const x = apptOf(a.id);
-      need(!CLOSED.includes(x.status), 'This appointment is already closed.', 'closed');
-      // a patient being seen now belongs to the room; an older open appointment belongs to the service
-      if (ctx.role === 'clinician' && x.status === 'in-consultation') { if (x.room !== AS.clinician(ctx.clinicianId).room) deny('This patient is in another room.'); }
-      else clinicianScope(ctx, x);
+      clinicianScope(ctx, x);
+      need(AS.canClose(x), x.date > AS.todayISO() ? 'This appointment has not happened yet.' : 'This appointment is already closed.', 'closed');
       AS.complete(x.id);
       return { id: x.id };
     },
   },
+  noShow: {
+    roles: ['receptionist', 'admin', 'clinician'],
+    run(ctx, a) {
+      const x = apptOf(a.id);
+      clinicianScope(ctx, x);
+      need(x.status === 'booked' && x.date <= AS.todayISO(), x.date > AS.todayISO() ? 'This appointment has not happened yet.' : 'This appointment is already closed.', 'closed');
+      AS.noShow(x.id);
+      return { id: x.id };
+    },
+  },
   assistedBook: {
-    roles: ['receptionist', 'chp', 'admin'],
+    roles: ['receptionist', 'admin'],
     run(ctx, a) {
       slotArgs(a);
       const name = str(a.name, 80);
@@ -196,7 +172,7 @@ const A = {
       try {
         return AS.book({
           ownerPhone: null, phone: a.phone ? phoneOf(a.phone) : null, personName: name, serviceId: svc.id, date: a.date, time: a.time,
-          bookedBy: ctx.role === 'chp' ? 'chp' : 'reception', bookedByAccount: ctx.accountId, channel: 'desk', consent: true,
+          bookedBy: 'reception', bookedByAccount: ctx.accountId, channel: 'desk', consent: true,
           lang: a.lang === 'sw' ? 'sw' : 'en',
         });
       } catch (e) { if (e.code === 'taken') taken(); throw e; }
@@ -242,7 +218,7 @@ const A = {
       need(days.length, 'Choose at least one day.');
       need([10, 15, 20, 30].includes(Number(a.slotMin)), 'Choose a slot length.');
       need(a.capacity >= 1 && a.capacity <= 20, 'Places per slot must be between 1 and 20.');
-      need(a.reserve >= 10 && a.reserve <= 80, 'Keep between 10% and 80% for walk-ins, so people without phones are never shut out (ER-03).');
+      need(a.reserve >= 10 && a.reserve <= 80, 'Keep between 10% and 80% of places free for people who come without booking, so people without phones are never shut out (ER-03).');
       Object.assign(svc, { days, slotMin: Number(a.slotMin), capacity: Number(a.capacity), reserve: Number(a.reserve) });
       AS.save();
       return svc;

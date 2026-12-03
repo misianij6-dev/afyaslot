@@ -2,8 +2,7 @@
 CON AfyaSlot, Mwangaza Health Centre
 1. Book an appointment
 2. My appointments
-3. My place in the queue
-4. Kiswahili
+3. Kiswahili
 Emergency? Call 999.
 
 [session 1] "1"
@@ -49,8 +48,7 @@ CON Choose a time
 CON AfyaSlot, Mwangaza Health Centre
 1. Book an appointment
 2. My appointments
-3. My place in the queue
-4. Kiswahili
+3. Kiswahili
 9. Continue booking: See a doctor
 Emergency? Call 999.
 

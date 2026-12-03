@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS services (
   days         VARCHAR(20)  NOT NULL COMMENT 'comma-separated weekdays, 0 = Sunday',
   slot_min     TINYINT UNSIGNED NOT NULL,
   capacity     TINYINT UNSIGNED NOT NULL COMMENT 'places per slot',
-  reserve      TINYINT UNSIGNED NOT NULL COMMENT 'percent of daily places kept for walk-ins (ER-03)',
+  reserve      TINYINT UNSIGNED NOT NULL COMMENT 'percent of daily places kept free for people who come without booking (ER-03)',
   sha          ENUM('covered','partial','none') NOT NULL,
   sort_order   TINYINT UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -98,7 +98,7 @@ CREATE TABLE IF NOT EXISTS appointments (
   rem24              TINYINT(1)   NOT NULL DEFAULT 0,
   rem2               TINYINT(1)   NOT NULL DEFAULT 0,
   yob                VARCHAR(4)   NULL,
-  simulated          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'demo queue patient',
+  simulated          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'demo appointment',
   created_at         BIGINT       NOT NULL,
   INDEX idx_appt_day (appt_date, service_id, appt_time),
   INDEX idx_appt_owner (owner_phone),
@@ -156,13 +156,13 @@ CREATE TABLE IF NOT EXISTS contact_messages (
   at       BIGINT        NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Small clinic-wide values: ticket counter, demo seeding date, testing switches.
+-- Small clinic-wide values: demo seeding date, testing switches.
 CREATE TABLE IF NOT EXISTS clinic_settings (
   setting_key  VARCHAR(40) PRIMARY KEY,
   value_json   TEXT        NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Research and evaluation records (milestones 2, 3 and 5): one row per participant or evaluator.
+-- Research and evaluation records from the earlier research toolkit (kept, no longer edited in the app).
 CREATE TABLE IF NOT EXISTS research_records (
   id         VARCHAR(20) PRIMARY KEY,
   kind       VARCHAR(20) NOT NULL,

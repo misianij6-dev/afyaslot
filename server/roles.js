@@ -3,24 +3,19 @@
    but every page load and every action is checked again on the server. */
 
 const SERVICES = {
-  book: { route: 'home', label: 'Book and manage appointments', icon: 'calendar', blurb: 'Book for yourself or your family, follow the queue, reschedule or cancel.' },
-  desk: { route: 'desk', label: 'Front desk', icon: 'monitor', blurb: 'Check patients in, add walk-ins and keep one fair queue.' },
-  clinician: { route: 'clinician', label: 'Clinician schedule', icon: 'user', blurb: 'Your day, your next patient, and blocked time for emergencies.' },
-  chp: { route: 'chp', label: 'Community bookings', icon: 'users', blurb: 'Book for neighbours who cannot book themselves, with their consent.' },
-  display: { route: 'display', label: 'Waiting-room display', icon: 'ticket', blurb: 'Ticket numbers for the TV in the waiting room. Never names.' },
-  admin: { route: 'admin', label: 'Settings', icon: 'sliders', blurb: 'Services, opening days, slot lengths, walk-in reserve and accounts.' },
-  reports: { route: 'reports', label: 'Dashboard', icon: 'chart', blurb: 'Visits, waits, missed appointments and how patients came, with CSV and PDF export.' },
+  book: { route: 'home', label: 'Book and manage appointments', icon: 'calendar', blurb: 'Book for yourself or your family, reschedule or cancel.' },
+  desk: { route: 'desk', label: 'Appointments', icon: 'calendar', blurb: "The day's appointments: book for a patient, reschedule, cancel, and mark who attended." },
+  clinician: { route: 'clinician', label: 'Clinician schedule', icon: 'user', blurb: 'Your booked appointments by day, and blocked time for emergencies or leave.' },
+  history: { route: 'history', label: 'Past appointments', icon: 'clock', blurb: 'Appointments before today: close the ones still open as attended or missed.' },
+  admin: { route: 'admin', label: 'Settings', icon: 'sliders', blurb: 'Services, opening days, slot lengths, places kept free and accounts.' },
   testing: { route: 'facilitator', label: 'Testing tools', icon: 'sliders', blurb: 'Trigger error paths and reset demo data between test participants.' },
-  history: { route: 'history', label: 'Past appointments', icon: 'clock', blurb: 'Appointments before today: close the ones still open by marking them finished or cancelling them.' },
-  research: { route: 'research', label: 'Research', icon: 'users', blurb: 'Participants, interviews, task results, SUS and heuristic evaluation for milestones 2, 3 and 5.' },
 };
 
 const ROLES = {
   patient: { label: 'Patient', services: ['book'] },
-  receptionist: { label: 'Receptionist', services: ['desk', 'history', 'display'] },
-  clinician: { label: 'Clinician', services: ['clinician', 'history', 'display'] },
-  chp: { label: 'Community Health Promoter', services: ['chp'] },
-  admin: { label: 'Clinic administrator', services: ['reports', 'admin', 'desk', 'history', 'clinician', 'chp', 'display', 'testing', 'research'] },
+  receptionist: { label: 'Receptionist', services: ['desk', 'history'] },
+  clinician: { label: 'Clinician', services: ['clinician', 'history'] },
+  admin: { label: 'Clinic administrator', services: ['desk', 'clinician', 'history', 'admin', 'testing'] },
 };
 
 function servicesFor(role) {
