@@ -20,7 +20,7 @@ A BIT 2305 Human-Computer Interaction group project. The clinic (Mwangaza Health
 | Patient | Book for themselves and family, reschedule, cancel |
 | Receptionist | Appointments by day: book, reschedule or cancel for a patient, mark attended or missed; past appointments |
 | Clinician | Their own appointments by day, mark attended or missed, block time for emergencies or leave; past appointments |
-| Clinic administrator | Everything above, plus settings (services, days, slots, places kept free), staff accounts, website messages and testing tools |
+| Clinic administrator | Everything above, plus settings (services, days, slots, places kept free), Users and roles (register doctors, nurses, receptionists and administrators), website messages and testing tools |
 
 The server checks the role on every page and every change; each role only receives the data it needs (a patient never receives other patients' names or phone numbers).
 

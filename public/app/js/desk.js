@@ -337,7 +337,6 @@
             ? h('ul', { class: 'plain-list' }, AS.state.callbacks.slice().reverse().map((c) => h('li', null,
               h('strong', null, `${c.name || 'No name'}, ${AS.fmtPhone(c.phone)}`), h('span', { class: 'hint' }, ` ${AS.t(c.topic, null, 'en')}, ${AS.t(c.when, null, 'en').toLowerCase()}, requested ${AS.fmtClock(new Date(c.at))}`))))
             : h('p', { class: 'hint' }, 'No requests yet.'))),
-      usersCard(),
       h('div', { class: 'admin-grid' },
         h('section', { class: 'card stack', 'aria-labelledby': 'msg-h' },
           h('h2', { class: 'h2', id: 'msg-h' }, 'Messages from the website'),
@@ -430,18 +429,18 @@
     const count = (r) => accs.filter((a) => a.role === r).length;
     const detail = (a) => {
       const c = a.clinicianId ? AS.clinician(a.clinicianId) : null;
-      return c ? `${c.title} · Room ${c.room} · ${c.services.map(svcName).join(', ')}` : ROLE_ACCESS[a.role];
+      return c ? `${c.title} · Room ${c.room} · ${c.services.map(svcName).join(', ')}` : { receptionist: 'Front desk · every service', admin: 'All pages, settings and accounts' }[a.role] || '';
     };
     return h('section', { class: 'card stack users-card', 'aria-labelledby': 'acc-h' },
       h('div', { class: 'users-head' },
-        h('div', null, h('h2', { class: 'h2', id: 'acc-h' }, 'Users and roles'),
+        h('div', null, h('h2', { class: 'h2', id: 'acc-h' }, 'Staff accounts'),
           h('p', { class: 'hint' }, `${accs.length} staff: ${count('clinician')} ${count('clinician') === 1 ? 'clinician' : 'clinicians'}, ${count('receptionist')} at the front desk, ${count('admin')} ${count('admin') === 1 ? 'administrator' : 'administrators'}. Patients register themselves with their phone number.`)),
         h('button', { class: 'btn btn-primary', type: 'button', onclick: staffDialog }, I('plus'), 'Add staff member')),
       h('div', { class: 'table-wrap' },
         h('table', { class: 'table users-table' },
           h('thead', null, h('tr', null, ['Name', 'Sign-in email', 'Role', 'Works on', ''].map((c) => h('th', { scope: 'col' }, c)))),
           h('tbody', null, accs.map((a) => h('tr', null,
-            h('th', { scope: 'row' }, h('span', { class: 'ph-name' }, a.name), a.id === AS.session.accountId ? h('span', { class: 'tag' }, 'You') : null),
+            h('th', { scope: 'row' }, h('span', { class: 'ph-name' }, a.name), a.id === AS.session.accountId ? h('span', { class: 'tag tag-you' }, 'You') : null),
             h('td', null, h('span', { class: 'mono' }, a.email)),
             h('td', null, h('span', { class: 'role-pill role-' + a.role }, ROLE_LABELS[a.role] || a.role)),
             h('td', { class: 'hint' }, detail(a)),
@@ -450,6 +449,16 @@
               : h('span', { class: 'hint' }, a.id.startsWith('acc-s-') ? '' : 'Demo'))))))),
       h('p', { class: 'hint' }, 'Every page and every change is checked on the server against the person\'s role.'));
   }
+
+  /** Users and roles: its own page in the administrator's sidebar. */
+  S.users = () => h('div', { class: 'staff' },
+    staffHeader('Users and roles'),
+    usersCard(),
+    h('section', { class: 'card stack users-card', 'aria-labelledby': 'roles-h' },
+      h('h2', { class: 'h2', id: 'roles-h' }, 'What each role can use'),
+      h('ul', { class: 'role-grid' }, Object.keys(ROLE_ACCESS).map((r) => h('li', { class: 'role-item' },
+        h('span', { class: 'role-pill role-' + r }, ROLE_LABELS[r]),
+        h('p', null, ROLE_ACCESS[r][0].toUpperCase() + ROLE_ACCESS[r].slice(1)))))));
 
   const ROLE_LABELS = { patient: 'Patient', receptionist: 'Receptionist', clinician: 'Clinician', admin: 'Clinic administrator' };
   const ROLE_ACCESS = {

@@ -14,9 +14,10 @@
     'book/who': { svc: 'book' }, 'book/service': { svc: 'book' }, 'book/time': { svc: 'book' }, 'book/review': { svc: 'book' }, 'book/done': { svc: 'book' },
     family: { svc: 'book' }, 'family/add': { svc: 'book' }, 'account/data': { svc: 'book' },
     help: { svc: 'book' }, 'help/callback': { svc: 'book' }, 'help/callback-done': { svc: 'book' }, services: { svc: 'book' },
-    facilitator: { svc: 'testing', layout: 'wide', live: true },
+    facilitator: { svc: 'testing', layout: 'staff', live: true },
     desk: { svc: 'desk', layout: 'staff', live: true }, clinician: { svc: 'clinician', layout: 'staff', live: true },
     admin: { svc: 'admin', layout: 'staff', live: true },
+    users: { svc: 'users', layout: 'staff', live: true },
     history: { svc: 'history', layout: 'staff', live: true },
   };
 
