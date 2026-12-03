@@ -293,38 +293,13 @@
     if (date !== f.date) AS.setFlow({ date });
     const slots = AS.slotsFor(svc, date, except);
     const day = days.find((d) => d.date === date);
-    const today = AS.todayISO();
 
     const pickSlot = (d, tm) => { AS.setFlow({ date: d, time: tm, taken: null }); AS.render(); };
 
-    const strip = h('div', { class: 'daystrip', role: 'group', 'aria-label': t('day_label') },
-      days.map((d) => {
-        const dt = AS.fromISO(d.date);
-        return h('button', {
-          type: 'button', class: 'day', 'aria-pressed': String(d.date === date), 'data-fk': 'day-' + d.date,
-          'aria-label': `${AS.fmtDate(d.date)}, ${d.free ? t('free_n', { n: d.free }) : t('full')}`,
-          onclick: () => { AS.setFlow({ date: d.date, time: null, taken: null }); AS.render(); },
-        },
-        h('span', { class: 'day-name' }, d.date === today ? t('today') : AS.lang() === 'sw' ? AS.dayFull(dt.getDay()) : AS.dayShort(dt.getDay())),
-        h('span', { class: 'day-num' }, AS.fmtDate(d.date).split(' ').slice(1).join(' ')),
-        h('span', { class: 'day-free' + (d.free ? '' : ' is-full') }, d.free ? t('free_n', { n: d.free }) : t('full')));
-      }));
-
-    const chip = (s) => h('button', {
-      type: 'button', class: 'slot', disabled: s.state === 'full', 'aria-pressed': String(f.time === s.time),
-      'data-fk': 'slot-' + s.time, 'aria-label': AS.fmtTime(s.time) + (s.state === 'full' ? ', ' + t('full') : ''),
-      onclick: () => pickSlot(date, s.time),
-    },
-    h('span', { class: 'slot-time' }, AS.fmtTime(s.time, null, { bare: true })),
-    s.state === 'full' ? h('span', { class: 'slot-state' }, t('full')) : f.time === s.time ? I('check') : null);
-
-    const group = (part, label) => {
-      const list = slots.filter((s) => s.part === part);
-      if (!list.length) return null;
-      return h('section', { class: 'slot-group', 'aria-labelledby': 'grp-' + part },
-        h('h2', { class: 'slot-head', id: 'grp-' + part }, label),
-        h('div', { class: 'slots' }, list.map(chip)));
-    };
+    const strip = AS.calendar({
+      svc, value: date, exceptId: except, days: 14,
+      onPick: (d) => { AS.setFlow({ date: d, time: null, taken: null }); AS.render(); },
+    });
 
     let takenBox = null;
     if (f.taken) {
@@ -374,8 +349,7 @@
         strip,
         takenBox,
         fullBox,
-        date === today && slots.length < AS.slotTimes(svc).length ? h('p', { class: 'hint' }, t('past_hidden')) : null,
-        day.free ? [group('am', t('morning')), group('pm', t('afternoon'))] : null,
+        day.free ? AS.timeGrid({ svc, date, value: f.time, exceptId: except, onPick: (tm) => pickSlot(date, tm) }) : null,
         day.free && !slots.length ? h('p', { class: 'hint' }, t('no_slots')) : null,
       ],
       dock: cont,

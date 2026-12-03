@@ -1,6 +1,7 @@
 'use strict';
 /* Every change to clinic data goes through one of these actions. Each one lists the roles that may
    run it and checks ownership (a patient can only touch their own appointments and family). */
+const bcrypt = require('bcryptjs');
 const { AS, freshDemo } = require('./db');
 
 class ActionError extends Error {
@@ -222,6 +223,52 @@ const A = {
       Object.assign(svc, { days, slotMin: Number(a.slotMin), capacity: Number(a.capacity), reserve: Number(a.reserve) });
       AS.save();
       return svc;
+    },
+  },
+  /* Users and roles: the administrator registers doctors, nurses, receptionists and other staff. */
+  addStaff: {
+    roles: ['admin'],
+    run(ctx, a) {
+      const name = str(a.name, 80);
+      need(name.length >= 2, 'Enter the staff member\'s full name.', 'name');
+      const email = str(a.email, 120).toLowerCase();
+      need(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email), 'Enter a work email address, like name@clinic.org.', 'email');
+      need(!AS.state.accounts.some((x) => x.email === email), 'An account with this email already exists.', 'email');
+      need(['receptionist', 'clinician', 'admin'].includes(a.role), 'Choose a role.', 'role');
+      const password = String(a.password || '');
+      need(password.length >= 8 && password.length <= 72, 'The first password needs at least 8 characters.', 'password');
+      const acc = { id: 'acc-s-' + AS.uid(), email, name, role: a.role, clinicianId: null, createdAt: Date.now(), passwordHash: bcrypt.hashSync(password, 10) };
+      if (a.role === 'clinician') {
+        const title = str(a.title, 60);
+        need(title.length >= 2, 'Enter the job title, for example Nurse or Medical officer.', 'title');
+        const services = [...new Set((a.services || []).map(String))].filter((id) => AS.service(id));
+        need(services.length, 'Choose at least one service this clinician provides.', 'services');
+        const room = Number(a.room);
+        need(Number.isInteger(room) && room >= 1 && room <= 99, 'Enter a room number from 1 to 99.', 'room');
+        const c = { id: 'cs-' + AS.uid(), name, title, services, room };
+        AS.state.clinicians.push(c);
+        acc.clinicianId = c.id;
+      }
+      AS.state.accounts.push(acc);
+      AS.save();
+      return { id: acc.id, name, email, role: acc.role };
+    },
+  },
+  removeStaff: {
+    roles: ['admin'],
+    run(ctx, a) {
+      const acc = AS.state.accounts.find((x) => x.id === a.id);
+      if (!acc) throw new ActionError(404, 'not_found', 'That account was already removed.');
+      need(acc.id !== ctx.accountId, 'You cannot remove your own account.');
+      need(acc.id.startsWith('acc-s-'), 'Demo accounts stay, so the demo keeps working. You can remove staff you added.');
+      if (acc.role === 'admin') need(AS.state.accounts.filter((x) => x.role === 'admin').length > 1, 'The clinic needs at least one administrator.');
+      AS.state.accounts = AS.state.accounts.filter((x) => x.id !== acc.id);
+      if (acc.clinicianId && acc.clinicianId.startsWith('cs-')) {
+        AS.state.clinicians = AS.state.clinicians.filter((c) => c.id !== acc.clinicianId);
+        AS.state.blocks = AS.state.blocks.filter((b) => b.clinicianId !== acc.clinicianId);
+      }
+      AS.save();
+      return { id: acc.id };
     },
   },
   restoreServices: { roles: ['admin'], run() { AS.state.services = JSON.parse(JSON.stringify(AS.DEFAULT_SERVICES)); AS.save(); return { ok: true }; } },

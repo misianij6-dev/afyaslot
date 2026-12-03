@@ -297,4 +297,114 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  /* ---------- day and time pickers (booking, rescheduling, booking for a patient) ----------
+     A calendar of the coming weeks: days the service runs with free times can be chosen; full days are
+     red and days it does not run are greyed out, and neither can be chosen. The time grid below it does
+     the same for times: free, full (red) or already past. Both read the same rules the server checks. */
+  const L = {
+    en: { free: 'Available', full: 'Full', closed: 'Not open', past: 'Past', freeN: '{n} free', times: 'Times', morning: 'Morning', afternoon: 'Afternoon', none: 'No free times on this day.', pick: 'Choose a day', legend: 'Key' },
+    sw: { free: 'Inapatikana', full: 'Imejaa', closed: 'Haifunguliwi', past: 'Imepita', freeN: 'nafasi {n}', times: 'Saa', morning: 'Asubuhi', afternoon: 'Mchana', none: 'Hakuna nafasi siku hii.', pick: 'Chagua siku', legend: 'Ufunguo' },
+  };
+  const lx = (lang) => L[(lang || AS.lang()) === 'sw' ? 'sw' : 'en'];
+
+  function legend(lang, withPast) {
+    const x = lx(lang);
+    const item = (cls, label) => h('li', null, h('span', { class: 'cal-key ' + cls, 'aria-hidden': 'true' }), label);
+    return h('ul', { class: 'cal-legend', 'aria-label': x.legend },
+      item('k-free', x.free), item('k-full', x.full), item('k-closed', withPast ? x.past : x.closed));
+  }
+
+  /**
+   * calendar({ svc, value, onPick, exceptId, days = 14, lang })
+   * Shows whole weeks (Monday to Sunday) covering the next `days` days.
+   */
+  AS.calendar = function (o) {
+    const lang = o.lang || AS.lang();
+    const x = lx(lang);
+    const loc = lang === 'sw' ? 'sw-KE' : 'en-KE';
+    const today = AS.todayISO();
+    const n = o.days || 14;
+    const last = AS.addDays(today, n - 1);
+    const open = new Map(AS.daysFor(o.svc, n, o.exceptId).map((d) => [d.date, d.free]));
+    const dow = (iso) => (AS.fromISO(iso).getDay() + 6) % 7; // Monday = 0
+    const start = AS.addDays(today, -dow(today));
+    const end = AS.addDays(last, 6 - dow(last));
+    const cells = [];
+    for (let d = start; d <= end; d = AS.addDays(d, 1)) cells.push(d);
+    const month = (iso) => AS.fromISO(iso).toLocaleDateString(loc, { month: 'long', year: 'numeric' });
+    const title = month(today) === month(last) ? month(today) : `${month(today)} – ${month(last)}`;
+
+    const cell = (d) => {
+      const num = AS.fromISO(d).getDate();
+      const inRange = d >= today && d <= last;
+      const runs = inRange && open.has(d);
+      const free = runs ? open.get(d) : 0;
+      const state = !inRange ? 'out' : !runs ? 'closed' : free ? 'free' : 'full';
+      const label = `${AS.fmtDate(d, lang)}, ${state === 'free' ? x.freeN.replace('{n}', free) : state === 'full' ? x.full : x.closed}`;
+      return h('button', {
+        type: 'button', class: `cal-day is-${state}${d === today ? ' is-today' : ''}`,
+        disabled: state !== 'free', 'aria-pressed': state === 'free' ? String(d === o.value) : null,
+        'aria-label': state === 'out' ? null : label, 'aria-hidden': state === 'out' ? 'true' : null, tabindex: state === 'out' ? '-1' : null,
+        'data-fk': 'cal-' + d, onclick: () => o.onPick(d),
+      },
+      h('span', { class: 'cal-num' }, String(num)),
+      state === 'out' ? null : h('span', { class: 'cal-sub' }, state === 'free' ? String(free) : state === 'full' ? x.full : '–'));
+    };
+
+    const heads = [1, 2, 3, 4, 5, 6, 0].map((i) => h('span', { class: 'cal-dow', 'aria-hidden': 'true' }, AS.dayShort(i, lang)));
+    return h('div', { class: 'cal', role: 'group', 'aria-label': x.pick },
+      h('div', { class: 'cal-head' }, h('p', { class: 'cal-title' }, AS.icon('calendar'), title), legend(lang)),
+      h('div', { class: 'cal-grid' }, heads, cells.map(cell)));
+  };
+
+  /** timeGrid({ svc, date, value, onPick, exceptId, lang }): every time of the day, free ones choosable. */
+  AS.timeGrid = function (o) {
+    const lang = o.lang || AS.lang();
+    const x = lx(lang);
+    if (!o.date) return null;
+    const live = new Map(AS.slotsFor(o.svc, o.date, o.exceptId).map((s) => [s.time, s.state]));
+    const all = AS.slotTimes(o.svc).map((tm) => ({ time: tm, state: live.get(tm) || 'past', am: tm < '13:00' }));
+    const chip = (s) => h('button', {
+      type: 'button', class: 'tg-slot is-' + s.state, disabled: s.state !== 'free',
+      'aria-pressed': s.state === 'free' ? String(s.time === o.value) : null,
+      'aria-label': AS.fmtTime(s.time, lang) + (s.state === 'free' ? '' : ', ' + (s.state === 'full' ? x.full : x.past)),
+      'data-fk': 'tg-' + s.time, onclick: () => o.onPick(s.time),
+    }, AS.fmtTime(s.time, lang, { bare: true }), s.time === o.value ? AS.icon('check') : null);
+    const group = (am) => {
+      const list = all.filter((s) => s.am === am);
+      if (!list.length) return null;
+      const free = list.filter((s) => s.state === 'free').length;
+      return h('div', { class: 'tg-group' },
+        h('p', { class: 'tg-head' }, am ? x.morning : x.afternoon, h('span', { class: 'tg-count' }, x.freeN.replace('{n}', free))),
+        h('div', { class: 'tg-slots' }, list.map(chip)));
+    };
+    const anyFree = all.some((s) => s.state === 'free');
+    return h('div', { class: 'tg', role: 'group', 'aria-label': `${x.times}, ${AS.fmtDate(o.date, lang)}` },
+      h('div', { class: 'cal-head' }, h('p', { class: 'cal-title' }, AS.icon('clock'), AS.fmtDate(o.date, lang)), legend(lang, true)),
+      anyFree ? null : h('p', { class: 'hint' }, x.none),
+      group(true), group(false));
+  };
+
+  /** Keeps a calendar and time grid in step inside a dialog. Returns { el, get() }. */
+  AS.slotPicker = function (o) {
+    let date = o.date || null, time = o.time || null;
+    const days = AS.daysFor(o.svc, o.days || 14, o.exceptId);
+    if (!date || !days.some((d) => d.date === date && d.free)) { date = (days.find((d) => d.free) || {}).date || null; time = null; }
+    const el = h('div', { class: 'slot-picker' });
+    const draw = () => {
+      const keep = document.activeElement && el.contains(document.activeElement) ? document.activeElement.getAttribute('data-fk') : null;
+      el.replaceChildren(
+        AS.calendar({ svc: o.svc, value: date, exceptId: o.exceptId, days: o.days, lang: o.lang, onPick: (d) => { date = d; time = null; draw(); if (o.onChange) o.onChange(); } }),
+        AS.timeGrid({ svc: o.svc, date, value: time, exceptId: o.exceptId, lang: o.lang, onPick: (tm) => { time = tm; draw(); if (o.onChange) o.onChange(); } }));
+      if (keep) { const f = el.querySelector(`[data-fk="${keep}"]`); if (f && !f.disabled) f.focus(); }
+    };
+    draw();
+    return {
+      el,
+      get: () => ({ date, time }),
+      setService(svc) { o.svc = svc; const ds = AS.daysFor(svc, o.days || 14, o.exceptId); date = (ds.find((d) => d.free) || {}).date || null; time = null; draw(); },
+      refresh() { time = null; draw(); },
+    };
+  };
+
 })();

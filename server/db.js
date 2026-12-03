@@ -48,11 +48,16 @@ function seedPasswords() {
 /** Wipe everything and start again with the demo clinic (also used by "Reset all demo data"). */
 function freshDemo() {
   const research = AS.state && AS.state.research; // real research data survives a demo reset
+  // staff the administrator registered survive it too (their ids start acc-s- and cs-)
+  const staff = AS.state ? (AS.state.accounts || []).filter((a) => a.id.startsWith('acc-s-')) : [];
+  const clinicians = AS.state ? (AS.state.clinicians || []).filter((c) => c.id.startsWith('cs-')) : [];
   AS.state = AS.fresh();
   if (research) AS.state.research = research;
+  AS.state.clinicians.push(...clinicians);
   AS.seedDemoPatients();
   AS.seedPastDemo();
   seedPasswords();
+  AS.state.accounts.push(...staff);
   AS.seedToday();
   AS.save();
 }

@@ -26,11 +26,11 @@ def sty(d, name):
     raise KeyError(name)
 
 
-def borders(t):
+def borders(t, color='D5CDBB'):
     tblPr = t._tbl.tblPr
     b = OxmlElement('w:tblBorders')
     for edge in ('top', 'left', 'bottom', 'right', 'insideH', 'insideV'):
-        e = OxmlElement('w:' + edge); e.set(qn('w:val'), 'single'); e.set(qn('w:sz'), '4'); e.set(qn('w:color'), 'C3B597'); b.append(e)
+        e = OxmlElement('w:' + edge); e.set(qn('w:val'), 'single'); e.set(qn('w:sz'), '4'); e.set(qn('w:color'), color); b.append(e)
     tblPr.append(b)
 
 
@@ -41,7 +41,139 @@ def base():
     for el in list(body):
         if el.tag != qn('w:sectPr'):
             body.remove(el)
+    typeset(d)
     return d
+
+
+# --------------------------------------------------------------------------------------
+# House style for every document: one type scale, 1.15 line spacing, space after paragraphs
+# instead of blank lines, hanging indents for lists, padded tables and page numbers.
+# --------------------------------------------------------------------------------------
+INK_HEX, MUTED_HEX, NAVY_HEX, TEAL_HEX, RULE_HEX = '1F2733', '5B6676', '153462', '0F6E6E', 'D5CDBB'
+LIST_INDENT, LIST_HANG = Cm(0.75), Cm(0.45)
+
+
+def style(d, name, size=None, color=None, bold=None, before=None, after=None, line=1.15, keep=False, italic=None):
+    s = sty(d, name)
+    f, pf = s.font, s.paragraph_format
+    f.name = 'Calibri'
+    rpr = s.element.get_or_add_rPr(); fonts = rpr.find(qn('w:rFonts'))
+    if fonts is not None:
+        for k in ('w:ascii', 'w:hAnsi', 'w:cs', 'w:eastAsia'): fonts.set(qn(k), 'Calibri')
+    if size: f.size = Pt(size)
+    if color: f.color.rgb = RGBColor.from_string(color)
+    if bold is not None: f.bold = bold
+    if italic is not None: f.italic = italic
+    if before is not None: pf.space_before = Pt(before)
+    if after is not None: pf.space_after = Pt(after)
+    pf.line_spacing = line
+    pf.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    if keep: pf.keep_with_next = True
+    return s
+
+
+def rule_below(p_or_style, color=RULE_HEX, size='6', space='4'):
+    """A hairline under a paragraph (or every paragraph of a style)."""
+    ppr = p_or_style._p.get_or_add_pPr() if hasattr(p_or_style, '_p') else p_or_style.element.get_or_add_pPr()
+    for old in ppr.findall(qn('w:pBdr')): ppr.remove(old)
+    b = OxmlElement('w:pBdr'); e = OxmlElement('w:bottom')
+    e.set(qn('w:val'), 'single'); e.set(qn('w:sz'), size); e.set(qn('w:space'), space); e.set(qn('w:color'), color)
+    b.append(e); ppr.append(b)
+
+
+def typeset(d):
+    style(d, 'Normal', size=11, color=INK_HEX, before=0, after=6)
+    style(d, 'Title', size=26, color=NAVY_HEX, bold=True, before=0, after=6, line=1.0)
+    style(d, 'Heading 1', size=16, color=NAVY_HEX, bold=True, before=20, after=8, line=1.1, keep=True)
+    rule_below(sty(d, 'Heading 1'))
+    style(d, 'Heading 2', size=13, color=TEAL_HEX, bold=True, before=14, after=4, line=1.1, keep=True)
+    style(d, 'Heading 3', size=11.5, color=INK_HEX, bold=True, before=10, after=3, line=1.1, keep=True)
+    style(d, 'List Paragraph', size=11, color=INK_HEX, before=0, after=4)
+    sec = d.sections[0]
+    sec.top_margin = sec.bottom_margin = Cm(2.2)
+    sec.left_margin = sec.right_margin = Cm(2.4)
+    sec.header_distance = sec.footer_distance = Cm(1.1)
+
+
+def cell_margins(t, top=90, bottom=90, side=130):
+    tblPr = t._tbl.tblPr
+    for old in tblPr.findall(qn('w:tblCellMar')): tblPr.remove(old)
+    m = OxmlElement('w:tblCellMar')
+    for edge, v in (('top', top), ('left', side), ('bottom', bottom), ('right', side)):
+        e = OxmlElement('w:' + edge); e.set(qn('w:w'), str(v)); e.set(qn('w:type'), 'dxa'); m.append(e)
+    tblPr.append(m)
+
+
+def page_numbers(d):
+    """'Page n of N' at the foot of every page, right-aligned and muted."""
+    for sec in d.sections:
+        f = sec.footer
+        f.is_linked_to_previous = False
+        p = f.paragraphs[0] if f.paragraphs else f.add_paragraph()
+        for r in list(p.runs): r._r.getparent().remove(r._r)
+        p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        def run(text=None, field=None):
+            r = p.add_run(); r.font.size = Pt(8.5); r.font.color.rgb = RGBColor.from_string(MUTED_HEX)
+            if text: r.text = text
+            if field:
+                for kind, val in (('begin', None), ('instr', field), ('end', None)):
+                    if kind == 'instr':
+                        it = OxmlElement('w:instrText'); it.set(qn('xml:space'), 'preserve'); it.text = f' {val} '; r._r.append(it)
+                    else:
+                        fc = OxmlElement('w:fldChar'); fc.set(qn('w:fldCharType'), kind); r._r.append(fc)
+        run(text='AfyaSlot  ·  Page '); run(field='PAGE'); run(text=' of '); run(field='NUMPAGES')
+        for hp in sec.header.paragraphs:
+            hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            for r in hp.runs: r.font.size = Pt(8.5); r.font.color.rgb = RGBColor.from_string(MUTED_HEX)
+
+
+def finish(d):
+    """Final pass before saving: lists get hanging indents, tables get padding and a repeating
+    header row, cell text is tightened, and blank spacer paragraphs become a small fixed gap."""
+    import re
+    for p in d.paragraphs:
+        txt = p.text
+        if p.style.name == 'List Paragraph':
+            m = re.match(r'^(•|\d+\.)\s+', txt)
+            if m and p.runs and p.runs[0].text.startswith(m.group(0)):
+                marker = m.group(1)
+                p.runs[0].text = p.runs[0].text[len(m.group(0)):]
+                p.runs[0]._r.addprevious(copy.deepcopy(p.runs[0]._r))
+                mr = p.runs[0]
+                mr.text = marker + '\t'
+                mr.bold = marker != '•'
+                mr.font.color.rgb = RGBColor.from_string(TEAL_HEX)
+            pf = p.paragraph_format
+            pf.left_indent, pf.first_line_indent = LIST_INDENT, -LIST_HANG
+            pf.tab_stops.add_tab_stop(LIST_INDENT)
+        elif not txt.strip() and not p._p.xpath('.//w:drawing') and p.style.name == 'Normal':
+            pf = p.paragraph_format
+            pf.space_after, pf.space_before, pf.line_spacing = Pt(0), Pt(0), Pt(8)
+    for t in d.tables:
+        if t._tbl.tblPr.find(qn('w:tblCellMar')) is None:
+            cell_margins(t)
+        tr = t.rows[0]._tr; trPr = tr.get_or_add_trPr()
+        if not trPr.findall(qn('w:tblHeader')) and len(t.rows) > 2:
+            h = OxmlElement('w:tblHeader'); trPr.append(h)
+        for row in t.rows:
+            cant = OxmlElement('w:cantSplit'); row._tr.get_or_add_trPr().append(cant)
+            for c in row.cells:
+                for cp in c.paragraphs:
+                    pf = cp.paragraph_format
+                    pf.space_before = Pt(0); pf.space_after = Pt(3); pf.line_spacing = 1.1
+                    pf.alignment = WD_ALIGN_PARAGRAPH.LEFT
+                    for r in cp.runs:
+                        if r.font.size is None and len(t.columns) > 1: r.font.size = Pt(10)
+                if c.paragraphs and not c.paragraphs[-1].text.strip() and len(c.paragraphs) > 1:
+                    c.paragraphs[-1]._p.getparent().remove(c.paragraphs[-1]._p)
+                elif c.paragraphs:
+                    c.paragraphs[-1].paragraph_format.space_after = Pt(0)
+    page_numbers(d)
+
+
+def save(d, path):
+    finish(d)
+    d.save(path)
 
 
 SRC = docx.Document(SPEC)
@@ -75,12 +207,23 @@ def cover(d, part, title, lead):
                 hp.runs[0].text = f'AfyaSlot · {part}: {title}'
                 for r in hp.runs[1:]:
                     r.text = ''
-    p = d.add_paragraph(style=sty(d, 'Title')); p.add_run(f'AfyaSlot · {part}')
-    p = d.add_paragraph(style=sty(d, 'Heading 1')); p.add_run(title)
-    d.add_paragraph(lead)
-    meta = d.add_paragraph()
-    meta.add_run(f'Team: {TEAM}\n').bold = True
-    meta.add_run(f'{COURSE} · {TODAY} · Prototype: {SITE}')
+    k = d.add_paragraph()
+    kr = k.add_run(f'AfyaSlot  ·  {part}'.upper()); kr.bold = True; kr.font.size = Pt(9.5); kr.font.color.rgb = RGBColor.from_string(TEAL_HEX)
+    k.paragraph_format.space_after = Pt(4)
+    d.add_paragraph(style=sty(d, 'Title')).add_run(title)
+    lp = d.add_paragraph(); lr = lp.add_run(lead); lr.font.size = Pt(12.5); lr.font.color.rgb = RGBColor.from_string(MUTED_HEX)
+    lp.paragraph_format.space_after = Pt(12); lp.paragraph_format.line_spacing = 1.2
+    meta = d.add_table(rows=0, cols=2)
+    for label, value in (('Team', TEAM), ('Course', COURSE), ('Date', TODAY), ('Prototype', SITE)):
+        cells = meta.add_row().cells
+        a = cells[0].paragraphs[0].add_run(label.upper()); a.bold = True; a.font.size = Pt(8.5); a.font.color.rgb = RGBColor.from_string(MUTED_HEX)
+        b = cells[1].paragraphs[0].add_run(value); b.font.size = Pt(10.5)
+    meta.autofit = False
+    for row in meta.rows:
+        row.cells[0].width, row.cells[1].width = Cm(3.2), Cm(13)
+    cell_margins(meta, top=30, bottom=30, side=0)
+    rp = d.add_paragraph(); rule_below(rp, color=NAVY_HEX, size='8', space='1')
+    rp.paragraph_format.space_after = Pt(14)
 
 
 def shade(cell, hex_fill):
@@ -89,15 +232,20 @@ def shade(cell, hex_fill):
     tcPr.append(shd)
 
 
+CALLOUT_LINE = {'FDF3DC': 'E3C98E', 'E3F5EE': '9CCFB9', 'E4E8EE': 'B4BFCD', 'FBE3E0': 'E8B4AE'}
+
+
 def callout(d, title, text, fill='FDF3DC'):
-    """A shaded box. Used for anything the team must complete from real research."""
+    """A shaded box. Used for status, scope and anything the team must complete from real research."""
     t = d.add_table(rows=1, cols=1)
-    borders(t)
+    borders(t, CALLOUT_LINE.get(fill, 'C3B597'))
+    cell_margins(t, top=150, bottom=150, side=200)
     c = t.rows[0].cells[0]
     shade(c, fill)
-    c.paragraphs[0].add_run(title).bold = True
+    tr = c.paragraphs[0].add_run(title); tr.bold = True; tr.font.color.rgb = RGBColor.from_string(NAVY_HEX)
+    c.paragraphs[0].paragraph_format.space_after = Pt(4)
     for line in text if isinstance(text, list) else [text]:
-        c.add_paragraph(line)
+        r = c.add_paragraph().add_run(line); r.font.size = Pt(10.5)
     d.add_paragraph()
 
 
@@ -107,13 +255,14 @@ def table(d, head, rows, widths=None):
     for i, h in enumerate(head):
         cell = t.rows[0].cells[i]
         cell.text = ''
-        cell.paragraphs[0].add_run(h).bold = True
-        shade(cell, 'E4E8EE')
+        hr = cell.paragraphs[0].add_run(h); hr.bold = True; hr.font.color.rgb = RGBColor.from_string(NAVY_HEX)
+        shade(cell, 'E9EDF2')
     for r in rows:
         cells = t.add_row().cells
         for i, v in enumerate(r):
             cells[i].text = str(v)
     if widths:
+        widths = [w * min(1, 16.2 / sum(widths)) for w in widths]  # never wider than the text column
         t.autofit = False  # keep the column widths below instead of auto-fitting
         for row in t.rows:
             for i, w in enumerate(widths):
@@ -264,7 +413,7 @@ table(d, ['Requirement', 'Change', 'Reason'], [
     ['AR-08 USSD time-outs', 'Raised from Should to Must: a timed-out USSD booking can be continued.', 'O1\'s time-outs; feature-phone users depend on this channel.'],
     ['P2 in the traceability table', 'Reworded to "no way to book", still addressed by FR-02, FR-12 and FR-17.', 'The public centre has no booking line.'],
 ], widths=[4, 8, 5])
-d.save(os.path.join(OUT, 'part-2-problem-domain-investigation.docx'))
+save(d, os.path.join(OUT, 'part-2-problem-domain-investigation.docx'))
 
 # ======================================================================================
 # Part 3: Design alternatives
@@ -326,14 +475,14 @@ table(d, ['#', 'Alt.', 'Problem and where', 'Heuristic', 'Found by', 'Severity']
     ['7', 'B', '"Invalid choice" does not say which numbers are allowed.', '9 Help users recover from errors', '2 of 4', '1'],
     ['8', 'A', 'The undo message after cancelling disappears after 10 seconds.', '3 User control and freedom', '1 of 4', '1'],
     ['9', 'A', 'The booking reference mixes letters and digits that are hard to read aloud.', '2 Match with the real world', '1 of 4', '1'],
-], widths=[0.8, 1.1, 7.4, 3.8, 1.8, 1.6])
+], widths=[0.8, 1.0, 6.6, 3.6, 1.8, 2.0])
 d.add_paragraph(style=sty(d, 'Heading 2')).add_run('What the evaluation changed')
 bullets(d, [
     'The choice stands: A has fewer and less severe problems, and B\'s most severe problem can be fixed without changing its interaction style.',
     'Problem 1 (severity 4) is fixed: a caller who dials again within 15 minutes can continue the booking from the same step (see Part 5, change 3).',
     'Problems 2 and 3 are fixed in the prototype (Part 5, changes 1 and 2).',
     'Problems 4 to 9 are logged for later; none blocks a task.'])
-d.save(os.path.join(OUT, 'part-3-design-alternatives.docx'))
+save(d, os.path.join(OUT, 'part-3-design-alternatives.docx'))
 
 # ======================================================================================
 # Part 4: Prototype and evaluation plan (with the test kit)
@@ -373,7 +522,7 @@ SUS = ['I think that I would like to use this system frequently.', 'I found the 
 table(d, ['#', 'Statement', '1', '2', '3', '4', '5'], [[str(i + 1), s, '☐', '☐', '☐', '☐', '☐'] for i, s in enumerate(SUS)], widths=[0.8, 10.2, 1, 1, 1, 1, 1])
 d.add_paragraph('Scoring: for odd-numbered statements subtract 1 from the answer; for even-numbered statements subtract the answer from 5. Add the ten results and multiply by 2.5 to get a score from 0 to 100. Our target is 70 or more (UR-05). Report the mean and the range across participants.')
 callout(d, 'Results', 'Results per task, SUS scores, the problems found and the changes made, with before-and-after screens, are in Part 5: Evaluation and redesign.')
-d.save(os.path.join(OUT, 'part-4-prototype-and-evaluation-plan.docx'))
+save(d, os.path.join(OUT, 'part-4-prototype-and-evaluation-plan.docx'))
 
 
 def before_after(d, rows):
@@ -450,7 +599,7 @@ bullets(d, ['Offer the Text size setting on first use, and test it with older ad
             'Add "Change appointment" next to "Book" on Home (U5).',
             'List later times on the USSD time screen and allow moving an appointment by USSD (Part 3, problems 4 and 5).',
             'Run the same tests with real participants, and replace this simulated data.'])
-d.save(os.path.join(OUT, 'part-5-evaluation-and-redesign.docx'))
+save(d, os.path.join(OUT, 'part-5-evaluation-and-redesign.docx'))
 
 # ======================================================================================
 # How to use the USSD menu (Africa's Talking sandbox)
@@ -481,7 +630,7 @@ table(d, ['Key', 'What it does'], [
 d.add_paragraph('The first screen also says "Emergency? Call 999." so that nobody uses booking for an emergency (requirement CR-04). The evening before an appointment, booked patients get an SMS reminder.')
 d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Where bookings appear')
 d.add_paragraph('USSD bookings appear in the front desk\'s Appointments list (sign in as reception@afyaslot.demo, password afyaslot-demo) marked "USSD", and in the clinician\'s schedule. The administrator\'s Testing tools page shows each USSD session and SMS as it happens.')
-d.save(os.path.join(OUT, 'ussd-how-to-sandbox.docx'))
+save(d, os.path.join(OUT, 'ussd-how-to-sandbox.docx'))
 
 
 # ======================================================================================
@@ -510,7 +659,7 @@ def evidence(n, title, status, intro, delivered, links, todo, sim=None):
     if todo:
         d.add_paragraph(style=sty(d, 'Heading 1')).add_run('Still to do' if status != 'done' else 'Could still be improved')
         bullets(d, todo)
-    d.save(os.path.join(OUT, f'milestone-{n}-evidence.docx'))
+    save(d, os.path.join(OUT, f'milestone-{n}-evidence.docx'))
 
 
 evidence(1, 'Website and group identity', 'done',
@@ -707,7 +856,7 @@ bullets(d, ['The interviews, peer heuristic evaluation and usability tests are s
             'Logged usability problems not yet fixed: a Text size hint for older adults, Change appointment next to Book, later times and moving appointments in USSD.'])
 
 os.makedirs(os.path.join(ROOT, 'docs'), exist_ok=True)
-d.save(os.path.join(ROOT, 'docs', 'AfyaSlot-project-guide.docx'))
+save(d, os.path.join(ROOT, 'docs', 'AfyaSlot-project-guide.docx'))
 print('docs/AfyaSlot-project-guide.docx written')
 
 # ======================================================================================
