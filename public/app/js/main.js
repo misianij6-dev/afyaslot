@@ -18,6 +18,7 @@
     desk: { svc: 'desk', layout: 'staff', live: true }, clinician: { svc: 'clinician', layout: 'staff', live: true },
     admin: { svc: 'admin', layout: 'staff', live: true },
     users: { svc: 'users', layout: 'staff', live: true },
+    reports: { svc: 'reports', layout: 'staff', live: true },
     history: { svc: 'history', layout: 'staff', live: true },
   };
 

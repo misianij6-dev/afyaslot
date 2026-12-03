@@ -739,3 +739,28 @@ body[data-layout="staff"] .select-opt { min-height: 34px; padding: 6px 10px; }
   .tt-acc-list li { grid-template-columns: 1fr auto; }
   .tt-acc-list li > div { grid-column: 1 / -1; }
 }
+
+/* reports */
+.rp > * + * { margin-top: 16px; }
+.rp-filters { display: grid; gap: 14px; }
+.rp-filter-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.rp-filter-row .field { flex: 1 1 180px; max-width: 260px; }
+.rp-period { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-sm); color: var(--c-text-2); }
+.rp-period .ic { color: var(--c-brand); flex: none; }
+.rp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); border: 1px solid var(--c-line); border-radius: var(--r-md); overflow: hidden; }
+.rp-stat { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-left: 1px solid var(--c-line); margin-left: -1px; }
+.rp-n { font-size: var(--fs-xl); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.rp-l { font-size: var(--fs-xs); font-weight: 600; color: var(--c-text-3); }
+.rp-stat.is-good .rp-n { color: var(--c-success-ink); }
+.rp-stat.is-bad .rp-n { color: var(--c-danger-ink); }
+.rp-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 16px; }
+.rp-card { display: flex; flex-direction: column; gap: 14px; }
+.rp-card-head { display: flex; align-items: flex-start; gap: 12px; }
+.rp-card-head h2 { margin: 0 0 4px; }
+.rp-card-head .hint { margin: 0; }
+.rp-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--r-md); background: var(--c-brand-tint); color: var(--c-brand); }
+.rp-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--c-line); }
+.rp-rows { font-size: var(--fs-sm); font-weight: 650; color: var(--c-text-2); }
+.rp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.rp-actions .btn { width: auto; }
+.rp-note { margin-top: 12px; }
