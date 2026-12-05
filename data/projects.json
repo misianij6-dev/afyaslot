@@ -19,6 +19,11 @@
           "url": "https://afya-outlook.onrender.com"
         },
         {
+          "title": "AgroMind",
+          "description": "Crop advice for Kenyan farms.",
+          "url": "https://agromind-web.onrender.com/"
+        },
+        {
           "title": "Budget Tracker System",
           "description": "Helps students manage their finances.",
           "tags": [

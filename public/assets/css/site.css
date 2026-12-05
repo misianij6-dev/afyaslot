@@ -61,13 +61,18 @@ a:hover { color: var(--c-brand-ink); }
 .site-nav a[aria-current="page"] { color: var(--ink); background: var(--c-bg); }
 @media (hover: hover) { .site-nav a:hover { color: var(--ink); background: var(--c-bg); } }
 .head-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.head-signin, .head-projects { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 4px; color: var(--ink); font-weight: 650; font-size: .9375rem; text-decoration: none; }
-.head-projects { display: none; }
-@media (hover: hover) { .head-signin:hover, .head-projects:hover { background: var(--c-bg); color: var(--ink); } }
+.head-signin { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 4px; color: var(--ink); font-weight: 650; font-size: .9375rem; text-decoration: none; }
+@media (hover: hover) { .head-signin:hover { background: var(--c-bg); color: var(--ink); } }
 .head-row .btn { white-space: nowrap; }
-@media (max-width: 1060px) { .site-nav { display: none; } .head-projects { display: inline-flex; } }
-@media (max-width: 520px) { .head-row { gap: 8px; } .head-signin, .head-projects { padding: 0 8px; } .head-row .btn[data-book] { padding: 8px 12px; } }
-@media (max-width: 400px) { .head-projects { display: none; } }
+/* three links, so the nav stays on every screen; on phones it drops to its own row under the logo */
+@media (max-width: 640px) {
+  .head-row { flex-wrap: wrap; gap: 8px; min-height: 0; padding: 10px 0 0; }
+  .site-nav { order: 3; width: 100%; margin: 0 -12px; }
+  .site-nav a { min-height: 44px; }
+  .head-signin { padding: 0 8px; }
+  .head-row .btn[data-book] { padding: 8px 12px; }
+}
+@media (max-width: 400px) { .head-signin { display: none; } }
 
 /* ---------- hero: the product itself ---------- */
 .hero { padding: 64px 0 80px; background: var(--c-bg); border-bottom: 1px solid var(--line); overflow: hidden; }
@@ -384,7 +389,7 @@ a:hover { color: var(--c-brand-ink); }
 /* ---------- document tags on milestone links ---------- */
 .doc-tag { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--c-brand-tint); color: var(--c-brand-ink); font-size: .8125rem; font-weight: 700; vertical-align: 2px; }
 
-/* ---------- projects page ---------- */
+/* ---------- projects and contact pages ---------- */
 .page-hero { padding: 64px 0 40px; }
 .page-hero h1 { margin-top: 8px; font-family: var(--font-display); font-size: clamp(2.5rem, 1.5rem + 3.4vw, 4rem); line-height: 1.02; font-weight: 600; letter-spacing: -.022em; color: var(--ink); text-wrap: balance; }
 .page-hero .lede { text-wrap: pretty; }
@@ -411,6 +416,23 @@ a:hover { color: var(--c-brand-ink); }
 .proj-tags { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
 .proj-tags li { padding: 2px 10px; border-radius: 999px; background: var(--c-bg); color: var(--text-2); font-size: .875rem; font-weight: 600; }
 .proj-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
+/* projects page: milestones, then every report and deck */
+.pg-sec + .pg-sec { margin-top: 64px; }
+.pg-h { margin-bottom: 20px; font-family: var(--font-display); font-size: 1.75rem; line-height: 1.15; font-weight: 600; color: var(--ink); }
+.pg-sub { margin: -12px 0 20px; color: var(--text-2); }
+.pg-sec[id] { scroll-margin-top: 96px; }
+.docs-group + .docs-group { margin-top: 28px; }
+.docs-group h3 { display: flex; align-items: center; gap: 10px; font-size: 1.0625rem; font-weight: 700; color: var(--ink); }
+.docs-group h3 .ic { width: 22px; height: 22px; color: var(--c-brand); }
+.docs-group h3 span, .dev-h span { color: var(--text-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* contact page: one developer page per member */
+.dev-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.dev-grid .mp-details { margin: 0; }
+.dev-bio { max-width: 62ch; text-wrap: pretty; }
+.dev-contact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 18px; }
+.dev-email { color: var(--text-2); font-size: .9375rem; overflow-wrap: anywhere; }
+.dev-h { display: flex; align-items: baseline; gap: 8px; margin: 32px 0 16px; font-size: 1.25rem; font-weight: 700; color: var(--ink); }
+@media (max-width: 900px) { .dev-grid { grid-template-columns: 1fr; gap: 20px; } }
 .ext-ic { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- preview panel (viewer.js): a side sheet, full screen on phones ---------- */

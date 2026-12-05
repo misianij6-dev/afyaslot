@@ -99,16 +99,12 @@ function siteHeader(page, signedIn) {
       ${logo}
       <nav class="site-nav" aria-label="Main">
         <ul>
-          ${item(base + '#product', 'Product')}
-          ${item(base + '#roles', 'Roles')}
-          ${item(base + '#project', 'Milestones')}
-          ${item(base + '#team', 'Team')}
+          ${item('/', 'Home', page === 'home')}
           ${item('/projects', 'Projects', page === 'projects')}
-          ${item(base + '#contact', 'Contact')}
+          ${item('/contact', 'Contact', page === 'contact')}
         </ul>
       </nav>
       <div class="head-actions">
-        <a class="head-projects" href="/projects"${page === 'projects' ? ' aria-current="page"' : ''}>Projects</a>
         ${signedIn ? '' : '<a class="head-signin" href="/signin">Sign in</a>'}
         ${signedIn ? `<a class="btn btn-sm btn-primary" href="/app/">Open app</a>` : `<a class="btn btn-sm btn-primary" href="/signin" data-book><span>Book<span class="head-long"> an appointment</span></span></a>`}
       </div>
@@ -141,8 +137,8 @@ function siteFooter(page, signedIn) {
         </div>
         <nav class="foot-cols" aria-label="Footer">
           ${col('Product', [[base + '#product', 'How it works'], [base + '#roles', 'Roles'], [base + '#inclusion', 'Accessibility']])}
-          ${col('Project', [[base + '#project', 'Milestones'], [base + '#team', 'Team'], ['/projects', 'Projects']])}
-          ${col('Get started', [['/signin', 'Sign in'], ['/signin#register', 'Create an account'], [base + '#contact', 'Contact us']])}
+          ${col('Project', [['/projects', 'Milestones'], ['/projects#documents', 'Reports and slides'], ['/contact', 'The developers']])}
+          ${col('Get started', [['/signin', 'Sign in'], ['/signin#register', 'Create an account'], ['/contact#message', 'Contact us']])}
         </nav>
       </div>
       <div class="foot-bottom">
@@ -190,7 +186,7 @@ function memberProfile(m, list) {
   const links = [
     m.email ? `<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : '',
     m.profileUrl ? previewLink(m.profileUrl, 'Profile') : '',
-    ...(m.links || []).filter((l) => !String(l.href).startsWith('/projects')).map((l) => previewLink(l.href, l.label)),
+    ...(m.links || []).filter((l) => !/^\/(projects|contact)/.test(String(l.href))).map((l) => previewLink(l.href, l.label)),
   ].filter(Boolean);
   return `<div class="mp">
       <div class="mp-head">
@@ -224,7 +220,7 @@ function teamMarkup(team, projectsData) {
     const list = projectsOf(m.name);
     return `
       <li class="member">
-        <a class="member-open" href="/projects#${id}" data-preview="member" data-member="${id}" data-title="${esc(m.name)}" data-sub="${esc(m.role || 'Team member')}">
+        <a class="member-open" href="/contact#${id}" data-preview="member" data-member="${id}" data-title="${esc(m.name)}" data-sub="${esc(m.role || 'Team member')}">
           ${m.photo ? `<img class="member-photo" src="${esc(m.photo)}" alt="" loading="lazy">` : `<span class="member-photo member-initials" aria-hidden="true">${initials(m.name)}</span>`}
           <span class="member-name">${esc(m.name)}</span>
           <span class="member-role">${esc(m.role || 'Team member')}</span>
@@ -394,42 +390,16 @@ function home({ stats, project, team, projects: projectsData, me }) {
       </div>
     </section>
 
-    <section class="section" id="project" aria-labelledby="project-h">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="project-h">Project milestones</h2>
-          <p>${esc(project.intro)}</p>
-        </div>
-        <ol class="milestones">${(project.milestones || []).map(milestone).join('')}</ol>
-      </div>
-    </section>
-
     <section class="section section-mist" id="team" aria-labelledby="team-h">
       <div class="wrap">
         <div class="section-head section-head-row">
           <div><h2 id="team-h">The team</h2><p>${esc(team.intro || 'Students in BIT 2305 Human-Computer Interaction.')}</p></div>
-          <a class="btn btn-secondary btn-sm" href="/projects">See our projects ${ico('arrow')}</a>
+          <div class="cta-row"><a class="btn btn-secondary btn-sm" href="/projects">Project milestones ${ico('arrow')}</a><a class="btn btn-secondary btn-sm" href="/contact">Contact the developers ${ico('arrow')}</a></div>
         </div>
         ${teamMarkup(team, projectsData)}
       </div>
     </section>
 
-    <section class="section" id="contact" aria-labelledby="contact-h">
-      <div class="wrap contact-grid">
-        <div class="section-head">
-          <h2 id="contact-h">Get in touch</h2>
-          <p>Questions about AfyaSlot, or would you like to take part in a usability test? Patients, caregivers and clinic staff are all welcome.</p>
-          <p class="small">AfyaSlot is a student prototype. Please don't use it to book real appointments. In an emergency, call 999 or 112, or go to the nearest hospital.</p>
-        </div>
-        <form class="contact-form" data-contact novalidate>
-          <div class="field"><label for="c-name">Your name</label><input id="c-name" name="name" autocomplete="name" required maxlength="80"></div>
-          <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" autocomplete="email" required maxlength="120"></div>
-          <div class="field"><label for="c-msg">Message</label><textarea id="c-msg" name="message" rows="5" required maxlength="2000"></textarea></div>
-          <p class="form-msg" role="status" aria-live="polite"></p>
-          <button class="btn btn-primary" type="submit">Send message</button>
-        </form>
-      </div>
-    </section>
   </main>
 
   ${siteFooter('home', signedIn)}
@@ -545,32 +515,26 @@ function projectCard(p) {
         </li>`;
 }
 
-function projects({ projects: data, team }) {
-  const people = (data && data.members) || [];
-  const fromTeam = (name) => ((team && team.members) || []).find((t) => t.name === name) || {};
-  const total = people.reduce((n, m) => n + (m.projects || []).length, 0);
-  const body = people.length ? `
-        <nav class="pm-jump" aria-label="Team members">
-          <ul>${people.map((m) => `<li><a href="#${slug(m.name)}">${esc(m.name)} <span>${(m.projects || []).length}</span></a></li>`).join('')}</ul>
-        </nav>
-        ${people.map((m) => {
-          const t = fromTeam(m.name);
-          const photo = m.photo || t.photo;
-          const list = m.projects || [];
-          return `<section class="pm" id="${slug(m.name)}" aria-labelledby="${slug(m.name)}-h">
-        <div class="pm-head">
-          ${photo ? `<img class="pm-photo" src="${esc(photo)}" alt="" loading="lazy">` : `<span class="pm-photo" aria-hidden="true">${initials(m.name)}</span>`}
-          <div><h2 id="${slug(m.name)}-h">${esc(m.name)}</h2><p>${esc(m.role || t.role || '')}${m.role || t.role ? ' · ' : ''}${list.length} ${list.length === 1 ? 'project' : 'projects'}</p></div>
-        </div>
-        ${list.length ? `<ul class="proj-grid">${list.map(projectCard).join('')}</ul>` : '<p class="pm-none">No projects listed yet.</p>'}
-      </section>`;
-        }).join('')}` : `
-        <div class="team-empty">
-          <p class="h3">Projects are on their way</p>
-          <p>Each member of the AfyaSlot team will list the projects they have built, with a short description and a link to each one.</p>
-        </div>`;
+/** Every Word report and PowerPoint deck across the milestones, gathered in one place. */
+function documentIndex(milestones) {
+  const reports = [];
+  const slides = [];
+  milestones.forEach((m, i) => {
+    const all = [...(m.links || []), ...(m.evidence ? [{ href: m.evidence, label: `Milestone ${i + 1}: how it was met` }] : [])];
+    all.filter((l) => DOC.test(l.href) && l.href.startsWith('/')).forEach((l) => (docType(l.href) === 'pptx' ? slides : reports).push(l));
+  });
+  const group = (id, title, icon, list) => list.length ? `<section class="docs-group" aria-labelledby="${id}">
+          <h3 id="${id}">${icon}${title} <span>${list.length}</span></h3>
+          <ul class="ms-docs">${list.map((l) => msDoc(l.href, l.label)).join('')}</ul>
+        </section>` : '';
+  return group('docs-slides', 'PowerPoint presentations', SLIDES_ICON, slides) + group('docs-reports', 'Word reports', DOC_ICON, reports);
+}
 
-  return `${head('Projects | AfyaSlot', 'Projects built by the students behind AfyaSlot, with descriptions and links.')}
+/** Projects: the AfyaSlot milestones, each with its Word reports and PowerPoint slides. */
+function projects({ project }) {
+  const list = (project && project.milestones) || [];
+  const done = list.filter((m) => m.status === 'done').length;
+  return `${head('Projects | AfyaSlot', 'The AfyaSlot project milestones, with every Word report and PowerPoint presentation.')}
 <body class="projects-page">
   <a class="skip" href="#main">Skip to content</a>
   ${siteHeader('projects', false)}
@@ -578,14 +542,91 @@ function projects({ projects: data, team }) {
     <section class="page-hero">
       <div class="wrap">
         <h1>Projects</h1>
-        <p class="lede">${esc((data && data.intro) || 'Projects each member of the AfyaSlot team has built, in this course and beyond.')}</p>
-        ${total ? `<p class="small">${total} ${total === 1 ? 'project' : 'projects'} by ${people.length} ${people.length === 1 ? 'person' : 'people'}. Links open each project's own site in a new tab.</p>` : ''}
+        <p class="lede">${esc((project && project.intro) || 'AfyaSlot, our BIT 2305 Human-Computer Interaction group project.')}</p>
+        ${list.length ? `<p class="small">${done} of ${list.length} milestones done. Reports and slides open here, in the page.</p>` : ''}
       </div>
     </section>
-    <div class="wrap pm-wrap">${body}
+    <div class="wrap pm-wrap">
+      <section class="pg-sec" aria-labelledby="milestones-h">
+        <h2 id="milestones-h" class="pg-h">Project milestones</h2>
+        <ol class="milestones">${list.map(milestone).join('')}</ol>
+      </section>
+      <section class="pg-sec" id="documents" aria-labelledby="documents-h">
+        <h2 id="documents-h" class="pg-h">Reports and slides</h2>
+        <p class="pg-sub">Every PowerPoint presentation and Word report from the milestones above.</p>
+        ${documentIndex(list)}
+      </section>
     </div>
   </main>
   ${siteFooter('projects', false)}
+  <script src="${v('/assets/js/home.js')}" defer></script>
+  <script src="${v('/assets/js/viewer.js')}" defer></script>
+</body>
+</html>`;
+}
+
+/** Contact: one developer page per team member (profile, contact, projects), then the message form. */
+function contact({ projects: data, team }) {
+  const people = (team && team.members) || [];
+  const projectsOf = (name) => (((data && data.members) || []).find((p) => p.name === name) || {}).projects || [];
+  const devs = people.map((m) => {
+    const id = slug(m.name);
+    const list = projectsOf(m.name);
+    const links = (m.links || []).filter((l) => !/^\/(projects|contact)/.test(String(l.href))).map((l) => previewLink(l.href, l.label));
+    return `
+      <section class="pm dev" id="${id}" aria-labelledby="${id}-h">
+        <div class="pm-head">
+          ${m.photo ? `<img class="pm-photo" src="${esc(m.photo)}" alt="" loading="lazy">` : `<span class="pm-photo" aria-hidden="true">${initials(m.name)}</span>`}
+          <div><h2 id="${id}-h">${esc(m.name)}</h2><p>${esc(m.role || 'Team member')} · ${esc(COURSE_NAME)}</p></div>
+        </div>
+        <div class="dev-grid">
+          <div>
+            ${m.bio ? `<p class="dev-bio">${linkify(m.bio)}</p>` : ''}
+            ${m.email ? `<p class="dev-contact"><a class="btn btn-sm btn-primary" href="mailto:${esc(m.email)}">Email ${esc(m.name.split(' ')[0])}</a><span class="dev-email">${esc(m.email)}</span></p>` : ''}
+            ${links.length ? `<p class="mp-links">${links.join(' ')}</p>` : ''}
+          </div>
+          ${(m.details || []).length ? `<dl class="mp-details">${m.details.map((x) => `<div><dt>${esc(x.label)}</dt><dd>${esc(x.text)}</dd></div>`).join('')}</dl>` : ''}
+        </div>
+        <h3 class="dev-h">Projects <span>${list.length}</span></h3>
+        ${list.length ? `<ul class="proj-grid">${list.map(projectCard).join('')}</ul>` : '<p class="pm-none">No projects listed yet.</p>'}
+      </section>`;
+  }).join('');
+
+  return `${head('Contact | AfyaSlot', 'The developers behind AfyaSlot: profiles, contact details and the projects each has built.')}
+<body class="projects-page">
+  <a class="skip" href="#main">Skip to content</a>
+  ${siteHeader('contact', false)}
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <h1>Contact</h1>
+        <p class="lede">The developers behind AfyaSlot. Write to any of us directly, or send the team a message.</p>
+      </div>
+    </section>
+    <div class="wrap pm-wrap">
+      ${people.length ? `<nav class="pm-jump" aria-label="Developers">
+        <ul>${people.map((m) => `<li><a href="#${slug(m.name)}">${esc(m.name)}</a></li>`).join('')}<li><a href="#message">Send a message</a></li></ul>
+      </nav>` : ''}${devs}
+    </div>
+
+    <section class="section section-mist" id="message" aria-labelledby="contact-h">
+      <div class="wrap contact-grid">
+        <div class="section-head">
+          <h2 id="contact-h">Get in touch</h2>
+          <p>Questions about AfyaSlot, or would you like to take part in a usability test? Patients, caregivers and clinic staff are all welcome.</p>
+          <p class="small">AfyaSlot is a student prototype. Please don't use it to book real appointments. In an emergency, call 999 or 112, or go to the nearest hospital.</p>
+        </div>
+        <form class="contact-form" data-contact novalidate>
+          <div class="field"><label for="c-name">Your name</label><input id="c-name" name="name" autocomplete="name" required maxlength="80"></div>
+          <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" autocomplete="email" required maxlength="120"></div>
+          <div class="field"><label for="c-msg">Message</label><textarea id="c-msg" name="message" rows="5" required maxlength="2000"></textarea></div>
+          <p class="form-msg" role="status" aria-live="polite"></p>
+          <button class="btn btn-primary" type="submit">Send message</button>
+        </form>
+      </div>
+    </section>
+  </main>
+  ${siteFooter('contact', false)}
   <script src="${v('/assets/js/home.js')}" defer></script>
   <script src="${v('/assets/js/viewer.js')}" defer></script>
 </body>
@@ -597,4 +638,4 @@ function notFound() {
 <body class="simple-page"><main class="wrap simple"><h1>This page does not exist</h1><p>The link may be old or mistyped.</p><p><a class="btn btn-primary" href="/">Go to the home page</a></p></main></body></html>`;
 }
 
-module.exports = { home, signin, projects, notFound, esc, BUILD };
+module.exports = { home, signin, projects, contact, notFound, esc, BUILD };

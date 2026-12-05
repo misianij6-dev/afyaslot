@@ -69,8 +69,13 @@ app.get('/', (req, res) => {
 
 app.get('/projects', (req, res) => {
   res.set('Cache-Control', 'no-cache');
-  res.send(views.projects({
-    projects: readJson('projects.json', { intro: '', members: [] }),
+  res.send(views.projects({ project: readJson('project.json', { intro: '', milestones: [] }) }));
+});
+
+app.get('/contact', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.send(views.contact({
+    projects: readJson('projects.json', { members: [] }),
     team: readJson('team.json', { members: [] }),
   }));
 });

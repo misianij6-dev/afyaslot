@@ -7,8 +7,8 @@
       "photo": "/assets/img/team/joshua-ogote.webp",
       "links": [
         {
-          "label": "Projects",
-          "href": "/projects#joshua-ogote"
+          "label": "Developer page",
+          "href": "/contact#joshua-ogote"
         }
       ],
       "bio": "Information Technology student at Jomo Kenyatta University of Agriculture and Technology (JKUAT), expected to graduate in late 2027. Grounded in networking, programming, databases and project management, with a strong drive to use technology to solve real problems. Looking for an attachment or entry-level role in IT support, software development or engineering, systems analysis, database administration or network architecture.",
@@ -45,8 +45,8 @@
       "role": "Technical lead, systems and integration",
       "links": [
         {
-          "label": "Projects",
-          "href": "/projects#johnson-ontweka"
+          "label": "Developer page",
+          "href": "/contact#johnson-ontweka"
         }
       ],
       "bio": "Aspiring cloud engineer and Bachelor of Science in Information Technology student at Jomo Kenyatta University of Agriculture and Technology (JKUAT), expected to graduate in 2027. Grounded in computer networking, Linux administration, cybersecurity, software development and database management, with hands-on experience configuring network services and building backend applications. Currently building expertise in Amazon Web Services and seeking an AWS cloud engineering internship.",
@@ -83,8 +83,8 @@
       "role": "Evaluation and data lead",
       "links": [
         {
-          "label": "Projects",
-          "href": "/projects#ian-kiprop"
+          "label": "Developer page",
+          "href": "/contact#ian-kiprop"
         }
       ],
       "bio": "Junior data engineer and Bachelor of Information Technology student at Jomo Kenyatta University of Agriculture and Technology (JKUAT), 2023 to 2027. During a data engineering internship at Bandabet he built and debugged production ETL pipelines that deliver automated reports across five African markets, and helped stabilise a self-hosted data lakehouse. Skilled in Python, SQL and pipeline orchestration, with a strong foundation in Linux administration, networking and cybersecurity.",
@@ -121,8 +121,8 @@
       "role": "Research and requirements lead",
       "links": [
         {
-          "label": "Projects",
-          "href": "/projects#geradine-ndunge"
+          "label": "Developer page",
+          "href": "/contact#geradine-ndunge"
         }
       ],
       "bio": "Third-year Bachelor of Science in Information Technology student at Jomo Kenyatta University of Agriculture and Technology (JKUAT), expected to graduate in 2027, specialising in networking and cybersecurity. HCIA Datacom certified, with cybersecurity training from Cisco and ALX. Passionate about securing network infrastructure, analysing threats and supporting enterprise IT systems, and seeking an industrial attachment in telecommunications and information security operations.",

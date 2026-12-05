@@ -3,6 +3,11 @@
   'use strict';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Developer pages moved from /projects to /contact: old links such as /projects#joshua-ogote still find the person.
+  if (location.pathname === '/projects' && location.hash.length > 1 && !document.getElementById(location.hash.slice(1))) {
+    location.replace('/contact' + location.hash);
+  }
+
   // A tab that is already signed in goes straight to the app.
   let signedIn = false;
   try { signedIn = !!sessionStorage.getItem('afyaslot.token'); } catch (e) { /* ignore */ }
